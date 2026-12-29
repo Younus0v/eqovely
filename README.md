@@ -27,8 +27,8 @@ Eqovely is built to close that gap with zero fees, strict privacy isolation, and
 - **Server-escrowed 6-digit PIN handshake:** Claiming an item atomically generates a cryptographically random 6-digit PIN in a Supabase Edge Function. Only the recipient can read the PIN (`listing_claims` RLS), and the donor enters it in person to complete the transfer with constant-time SHA-256 verification and 5-attempt lockout protection.
 - **Real-time messaging & notifications** via Supabase Realtime let both sides coordinate pickup while keeping personal email and phone numbers hidden from the public.
 - **Strict Safety & Prohibited Items Policy:** High-liability and regulated goods (medical supplies, pharmaceuticals, food/beverages, live animals, hazardous materials, recalled gear) are prohibited in both Terms of Service and PostgreSQL constraints.
-- **Admin moderation panel:** Verified admins can review flagged listings, approve or remove items, and verify institutional accounts.
-- **Cookieless analytics & personal impact ledger:** Powered by Vercel Web Analytics & Speed Insights (zero ad trackers) plus per-category impact tracking and verified Transfer Records.
+- **Private admin console & moderation:** Verified admins review flagged listings, verify institutional accounts, and access private platform impact metrics and exportable reports (hidden from public pages).
+- **Cookieless analytics:** Powered by Vercel Web Analytics & Speed Insights (zero ad trackers).
 
 ## Tech stack
 

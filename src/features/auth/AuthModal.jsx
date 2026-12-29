@@ -279,12 +279,12 @@ export default function AuthModal({ onClose, onSuccess }) {
       {showPrivacy && <PrivacyPolicyModal onClose={() => setShowPrivacy(false)} />}
 
       <Modal open onClose={onClose} labelledBy="auth-modal-title" className="w-full max-w-lg">
-        <div className="relative bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-h-[90dvh] overflow-y-auto">
+        <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-6 sm:p-8 max-h-[90dvh] overflow-y-auto">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sign in dialog"
-            className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600"
+            className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
           >
             <IconX />
           </button>
@@ -309,7 +309,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                   setMode('login');
                   setError(null);
                 }}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-[14px]"
+                className="w-full py-2.5 bg-[#141619] hover:bg-[#272B30] text-white font-semibold rounded-lg text-[14px]"
               >
                 Back to Sign In
               </button>
@@ -349,7 +349,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                 <button
                   type="submit"
                   disabled={forgotLoading}
-                  className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-3 rounded-xl text-[14px]"
+                  className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
                 >
                   {forgotLoading ? (
                     <>
@@ -490,7 +490,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                           setForgotEmail(form.email);
                           setError(null);
                         }}
-                        className="text-[11px] text-blue-600 hover:underline font-medium"
+                        className="text-[11.5px] text-[#141619] hover:text-[#DC2626] underline font-medium"
                       >
                         Forgot password?
                       </button>
@@ -641,8 +641,8 @@ export default function AuthModal({ onClose, onSuccess }) {
                     </div>
 
                     {isInstitutionalRecipient && (
-                      <div className="bg-blue-50/60 border border-blue-100 rounded-2xl p-4 space-y-3">
-                        <p className="text-[12px] font-semibold text-blue-800">
+                      <div className="bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-4 space-y-3">
+                        <p className="text-[12.5px] font-semibold text-[#141619]">
                           Institutional Verification Details
                         </p>
                         <div>
@@ -696,7 +696,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                           type="checkbox"
                           checked={termsAgreed}
                           onChange={(e) => setTermsAgreed(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 accent-blue-600 rounded shrink-0 cursor-pointer"
+                          className="mt-0.5 w-4 h-4 accent-[#141619] rounded shrink-0 cursor-pointer"
                         />
                         <span className="text-[12px] text-slate-600 leading-snug">
                           <label htmlFor="agree-terms" className="cursor-pointer">
@@ -706,7 +706,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                           <button
                             type="button"
                             onClick={() => setShowTerms(true)}
-                            className="text-blue-600 underline hover:text-blue-700"
+                            className="text-[#141619] font-semibold underline hover:text-[#DC2626]"
                           >
                             read
                           </button>
@@ -720,7 +720,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                           type="checkbox"
                           checked={privacyAgreed}
                           onChange={(e) => setPrivacyAgreed(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 accent-blue-600 rounded shrink-0 cursor-pointer"
+                          className="mt-0.5 w-4 h-4 accent-[#141619] rounded shrink-0 cursor-pointer"
                         />
                         <span className="text-[12px] text-slate-600 leading-snug">
                           <label htmlFor="agree-privacy" className="cursor-pointer">
@@ -730,7 +730,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                           <button
                             type="button"
                             onClick={() => setShowPrivacy(true)}
-                            className="text-blue-600 underline hover:text-blue-700"
+                            className="text-[#141619] font-semibold underline hover:text-[#DC2626]"
                           >
                             read
                           </button>
@@ -745,7 +745,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                             type="checkbox"
                             checked={ageConfirmed}
                             onChange={(e) => setAgeConfirmed(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 accent-blue-600 rounded shrink-0 cursor-pointer"
+                            className="mt-0.5 w-4 h-4 accent-[#141619] rounded shrink-0 cursor-pointer"
                           />
                           <label htmlFor="confirm-age" className="text-[12px] text-slate-600 leading-snug cursor-pointer">
                             I confirm I am 13 years of age or older

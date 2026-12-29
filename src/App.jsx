@@ -20,7 +20,6 @@ import Hero from './features/landing/Hero';
 import HowItWorksSection from './features/landing/HowItWorksSection';
 import LandingListingPreview from './features/landing/LandingListingPreview';
 import MissionSection from './features/landing/MissionSection';
-import ImpactSection from './features/landing/ImpactSection';
 import Footer from './features/landing/Footer';
 import { fetchListingById } from './lib/api';
 import { IconLoader } from './components/Icons';
@@ -185,7 +184,6 @@ function AppShell() {
               user={null}
             />
             <MissionSection onSafety={() => setShowSafety(true)} />
-            <ImpactSection />
           </main>
           <Footer
             onPrivacy={() => setShowPrivacy(true)}

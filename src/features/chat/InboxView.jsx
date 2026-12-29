@@ -13,20 +13,18 @@ import { useToast } from '../../contexts/ToastContext';
 function Avatar({ name, url, size = 'w-9 h-9' }) {
   const safeUrl = toSafeImageUrl(url);
   const initials = (name || 'U').slice(0, 2).toUpperCase();
-  const colors = ['bg-blue-600', 'bg-violet-600', 'bg-green-600', 'bg-amber-600', 'bg-rose-600', 'bg-teal-600'];
-  const bg = colors[(name || 'U').charCodeAt(0) % colors.length];
 
   if (safeUrl) {
     return (
       <img
         src={safeUrl}
         alt={name || 'User'}
-        className={`${size} rounded-full object-cover border border-slate-200 shrink-0`}
+        className={`${size} rounded-lg object-cover border border-[#DDE2E7] shrink-0`}
       />
     );
   }
   return (
-    <div className={`${size} rounded-full ${bg} text-white font-bold text-[12px] flex items-center justify-center shrink-0`}>
+    <div className={`${size} rounded-lg bg-[#141619] text-white font-display font-bold text-[12px] flex items-center justify-center shrink-0`}>
       {initials}
     </div>
   );
@@ -49,6 +47,12 @@ export default function InboxView({
   const bottomRef = useRef(null);
   const showToast = useToast();
 
+  // Keep sidebar unread count synchronized whenever threads update (including after reading)
+  useEffect(() => {
+    const unreadCount = threads.filter((t) => t.hasUnread).length;
+    onUnreadCountChange?.(unreadCount);
+  }, [threads, onUnreadCountChange]);
+
   const loadThreads = useCallback(async () => {
     if (!user?.id) return;
     setLoadingThreads(true);
@@ -63,6 +67,7 @@ export default function InboxView({
       const msgs = rows || [];
       const grouped = new Map();
       const otherIds = new Set();
+      const listingIds = new Set();
 
       for (const m of msgs) {
         const otherId = m.sender_id === user.id ? m.receiver_id : m.sender_id;
@@ -78,12 +83,23 @@ export default function InboxView({
         }
         grouped.get(threadKey).messages.push(m);
         otherIds.add(otherId);
+        if (m.listing_id) listingIds.add(String(m.listing_id));
       }
 
-      const profilesMap = await fetchProfilesByIds([...otherIds]);
       const listingMap = new Map(allListings.map((l) => [String(l.id), l]));
+      const missingListingIds = [...listingIds].filter((id) => !listingMap.has(id));
 
-      let unreadThreads = 0;
+      const [profilesMap, fetchedListingsRes] = await Promise.all([
+        fetchProfilesByIds([...otherIds]),
+        missingListingIds.length > 0
+          ? supabase.from('listings').select('id,title').in('id', missingListingIds)
+          : Promise.resolve({ data: [] }),
+      ]);
+
+      for (const item of fetchedListingsRes.data || []) {
+        listingMap.set(String(item.id), item);
+      }
+
       const list = [...grouped.values()].map((g) => {
         const last = g.messages[0];
         const profile = profilesMap.get(g.otherId);
@@ -93,7 +109,6 @@ export default function InboxView({
             m.receiver_id === user.id &&
             !(Array.isArray(m.read_by) && m.read_by.includes(user.id))
         );
-        if (hasUnread) unreadThreads += 1;
 
         return {
           key: g.key,
@@ -112,17 +127,15 @@ export default function InboxView({
       });
 
       setThreads(list);
-      onUnreadCountChange?.(unreadThreads);
     } finally {
       setLoadingThreads(false);
     }
-  }, [user?.id, allListings, onUnreadCountChange]);
+  }, [user?.id, allListings]);
 
   useEffect(() => {
     loadThreads();
   }, [loadThreads]);
 
-  // Auto-open thread when clicked from a listing card/modal
   useEffect(() => {
     if (!autoOpenListing || !user?.id) return;
     const otherId =
@@ -150,9 +163,13 @@ export default function InboxView({
     onAutoOpenHandled?.();
   }, [autoOpenListing, user?.id, onAutoOpenHandled]);
 
-  // Load messages for active thread + subscribe via Supabase Realtime Postgres Changes
+  const activeKey = activeThread?.key || null;
+  const activeListingId = activeThread?.listing_id || null;
+  const activeOtherId = activeThread?.otherId || null;
+
+  // Load messages + subscribe via Supabase Realtime keyed on primitive thread identifiers
   useEffect(() => {
-    if (!activeThread || !user?.id) return;
+    if (!activeKey || !activeListingId || !activeOtherId || !user?.id) return;
     let active = true;
     setLoadingMsgs(true);
 
@@ -160,9 +177,9 @@ export default function InboxView({
       const { data } = await supabase
         .from('messages')
         .select('*')
-        .eq('listing_id', activeThread.listing_id)
+        .eq('listing_id', activeListingId)
         .or(
-          `and(sender_id.eq.${user.id},receiver_id.eq.${activeThread.otherId}),and(sender_id.eq.${activeThread.otherId},receiver_id.eq.${user.id})`
+          `and(sender_id.eq.${user.id},receiver_id.eq.${activeOtherId}),and(sender_id.eq.${activeOtherId},receiver_id.eq.${user.id})`
         )
         .order('created_at', { ascending: true })
         .limit(200);
@@ -172,29 +189,31 @@ export default function InboxView({
       setMessages(list);
       setLoadingMsgs(false);
       await markMessagesAsRead(list, user.id);
-      setThreads((prev) =>
-        prev.map((t) => (t.key === activeThread.key ? { ...t, hasUnread: false } : t))
-      );
+      if (active) {
+        setThreads((prev) =>
+          prev.map((t) => (t.key === activeKey ? { ...t, hasUnread: false } : t))
+        );
+      }
     };
 
     loadActive();
 
     const channel = supabase
-      .channel(`chat-${activeThread.listing_id}-${user.id}`)
+      .channel(`chat-${activeListingId}-${user.id}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-          filter: `listing_id=eq.${activeThread.listing_id}`,
+          filter: `listing_id=eq.${activeListingId}`,
         },
         (payload) => {
           const msg = payload.new;
           if (!msg) return;
           const matchesPair =
-            (msg.sender_id === user.id && msg.receiver_id === activeThread.otherId) ||
-            (msg.sender_id === activeThread.otherId && msg.receiver_id === user.id);
+            (msg.sender_id === user.id && msg.receiver_id === activeOtherId) ||
+            (msg.sender_id === activeOtherId && msg.receiver_id === user.id);
           if (!matchesPair) return;
 
           setMessages((prev) => {
@@ -212,7 +231,7 @@ export default function InboxView({
           event: 'UPDATE',
           schema: 'public',
           table: 'messages',
-          filter: `listing_id=eq.${activeThread.listing_id}`,
+          filter: `listing_id=eq.${activeListingId}`,
         },
         (payload) => {
           const updated = payload.new;
@@ -226,7 +245,7 @@ export default function InboxView({
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [activeThread, user?.id]);
+  }, [activeKey, activeListingId, activeOtherId, user?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -256,34 +275,34 @@ export default function InboxView({
   };
 
   return (
-    <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-10rem)] min-h-[480px]">
+    <div className="bg-white border border-[#DDE2E7] rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-10rem)] min-h-[480px]">
       {/* Thread list */}
       <aside
-        className={`md:col-span-4 border-r border-slate-100 flex flex-col overflow-hidden ${
+        className={`md:col-span-4 border-r border-[#DDE2E7] flex flex-col overflow-hidden ${
           activeThread ? 'hidden md:flex' : 'flex'
         }`}
       >
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-[16px] font-bold text-slate-900">Messages</h2>
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">
-            <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-            Realtime
+        <div className="px-4 py-3.5 border-b border-[#DDE2E7] flex items-center justify-between">
+          <h2 className="font-display text-[16px] font-bold text-[#141619]">Messages</h2>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#15803D]">
+            <span className="w-2 h-2 bg-[#15803D] rounded-full" aria-hidden="true" />
+            Live
           </span>
         </div>
 
         <div className="flex-1 overflow-y-auto">
           {loadingThreads ? (
-            <div className="flex justify-center py-12 text-slate-400">
+            <div className="flex justify-center py-12 text-[#596470]">
               <IconLoader />
             </div>
           ) : threads.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full px-6 text-center py-12">
-              <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 mb-3">
-                <IconMsg className="w-6 h-6" />
+              <div className="w-11 h-11 bg-[#EEF1F4] rounded-xl flex items-center justify-center text-[#596470] mb-3">
+                <IconMsg className="w-5 h-5" />
               </div>
-              <p className="text-[14px] font-semibold text-slate-700">No conversations yet</p>
-              <p className="text-[12px] text-slate-400 mt-1">
-                Open any listing and tap Message Donor to start coordinating pickup.
+              <p className="text-[14px] font-semibold text-[#141619]">No conversations yet</p>
+              <p className="text-[12.5px] text-[#596470] mt-1">
+                Open any listing and select Message Donor to coordinate pickup.
               </p>
             </div>
           ) : (
@@ -294,27 +313,27 @@ export default function InboxView({
                   key={t.key}
                   type="button"
                   onClick={() => setActiveThread(t)}
-                  className={`w-full flex items-center gap-3 px-4 py-3.5 text-left border-b border-slate-50 transition-colors ${
-                    selected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                  className={`w-full flex items-center gap-3 px-4 py-3.5 text-left border-b border-[#EEF1F4] transition-colors ${
+                    selected ? 'bg-[#EEF1F4]' : 'hover:bg-[#F8F9FA]'
                   }`}
                 >
-                  <Avatar name={t.otherName} url={t.otherAvatar} size="w-10 h-10" />
+                  <Avatar name={t.otherName} url={t.otherAvatar} size="w-9 h-9" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={`text-[13.5px] truncate ${t.hasUnread ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}>
+                      <p className={`text-[13.5px] truncate ${t.hasUnread ? 'font-bold text-[#141619]' : 'font-semibold text-[#374151]'}`}>
                         {t.otherName}
                       </p>
-                      <span className="text-[10px] text-slate-400 shrink-0">
+                      <span className="text-[10.5px] text-[#596470] shrink-0">
                         {timeAgo(t.last?.created_at)}
                       </span>
                     </div>
-                    <p className={`text-[12px] truncate ${t.hasUnread ? 'font-semibold text-slate-800' : 'text-slate-400'}`}>
+                    <p className={`text-[12px] truncate ${t.hasUnread ? 'font-semibold text-[#141619]' : 'text-[#596470]'}`}>
                       {t.last?.sender_id === user.id ? 'You: ' : ''}
                       {t.last?.message_text}
                     </p>
-                    <p className="text-[10px] text-slate-400 truncate mt-0.5">{t.listingTitle}</p>
+                    <p className="text-[10.5px] text-[#596470] truncate mt-0.5">{t.listingTitle}</p>
                   </div>
-                  {t.hasUnread && <span className="w-2.5 h-2.5 bg-blue-600 rounded-full shrink-0" />}
+                  {t.hasUnread && <span className="w-2.5 h-2.5 bg-[#DC2626] rounded-full shrink-0" />}
                 </button>
               );
             })
@@ -324,46 +343,46 @@ export default function InboxView({
 
       {/* Active conversation */}
       <section
-        className={`md:col-span-8 flex flex-col overflow-hidden bg-slate-50 ${
+        className={`md:col-span-8 flex flex-col overflow-hidden bg-[#F8F9FA] ${
           activeThread ? 'flex' : 'hidden md:flex'
         }`}
       >
         {!activeThread ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-            <div className="w-14 h-14 bg-white border border-slate-100 rounded-2xl flex items-center justify-center text-slate-400 mb-3 shadow-sm">
-              <IconMsg className="w-6 h-6" />
+            <div className="w-12 h-12 bg-white border border-[#DDE2E7] rounded-xl flex items-center justify-center text-[#596470] mb-3">
+              <IconMsg className="w-5 h-5" />
             </div>
-            <p className="text-[15px] font-semibold text-slate-700">Select a conversation</p>
-            <p className="text-[12px] text-slate-400 mt-1">
+            <p className="text-[15px] font-semibold text-[#141619]">Select a conversation</p>
+            <p className="text-[12.5px] text-[#596470] mt-1">
               Messages sync in real time with read receipts.
             </p>
           </div>
         ) : (
           <>
-            <div className="bg-white border-b border-slate-100 px-4 py-3 flex items-center gap-3 shrink-0">
+            <div className="bg-white border-b border-[#DDE2E7] px-4 py-3 flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveThread(null)}
                 aria-label="Back to conversations"
-                className="md:hidden px-2 py-1 text-slate-600 hover:bg-slate-100 rounded-lg text-[13px] font-semibold"
+                className="md:hidden px-2.5 py-1 text-[#141619] hover:bg-[#EEF1F4] rounded-lg text-[13px] font-semibold"
               >
-                ← Back
+                Back
               </button>
               <Avatar name={activeThread.otherName} url={activeThread.otherAvatar} />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold text-slate-900 truncate">{activeThread.otherName}</p>
-                <p className="text-[11px] text-slate-400 truncate">{activeThread.listingTitle}</p>
+                <p className="text-[14px] font-bold text-[#141619] truncate">{activeThread.otherName}</p>
+                <p className="text-[11.5px] text-[#596470] truncate">{activeThread.listingTitle}</p>
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2.5">
               {loadingMsgs ? (
-                <div className="flex justify-center py-10 text-slate-400">
+                <div className="flex justify-center py-10 text-[#596470]">
                   <IconLoader />
                 </div>
               ) : messages.length === 0 ? (
-                <p className="text-[13px] text-slate-400 text-center py-12">
-                  No messages yet. Say hello to coordinate pickup!
+                <p className="text-[13px] text-[#596470] text-center py-12">
+                  No messages yet. Say hello to coordinate pickup.
                 </p>
               ) : (
                 messages.map((msg) => {
@@ -378,14 +397,14 @@ export default function InboxView({
                       className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`max-w-[78%] px-4 py-2.5 rounded-2xl text-[13.5px] leading-relaxed ${
+                        className={`max-w-[78%] px-3.5 py-2.5 rounded-xl text-[13.5px] leading-relaxed ${
                           isMe
-                            ? 'bg-blue-600 text-white rounded-br-sm'
-                            : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-xs'
+                            ? 'bg-[#141619] text-white rounded-br-sm'
+                            : 'bg-white border border-[#DDE2E7] text-[#141619] rounded-bl-sm'
                         }`}
                       >
                         <p className="break-words whitespace-pre-wrap">{msg.message_text}</p>
-                        <div className={`flex items-center gap-1 mt-1 text-[10px] ${isMe ? 'justify-end text-blue-200' : 'text-slate-400'}`}>
+                        <div className={`flex items-center gap-1 mt-1 text-[10px] ${isMe ? 'justify-end text-zinc-400' : 'text-[#596470]'}`}>
                           <span>
                             {new Date(msg.created_at).toLocaleTimeString([], {
                               hour: '2-digit',
@@ -394,7 +413,7 @@ export default function InboxView({
                           </span>
                           {isMe && (
                             <span title={seenByOther ? 'Seen' : 'Sent'}>
-                              {seenByOther ? '✓✓' : '✓'}
+                              {seenByOther ? 'Seen' : 'Sent'}
                             </span>
                           )}
                         </div>
@@ -406,7 +425,7 @@ export default function InboxView({
               <div ref={bottomRef} />
             </div>
 
-            <form onSubmit={handleSend} className="bg-white border-t border-slate-100 p-3 flex items-end gap-2 shrink-0">
+            <form onSubmit={handleSend} className="bg-white border-t border-[#DDE2E7] p-3 flex items-end gap-2 shrink-0">
               <label htmlFor="chat-input" className="sr-only">
                 Type a message
               </label>
@@ -423,13 +442,13 @@ export default function InboxView({
                 rows={1}
                 maxLength={2000}
                 placeholder="Write a message… (Enter to send)"
-                className="flex-1 text-[14px] bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 max-h-32"
+                className="flex-1 text-[14px] bg-[#F8F9FA] border border-[#DDE2E7] focus:border-[#141619] rounded-lg px-3.5 py-2.5 resize-none focus:outline-none text-[#141619] max-h-32"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || sending}
                 aria-label="Send message"
-                className="w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 text-white rounded-2xl transition-all shrink-0"
+                className="w-10 h-10 flex items-center justify-center bg-[#141619] hover:bg-[#272B30] disabled:bg-[#DDE2E7] disabled:text-[#94A3B8] text-white rounded-lg transition-colors shrink-0"
               >
                 {sending ? <IconLoader /> : <IconSend />}
               </button>
