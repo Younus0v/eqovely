@@ -1,0 +1,196 @@
+// Unified domain constants for Eqovely
+
+export const CATEGORIES = [
+  'Technology',
+  'Furniture',
+  'Office Supplies',
+  'Food & Beverage',
+  'Clothing',
+  'Medical Supplies',
+  'Educational Materials',
+  'Pets',
+  'Other',
+];
+
+export const REGIONS = [
+  'All Regions',
+  'North America',
+  'South America',
+  'Europe',
+  'Middle East',
+  'Africa',
+  'Asia Pacific',
+  'South Asia',
+  'Other',
+];
+
+export const ACCOUNT_TYPES = [
+  'Individual Donor',
+  'Corporate/Lab Donor',
+  'School/Non-Profit Recipient',
+  'Individual Recipient',
+];
+
+export const DONOR_ACCOUNT_TYPES = ['Individual Donor', 'Corporate/Lab Donor'];
+export const RECIPIENT_ACCOUNT_TYPES = ['School/Non-Profit Recipient', 'Individual Recipient'];
+export const ORG_ACCOUNT_TYPES = ['Corporate/Lab Donor', 'School/Non-Profit Recipient'];
+
+export const CATEGORY_COLORS = {
+  Technology: 'bg-blue-50 text-blue-700 ring-blue-200',
+  Furniture: 'bg-amber-50 text-amber-700 ring-amber-200',
+  'Office Supplies': 'bg-slate-50 text-slate-700 ring-slate-200',
+  'Food & Beverage': 'bg-green-50 text-green-700 ring-green-200',
+  Clothing: 'bg-rose-50 text-rose-700 ring-rose-200',
+  'Medical Supplies': 'bg-teal-50 text-teal-700 ring-teal-200',
+  'Educational Materials': 'bg-violet-50 text-violet-700 ring-violet-200',
+  Pets: 'bg-orange-50 text-orange-700 ring-orange-200',
+  Other: 'bg-gray-50 text-gray-600 ring-gray-200',
+};
+
+export const OWNER_TYPE_BADGE = {
+  'Corporate/Lab Donor': { label: 'Lab / Org Donor', cls: 'bg-blue-600 text-white' },
+  'Individual Donor': { label: 'Individual Donor', cls: 'bg-slate-700 text-white' },
+  'School/Non-Profit Recipient': { label: 'Institutional Recipient', cls: 'bg-green-600 text-white' },
+};
+
+export const EWASTE_WEIGHTS = {
+  Technology: 8,
+  Furniture: 15,
+  'Office Supplies': 2,
+  'Food & Beverage': 1,
+  Clothing: 3,
+  'Medical Supplies': 4,
+  'Educational Materials': 2,
+  Pets: 2,
+  Other: 3,
+};
+
+export const STATUS_BADGE = {
+  available: 'bg-green-100 text-green-700',
+  pending: 'bg-amber-100 text-amber-700',
+  claimed: 'bg-amber-100 text-amber-700',
+  transferred: 'bg-slate-100 text-slate-600',
+  removed: 'bg-red-100 text-red-700',
+};
+
+export const STATUS_LABEL = {
+  available: 'Available',
+  pending: 'Pending Handoff',
+  claimed: 'Claimed',
+  transferred: 'Transferred',
+  removed: 'Removed',
+};
+
+export const MAX_PHOTOS = 6;
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB (matches Supabase Storage bucket limit)
+export const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+export const INSTITUTIONAL_DOMAINS = /\.(edu|org|gov|ac\.[a-z]{2}|k12\.[a-z]{2}\.us|sch\.uk)$/i;
+
+export const COUNTRY_CODES = [
+  { code: '+213', country: 'Algeria', flag: '🇩🇿' },
+  { code: '+54', country: 'Argentina', flag: '🇦🇷' },
+  { code: '+61', country: 'Australia', flag: '🇦🇺' },
+  { code: '+43', country: 'Austria', flag: '🇦🇹' },
+  { code: '+973', country: 'Bahrain', flag: '🇧🇭' },
+  { code: '+880', country: 'Bangladesh', flag: '🇧🇩' },
+  { code: '+32', country: 'Belgium', flag: '🇧🇪' },
+  { code: '+55', country: 'Brazil', flag: '🇧🇷' },
+  { code: '+1', country: 'Canada', flag: '🇨🇦' },
+  { code: '+56', country: 'Chile', flag: '🇨🇱' },
+  { code: '+86', country: 'China', flag: '🇨🇳' },
+  { code: '+57', country: 'Colombia', flag: '🇨🇴' },
+  { code: '+45', country: 'Denmark', flag: '🇩🇰' },
+  { code: '+20', country: 'Egypt', flag: '🇪🇬' },
+  { code: '+251', country: 'Ethiopia', flag: '🇪🇹' },
+  { code: '+358', country: 'Finland', flag: '🇫🇮' },
+  { code: '+33', country: 'France', flag: '🇫🇷' },
+  { code: '+49', country: 'Germany', flag: '🇩🇪' },
+  { code: '+233', country: 'Ghana', flag: '🇬🇭' },
+  { code: '+30', country: 'Greece', flag: '🇬🇷' },
+  { code: '+91', country: 'India', flag: '🇮🇳' },
+  { code: '+62', country: 'Indonesia', flag: '🇮🇩' },
+  { code: '+353', country: 'Ireland', flag: '🇮🇪' },
+  { code: '+39', country: 'Italy', flag: '🇮🇹' },
+  { code: '+81', country: 'Japan', flag: '🇯🇵' },
+  { code: '+962', country: 'Jordan', flag: '🇯🇴' },
+  { code: '+254', country: 'Kenya', flag: '🇰🇪' },
+  { code: '+82', country: 'South Korea', flag: '🇰🇷' },
+  { code: '+965', country: 'Kuwait', flag: '🇰🇼' },
+  { code: '+60', country: 'Malaysia', flag: '🇲🇾' },
+  { code: '+52', country: 'Mexico', flag: '🇲🇽' },
+  { code: '+212', country: 'Morocco', flag: '🇲🇦' },
+  { code: '+31', country: 'Netherlands', flag: '🇳🇱' },
+  { code: '+64', country: 'New Zealand', flag: '🇳🇿' },
+  { code: '+234', country: 'Nigeria', flag: '🇳🇬' },
+  { code: '+47', country: 'Norway', flag: '🇳🇴' },
+  { code: '+968', country: 'Oman', flag: '🇴🇲' },
+  { code: '+92', country: 'Pakistan', flag: '🇵🇰' },
+  { code: '+63', country: 'Philippines', flag: '🇵🇭' },
+  { code: '+351', country: 'Portugal', flag: '🇵🇹' },
+  { code: '+974', country: 'Qatar', flag: '🇶🇦' },
+  { code: '+7', country: 'Russia', flag: '🇷🇺' },
+  { code: '+966', country: 'Saudi Arabia', flag: '🇸🇦' },
+  { code: '+65', country: 'Singapore', flag: '🇸🇬' },
+  { code: '+27', country: 'South Africa', flag: '🇿🇦' },
+  { code: '+34', country: 'Spain', flag: '🇪🇸' },
+  { code: '+46', country: 'Sweden', flag: '🇸🇪' },
+  { code: '+41', country: 'Switzerland', flag: '🇨🇭' },
+  { code: '+90', country: 'Turkey', flag: '🇹🇷' },
+  { code: '+971', country: 'United Arab Emirates', flag: '🇦🇪' },
+  { code: '+44', country: 'United Kingdom', flag: '🇬🇧' },
+  { code: '+1', country: 'United States', flag: '🇺🇸' },
+];
+
+export const COUNTRIES = COUNTRY_CODES.map((c) => ({
+  id: `${c.code}-${c.country}`,
+  name: c.country,
+  flag: c.flag,
+  code: c.code,
+}));
+
+export const TAX_ID_CONFIG = {
+  '+1': { label: 'EIN / Tax ID Number', placeholder: 'e.g. 12-3456789', required: true, show: true },
+  '+44': { label: 'Charity Commission Number', placeholder: 'e.g. 1234567', required: true, show: true },
+  '+966': { label: 'Commercial Registration No.', placeholder: 'e.g. 1010XXXXXX', required: true, show: true },
+  '+971': { label: 'Trade License / Registration No.', placeholder: 'e.g. CN-123456', required: true, show: true },
+  '+49': { label: 'Vereinsregisternummer', placeholder: 'e.g. VR 12345', required: true, show: true },
+  '+33': { label: 'SIRET / RNA Number', placeholder: 'e.g. W123456789', required: true, show: true },
+  '+91': { label: 'NGO / Trust Registration No.', placeholder: 'e.g. DIT/E/2020/...', required: true, show: true },
+  '+86': { label: 'Organization Code', placeholder: 'e.g. 12345678-9', required: true, show: true },
+  '+55': { label: 'CNPJ Number', placeholder: 'e.g. 00.000.000/0001', required: true, show: true },
+  '+61': { label: 'ABN / ACN Number', placeholder: 'e.g. 51 824 753 556', required: true, show: true },
+  '+27': { label: 'NPO Registration Number', placeholder: 'e.g. 123-456 NPO', required: true, show: true },
+  '+234': { label: 'CAC Registration Number', placeholder: 'e.g. RC 123456', required: true, show: true },
+  '+254': { label: 'NGO Registration Number', placeholder: 'e.g. OP.218/051/...', required: true, show: true },
+  '+20': { label: 'Ministry of Social Solidarity No.', placeholder: 'e.g. 1234/2020', required: true, show: true },
+  '+92': { label: 'SECP / NGO Registration No.', placeholder: 'e.g. SECP/NGO/...', required: true, show: true },
+  '+60': { label: 'ROS Registration Number', placeholder: 'e.g. PPM-001-10-...', required: true, show: true },
+  '+65': { label: 'UEN / Charity Registration', placeholder: 'e.g. 201012345K', required: true, show: true },
+  '+81': { label: 'Corporate Number (法人番号)', placeholder: 'e.g. 1234567890123', required: true, show: true },
+  '+82': { label: 'Business Registration Number', placeholder: 'e.g. 123-45-67890', required: true, show: true },
+  '+90': { label: 'Dernek / Vakıf Registration No.', placeholder: 'e.g. 06-123-456', required: true, show: true },
+  '+251': { label: 'Registration Number', placeholder: 'If applicable', required: false, show: true },
+  '+233': { label: 'Registration Number', placeholder: 'If applicable', required: false, show: true },
+  '+212': { label: 'Registration Number', placeholder: 'If applicable', required: false, show: true },
+  '+213': { label: 'Registration Number', placeholder: 'If applicable', required: false, show: true },
+  '+880': { label: 'NGO Bureau Registration', placeholder: 'If applicable', required: false, show: true },
+  '+62': { label: 'Registration Number', placeholder: 'If applicable', required: false, show: true },
+  '+63': { label: 'SEC / BIR Registration', placeholder: 'If applicable', required: false, show: true },
+};
+
+export function getTaxIdConfig(dialCode) {
+  return (
+    TAX_ID_CONFIG[dialCode] || {
+      label: 'Non-Profit Registration Number',
+      placeholder: 'e.g. REG-123456',
+      required: true,
+      show: true,
+    }
+  );
+}

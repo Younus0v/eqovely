@@ -26,65 +26,87 @@ I'm building this because I believe access to basic resources shouldn't be limit
 
 ## What it does
 
-- **Donors** — individuals, companies, and labs — list surplus items: electronics, furniture, medical supplies, office equipment, food, clothing, books, and more.
+- **Donors** — individuals, companies, and labs — list surplus items: technology, furniture, medical supplies, office equipment, food, clothing, educational materials, and more.
 - **Recipients** — schools, nonprofits, clinics, and individuals — browse listings by category and region, and claim what they need.
-- Every claim generates a private **6-digit verification PIN**, exchanged only between donor and recipient, so nothing is marked as transferred until both sides confirm it in person.
-- Built-in **real-time messaging** lets donors and recipients coordinate pickup directly on the platform.
-- An **impact dashboard** tracks listings posted, items claimed, and units transferred — visible to each user for their own activity.
+- **Server-escrowed 6-digit PIN handshake:** Claiming an item atomically generates a cryptographically random 6-digit PIN on a Supabase Edge Function. Only the recipient can read the PIN (`listing_claims` RLS), and the donor enters it in person to verify the handoff with constant-time hash comparison and 5-attempt lockout protection.
+- **Built-in real-time messaging & notifications** via Supabase Realtime let donors and recipients coordinate pickup directly on the platform without exposing personal phone numbers or emails publicly.
+- **Admin moderation panel** lets verified admins review flagged listings, approve or remove items, and verify institutional accounts.
+- **Impact dashboard** tracks listings posted, items claimed, and estimated waste diverted — with verified Impact Certificates and exportable reports.
 
-## A few technical decisions I'm proud of
+## Security & architecture highlights
 
-**Row Level Security on every table.** Rather than relying on the frontend to decide what a user can see, every database table enforces access control at the database layer — a user can only ever read their own messages, claim their own items, or edit their own listings, regardless of what the client sends.
-
-**The PIN handshake system.** Physical handoffs are the riskiest part of any resource-sharing platform — there's no way to verify a transfer happened without some kind of confirmation from both sides. I designed a two-key verification flow: the recipient gets a cryptographically random 6-digit PIN on claim, and the donor enters it at pickup to confirm the transfer. Neither side can fake it, and it only exists between the two parties involved.
-
-**Accessibility as a first-class requirement, not an afterthought.** Focus traps on every modal, ARIA live regions for toast notifications, keyboard navigation throughout, and WCAG-conscious color contrast — because a platform meant to serve schools and clinics needs to actually be usable by everyone, including screen reader users.
-
-**GDPR-conscious from day one.** Users can export all their data or permanently delete their account, and the privacy policy is written in plain language rather than buried legal boilerplate.
+- **Row Level Security on every table:** Public profiles (`profiles`) are strictly separated from private PII (`profile_private`) and donor contact details (`listing_contacts`, readable only by the donor, active claimer, or admin). Database triggers enforce valid listing state transitions and prevent privilege escalation.
+- **Edge Function verification & GDPR deletion:** Transfer claims/PIN verification (`transfer-handshake`), authenticated transactional emails (`send-email`), and complete account + storage erasure (`delete-account`) all run server-side inside Supabase Edge Functions (`supabase/functions/`).
+- **Accessible by default:** Native `<dialog>` modals with top-layer focus management, ARIA live regions for notifications, skip links, and keyboard-first navigation.
+- **Zero-cost stack:** Built to run completely within Supabase Free, Vercel Hobby Free, GitHub Actions Free, and Resend Free (3,000 emails/month once a custom domain is connected).
 
 ## Tech stack
 
 | | |
 |---|---|
-| **Frontend** | React 19, Vite, Tailwind CSS |
-| **Backend** | Supabase (PostgreSQL, Auth, Realtime, Storage) |
-| **Security** | Row Level Security policies, cryptographic PIN generation, HTML sanitization |
-| **Deployment** | *(TBD)* |
-
-## Project status
-
-Eqovely is **pre-launch** and under active development. Core functionality — listings, claiming, messaging, the PIN transfer system, authentication, and the impact dashboard — is built and working. Remaining work before launch includes final QA, a real admin moderation panel, and connecting a custom domain for reliable email delivery.
-
-I'm building this in the open and iterating quickly. If you're reading this before launch, you're early.
+| **Frontend** | React 19, Vite, Tailwind CSS v4 (build-time) |
+| **Backend** | Supabase (PostgreSQL, Auth, Realtime, Storage, Edge Functions) |
+| **Testing & CI** | Vitest, Testing Library, ESLint 9, GitHub Actions |
+| **Security** | Strict PostgreSQL RLS, server-escrowed SHA-256 PIN handshake, CSP/COOP/CORP headers (`vercel.json`) |
 
 ## Roadmap
 
-- [x] Core marketplace — listing, browsing, claiming
-- [x] Row Level Security across all data
-- [x] Real-time messaging between donors and recipients
-- [x] 6-digit cryptographic PIN transfer verification
-- [x] Password reset, email confirmation, account deletion (GDPR)
-- [x] Accessibility pass — focus traps, ARIA live regions, keyboard navigation
-- [ ] Admin moderation dashboard
-- [ ] Automated test coverage for the claim → transfer flow
-- [ ] Custom domain + transactional email
+- [x] Core marketplace — listing, browsing, claiming, deep links (`?listing=`)
+- [x] Hardened Row Level Security & PII separation across all tables and Storage buckets
+- [x] Real-time messaging and live notification bell
+- [x] Server-escrowed 6-digit PIN transfer verification with lockout protection
+- [x] Password reset, email confirmation, and complete GDPR data export + account deletion
+- [x] Admin moderation dashboard (flag queue & institutional verification)
+- [x] Automated unit & integration tests + GitHub Actions CI
+- [ ] Custom domain + Resend transactional email (`RESEND_API_KEY`)
 - [ ] Multi-language support
 - [ ] Public launch
 
 ## Getting started
 
 ```bash
-git clone https://github.com/<your-username>/eqovely.git
+git clone https://github.com/Younus0v/eqovely.git
 cd eqovely
+cp .env.example .env
+# Add your VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env
 npm install
 npm run dev
 ```
 
-You'll need a Supabase project with the schema and Row Level Security policies configured — see `/docs` *(coming soon)* for setup details.
+### Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Vite development server |
+| `npm run lint` | Run ESLint across `src/` |
+| `npm test` | Run Vitest unit and integration test suite |
+| `npm run build` | Compile production bundle with Tailwind CSS v4 |
+
+### Database & Edge Functions
+
+- Schema migrations live in [`supabase/migrations/`](./supabase/migrations/).
+- Edge Functions live in [`supabase/functions/`](./supabase/functions/):
+  - `transfer-handshake` — atomic claim, constant-time PIN verify, and claim cancellation
+  - `send-email` — authenticated transfer/message email notifications (optional `RESEND_API_KEY`)
+  - `delete-account` — complete GDPR account, database, and Storage erasure
+
+### Promoting an Admin account
+
+Admin privileges are verified via `auth.users.raw_app_meta_data.role = 'admin'`. After signing up, promote your founder account once in the Supabase SQL Editor:
+
+```sql
+UPDATE auth.users
+SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+WHERE email = 'your-admin-email@example.com';
+
+UPDATE public.profiles
+SET role = 'admin'
+WHERE id = (SELECT id FROM auth.users WHERE email = 'your-admin-email@example.com');
+```
 
 ## Founder
 
-**Younus Hassen Abdulkadir**
+**Younus Hassen Abdulkadir**  
 Building Eqovely to make surplus resources reach the people who need them — no matter where they are.
 
 ---
