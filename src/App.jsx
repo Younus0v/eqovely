@@ -1,16 +1,18 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import ErrorBoundary from './components/ErrorBoundary';
-import { ToastProvider } from './contexts/ToastContext';
+import { ToastProvider, useToast } from './contexts/ToastContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import {
   BackToTopButton,
-  CookieBanner,
   OfflineBanner,
   SkipLink,
 } from './components/FeedbackUI';
 import {
   ContactModal,
   PrivacyPolicyModal,
+  ProhibitedItemsModal,
   TermsModal,
 } from './components/LegalModals';
 import Navbar from './features/landing/Navbar';
@@ -20,17 +22,19 @@ import LandingListingPreview from './features/landing/LandingListingPreview';
 import MissionSection from './features/landing/MissionSection';
 import ImpactSection from './features/landing/ImpactSection';
 import Footer from './features/landing/Footer';
+import { fetchListingById } from './lib/api';
 import { IconLoader } from './components/Icons';
 
 const AuthModal = lazy(() => import('./features/auth/AuthModal'));
 const PasswordResetModal = lazy(() => import('./features/auth/PasswordResetModal'));
 const Dashboard = lazy(() => import('./features/dashboard/Dashboard'));
+const ListingDetailModal = lazy(() => import('./features/listings/ListingDetailModal'));
 
 function PageLoader() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-white gap-3 text-slate-500">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FA] gap-3 text-[#596470]">
       <img src="/eqovely.png" alt="Eqovely" className="h-10 w-auto" />
-      <IconLoader className="w-6 h-6 text-blue-600" />
+      <IconLoader className="w-5 h-5 text-[#141619]" />
     </div>
   );
 }
@@ -47,12 +51,15 @@ function AppShell() {
     updateLocalUser,
     signOut,
   } = useAuth();
+  const showToast = useToast();
 
   const [dashView, setDashView] = useState('feed');
   const [showAuth, setShowAuth] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const [showSafety, setShowSafety] = useState(false);
   const [showContact, setShowContact] = useState(false);
+  const [publicPreviewListing, setPublicPreviewListing] = useState(null);
   const [deepLinkListingId, setDeepLinkListingId] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('listing');
@@ -61,11 +68,18 @@ function AppShell() {
     }
   });
 
-  // If a logged-out visitor opens a ?listing=<id> share link, prompt them to sign in
+  // For logged-out visitors opening a ?listing=<id> share link, open the public detail modal directly
   useEffect(() => {
-    if (!loading && !user && deepLinkListingId) {
-      setShowAuth(true);
-    }
+    if (loading || user || !deepLinkListingId) return;
+    let active = true;
+    fetchListingById(deepLinkListingId).then((item) => {
+      if (active && item) {
+        setPublicPreviewListing(item);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loading, user, deepLinkListingId]);
 
   const clearDeepLink = () => {
@@ -91,7 +105,6 @@ function AppShell() {
     <>
       <SkipLink />
       <OfflineBanner />
-      <CookieBanner onPrivacy={() => setShowPrivacy(true)} />
       <BackToTopButton />
 
       <Suspense fallback={null}>
@@ -101,13 +114,30 @@ function AppShell() {
             onClose={() => setShowAuth(false)}
             onSuccess={() => {
               setShowAuth(false);
+              setPublicPreviewListing(null);
               setDashView('feed');
             }}
+          />
+        )}
+        {!user && publicPreviewListing && (
+          <ListingDetailModal
+            listing={publicPreviewListing}
+            user={null}
+            onClose={() => {
+              setPublicPreviewListing(null);
+              clearDeepLink();
+            }}
+            onRequireAuth={() => {
+              setPublicPreviewListing(null);
+              setShowAuth(true);
+            }}
+            onToast={showToast}
           />
         )}
       </Suspense>
       {showPrivacy && <PrivacyPolicyModal onClose={() => setShowPrivacy(false)} />}
       {showTerms && <TermsModal onClose={() => setShowTerms(false)} />}
+      {showSafety && <ProhibitedItemsModal onClose={() => setShowSafety(false)} />}
       {showContact && <ContactModal onClose={() => setShowContact(false)} />}
 
       {user ? (
@@ -123,38 +153,44 @@ function AppShell() {
             onProfileUpdated={updateLocalUser}
             onOpenPrivacy={() => setShowPrivacy(true)}
             onOpenTerms={() => setShowTerms(true)}
+            onOpenSafety={() => setShowSafety(true)}
             onOpenContact={() => setShowContact(true)}
             deepLinkListingId={deepLinkListingId}
             onClearDeepLink={clearDeepLink}
           />
         </Suspense>
       ) : (
-        <div className="font-sans antialiased text-slate-900 bg-white">
+        <div className="font-sans antialiased text-[#141619] bg-[#F8F9FA]">
           <Navbar
+            onCatalog={() => scrollToId('catalog-preview')}
             onHowItWorks={() => scrollToId('how-it-works')}
             onMission={() => scrollToId('mission')}
-            onImpact={() => scrollToId('impact')}
+            onSafety={() => setShowSafety(true)}
             onContact={() => setShowContact(true)}
             onAuth={() => setShowAuth(true)}
           />
           <main id="main-content">
             <Hero
-              onBrowse={() => setShowAuth(true)}
+              onBrowse={() => scrollToId('catalog-preview')}
               onDonate={() => setShowAuth(true)}
             />
+            <LandingListingPreview
+              onAuth={() => setShowAuth(true)}
+              onSelectListing={(item) => setPublicPreviewListing(item)}
+            />
             <HowItWorksSection
-              onBrowse={() => setShowAuth(true)}
+              onBrowse={() => scrollToId('catalog-preview')}
               onDonate={() => setShowAuth(true)}
               onAuth={() => setShowAuth(true)}
               user={null}
             />
-            <LandingListingPreview onAuth={() => setShowAuth(true)} />
-            <MissionSection />
+            <MissionSection onSafety={() => setShowSafety(true)} />
             <ImpactSection />
           </main>
           <Footer
             onPrivacy={() => setShowPrivacy(true)}
             onTerms={() => setShowTerms(true)}
+            onSafety={() => setShowSafety(true)}
             onContact={() => setShowContact(true)}
           />
         </div>
@@ -169,6 +205,8 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <AppShell />
+          <Analytics />
+          <SpeedInsights />
         </AuthProvider>
       </ToastProvider>
     </ErrorBoundary>

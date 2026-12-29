@@ -1,79 +1,85 @@
-import { IconGlobe, IconShield } from '../../components/Icons';
+import { CATEGORIES, PROHIBITED_ITEMS } from '../../lib/constants';
+import { IconCheck, IconShield } from '../../components/Icons';
 
-export default function MissionSection() {
-  const pillars = [
-    {
-      icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="w-7 h-7 text-blue-600" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" />
-          <circle cx="12" cy="12" r="6" />
-          <circle cx="12" cy="12" r="2" />
-        </svg>
-      ),
-      bg: 'bg-blue-50',
-      title: 'Direct Resource Matching',
-      desc: 'Pair donors who have usable surplus equipment and supplies directly with schools, clinics, non-profits, and individuals by category and region.',
-    },
-    {
-      icon: <IconShield className="w-7 h-7 text-green-600" />,
-      bg: 'bg-green-50',
-      title: 'Server-Verified Security',
-      desc: 'Database Row Level Security protects personal contact details, while our server-side 6-digit PIN handshake verifies every physical transfer.',
-    },
-    {
-      icon: <IconGlobe className="w-7 h-7 text-violet-600" />,
-      bg: 'bg-violet-50',
-      title: 'Built for Global Access',
-      desc: 'Designed with accessibility, low-bandwidth resilience, and zero platform fees so any community anywhere can participate.',
-    },
-  ];
-
+export default function MissionSection({ onSafety }) {
   return (
-    <section id="mission" className="py-24 bg-white scroll-mt-16">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <span className="w-1.5 h-1.5 bg-blue-500 rounded-full" />
-            <span className="text-[12px] font-semibold text-blue-600 uppercase tracking-widest">
-              Our Mission
-            </span>
-          </div>
-          <h2 className="text-4xl font-bold text-slate-900 tracking-tight mb-4">
-            Bridging the Resource Gap, <br className="hidden sm:block" />
-            One Transfer at a Time
-          </h2>
-          <p className="text-slate-500 max-w-2xl mx-auto text-[15px] leading-relaxed">
-            Geographic and economic circumstance should never determine whether a student, clinic, or community
-            has access to basic equipment and supplies.
-          </p>
-        </div>
+    <section id="mission" className="py-20 bg-white border-b border-[#DDE2E7] scroll-mt-16">
+      <div className="max-w-6xl mx-auto px-5 sm:px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Founder's note */}
+          <div className="lg:col-span-6">
+            <h2 className="font-display text-[30px] sm:text-[36px] font-bold text-[#141619] tracking-[-0.025em] mb-4">
+              Why Eqovely exists
+            </h2>
+            <div className="space-y-4 text-[15px] text-[#374151] leading-[1.68] max-w-[60ch]">
+              <p>
+                A school struggling with broken computers often sits two miles from an office upgrading perfectly
+                good laptops. A community library runs short on desks and books while a warehouse across town clears
+                out its inventory.
+              </p>
+              <p>
+                The resources already exist — they just lack a direct, accountable bridge. Eqovely is built so
+                donors can move working surplus straight to schools, nonprofits, and individuals who can put it to
+                use immediately, with row-level privacy and verified handoffs.
+              </p>
+            </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
-          {pillars.map(({ icon, bg, title, desc }) => (
-            <div key={title} className="bg-slate-50 border border-slate-100 rounded-2xl p-7">
-              <div className={`w-12 h-12 ${bg} rounded-xl flex items-center justify-center mb-4`}>
-                {icon}
+            <div className="mt-7 pt-6 border-t border-[#DDE2E7] flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-[#141619] text-white font-display font-bold flex items-center justify-center text-[15px]">
+                Y
               </div>
-              <h3 className="text-[17px] font-bold text-slate-900 mb-2">{title}</h3>
-              <p className="text-[13px] text-slate-600 leading-relaxed">{desc}</p>
+              <div>
+                <p className="font-semibold text-[#141619] text-[14px]">Younus Hassen Abdulkadir</p>
+                <p className="text-[#596470] text-[12.5px]">Founder, Eqovely</p>
+              </div>
             </div>
-          ))}
-        </div>
+          </div>
 
-        <div className="bg-gradient-to-br from-blue-600 to-blue-800 rounded-3xl p-8 md:p-10 text-white text-center">
-          <h3 className="text-2xl font-bold mb-3">Why Eqovely Exists</h3>
-          <p className="text-blue-100 text-[15px] leading-relaxed max-w-3xl mx-auto italic mb-5">
-            &ldquo;A school with broken equipment often sits two miles from a company throwing out the exact same
-            equipment. A clinic runs short while a warehouse has surplus sitting on a shelf. Eqovely is a structured,
-            accountable bridge between surplus and need.&rdquo;
-          </p>
-          <div className="inline-flex items-center gap-3">
-            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center text-lg font-bold">
-              Y
-            </div>
-            <div className="text-left">
-              <p className="font-semibold text-white text-[14px]">Younus Hassen Abdulkadir</p>
-              <p className="text-blue-200 text-[12px]">Founder, Eqovely</p>
+          {/* Safety & Prohibited Items Charter */}
+          <div id="safety" className="lg:col-span-6 scroll-mt-24">
+            <div className="bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-6 sm:p-7">
+              <div className="flex items-center gap-2.5 mb-3">
+                <IconShield className="w-5 h-5 text-[#DC2626]" />
+                <h3 className="font-display text-[20px] font-bold text-[#141619]">
+                  Strict Safety &amp; Scope Policy
+                </h3>
+              </div>
+              <p className="text-[13.5px] text-[#596470] leading-relaxed mb-5">
+                To keep exchanges safe and clear for every participant, Eqovely exclusively supports durable,
+                non-regulated physical goods transferred as-is.
+              </p>
+
+              <div className="mb-5">
+                <p className="text-[12px] font-semibold text-[#141619] mb-2">Accepted categories</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORIES.map((cat) => (
+                    <span
+                      key={cat}
+                      className="inline-flex items-center gap-1 text-[12px] font-medium bg-white border border-[#DDE2E7] text-[#141619] px-2.5 py-1 rounded-md"
+                    >
+                      <IconCheck className="w-3 h-3 text-[#15803D]" /> {cat}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-[#DDE2E7] pt-4">
+                <p className="text-[12px] font-semibold text-[#991B1B] mb-2">Strictly prohibited</p>
+                <ul className="space-y-1.5 text-[12.5px] text-[#596470] list-disc pl-4 mb-4">
+                  {PROHIBITED_ITEMS.slice(0, 4).map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                {onSafety && (
+                  <button
+                    type="button"
+                    onClick={onSafety}
+                    className="text-[13px] font-semibold text-[#141619] underline hover:text-[#DC2626] transition-colors"
+                  >
+                    Read complete prohibited items policy
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

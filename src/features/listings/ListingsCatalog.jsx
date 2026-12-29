@@ -3,9 +3,23 @@ import ListingCard from './ListingCard';
 import ListingDetailModal from './ListingDetailModal';
 import { RecipientPinModal } from './TransferModals';
 import { EmptyState, SkeletonCard } from '../../components/FeedbackUI';
-import { IconDownload, IconGlobe, IconLoader, IconSearch, IconX } from '../../components/Icons';
-import { CATEGORIES, REGIONS } from '../../lib/constants';
-import { claimListing, fetchListings, fetchMyFlaggedIds } from '../../lib/api';
+import {
+  IconBookmark,
+  IconDownload,
+  IconGlobe,
+  IconLoader,
+  IconSearch,
+  IconX,
+} from '../../components/Icons';
+import { CATEGORIES, PICKUP_METHODS, REGIONS } from '../../lib/constants';
+import {
+  claimListing,
+  fetchListings,
+  fetchMyFlaggedIds,
+  fetchSavedListingIds,
+  toggleSavedListing,
+} from '../../lib/api';
+import { trackEvent } from '../../lib/analytics';
 import { downloadImpactReport } from '../../lib/format';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -23,11 +37,15 @@ export default function ListingsCatalog({
 }) {
   const [listings, setListings] = useState([]);
   const [flaggedIds, setFlaggedIds] = useState(() => new Set());
+  const [savedIds, setSavedIds] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(9);
   const [catFilter, setCatFilter] = useState('All');
+  const [savedOnly, setSavedOnly] = useState(false);
   const [regionFilter, setRegionFilter] = useState('All Regions');
+  const [pickupFilter, setPickupFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
   const [locationInput, setLocationInput] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
@@ -43,12 +61,14 @@ export default function ListingsCatalog({
     setLoading(true);
     setError(null);
     try {
-      const [rows, myFlags] = await Promise.all([
+      const [rows, myFlags, mySaved] = await Promise.all([
         fetchListings(),
         user ? fetchMyFlaggedIds(user.id) : Promise.resolve(new Set()),
+        user ? fetchSavedListingIds(user.id) : Promise.resolve(new Set()),
       ]);
       setListings(rows);
       setFlaggedIds(myFlags);
+      setSavedIds(mySaved);
       onListingsLoaded?.(rows);
     } catch (err) {
       setError(err.message || 'Unable to load listings.');
@@ -61,7 +81,6 @@ export default function ListingsCatalog({
     loadData();
   }, [loadData, refreshTrigger]);
 
-  // Open ?listing=<id> deep links cleanly once listings load
   useEffect(() => {
     if (!deepLinkListingId || listings.length === 0) return;
     const target = listings.find((l) => String(l.id) === String(deepLinkListingId));
@@ -73,27 +92,54 @@ export default function ListingsCatalog({
 
   useEffect(() => {
     setVisibleCount(9);
-  }, [catFilter, regionFilter, locationQuery, searchQuery]);
+  }, [catFilter, savedOnly, regionFilter, pickupFilter, sortBy, locationQuery, searchQuery]);
 
   const handleClaimRequest = useCallback(
-    async (listing, claimReason = null) => {
+    async (listing) => {
       try {
-        const res = await claimListing(listing.id, claimReason);
+        const res = await claimListing(listing.id);
+        trackEvent('listing_claimed', { category: listing.category || 'Other' });
         setListings((prev) =>
           prev.map((l) =>
-            l.id === listing.id
-              ? { ...l, status: 'pending', claimer_id: user?.id, claim_reason: claimReason }
-              : l
+            l.id === listing.id ? { ...l, status: 'pending', claimer_id: user?.id } : l
           )
         );
         setPinModalData({ pin: res.pin, listing });
-        showToast('Item claimed! Show your 6-digit PIN at pickup.', 'success');
+        showToast('Item claimed! Share your 6-digit PIN at pickup.', 'success');
         onRefresh?.();
       } catch (err) {
         showToast(err.message || 'Could not claim this listing.', 'error');
       }
     },
     [user?.id, showToast, onRefresh]
+  );
+
+  const handleToggleSave = useCallback(
+    async (listingId) => {
+      if (!user?.id) return;
+      const wasSaved = savedIds.has(listingId);
+      setSavedIds((prev) => {
+        const next = new Set(prev);
+        if (wasSaved) next.delete(listingId);
+        else next.add(listingId);
+        return next;
+      });
+      try {
+        const nowSaved = await toggleSavedListing(listingId, user.id, wasSaved);
+        if (nowSaved) trackEvent('listing_bookmarked');
+        showToast(nowSaved ? 'Saved to bookmarks.' : 'Removed from bookmarks.', 'info');
+      } catch (err) {
+        // Roll back optimistic state on error
+        setSavedIds((prev) => {
+          const next = new Set(prev);
+          if (wasSaved) next.add(listingId);
+          else next.delete(listingId);
+          return next;
+        });
+        showToast(err.message || 'Could not update bookmark.', 'error');
+      }
+    },
+    [user?.id, savedIds, showToast]
   );
 
   const activeListings = useMemo(
@@ -108,8 +154,14 @@ export default function ListingsCatalog({
 
   const filtered = useMemo(() => {
     let f = activeListings;
+    if (savedOnly) {
+      f = f.filter((l) => savedIds.has(l.id));
+    }
     if (catFilter !== 'All') {
       f = f.filter((l) => l.category === catFilter);
+    }
+    if (pickupFilter !== 'All') {
+      f = f.filter((l) => (l.pickup_method || 'Local Pickup') === pickupFilter);
     }
     if (regionFilter !== 'All Regions') {
       const rLower = regionFilter.toLowerCase();
@@ -137,8 +189,26 @@ export default function ListingsCatalog({
           (l.organization || l.owner_org_name || '').toLowerCase().includes(sq)
       );
     }
+    if (sortBy === 'quantity') {
+      return [...f].sort((a, b) => (b.quantity || 0) - (a.quantity || 0));
+    }
+    if (sortBy === 'trusted') {
+      return [...f].sort(
+        (a, b) => (b.owner_transfers_completed || 0) - (a.owner_transfers_completed || 0)
+      );
+    }
     return f;
-  }, [activeListings, catFilter, regionFilter, locationQuery, searchQuery]);
+  }, [
+    activeListings,
+    savedOnly,
+    savedIds,
+    catFilter,
+    pickupFilter,
+    regionFilter,
+    locationQuery,
+    searchQuery,
+    sortBy,
+  ]);
 
   const categoryCounts = useMemo(() => {
     const counts = { All: 0 };
@@ -151,21 +221,44 @@ export default function ListingsCatalog({
     return counts;
   }, [activeListings]);
 
+  const hasActiveFilters =
+    savedOnly ||
+    catFilter !== 'All' ||
+    pickupFilter !== 'All' ||
+    regionFilter !== 'All Regions' ||
+    Boolean(locationQuery) ||
+    Boolean(searchQuery);
+
+  const clearFilters = () => {
+    setSavedOnly(false);
+    setCatFilter('All');
+    setPickupFilter('All');
+    setRegionFilter('All Regions');
+    setLocationInput('');
+    setLocationQuery('');
+    setSearchInput('');
+    setSearchQuery('');
+  };
+
   const paginated = filtered.slice(0, visibleCount);
   const hasMore = filtered.length > visibleCount;
 
   return (
     <div>
-      {/* Stats bar + actions */}
+      {/* Ledger bar + actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="grid grid-cols-2 gap-3 flex-1 min-w-[240px]">
-          <div className="bg-white border border-slate-100 rounded-2xl px-4 py-3.5 shadow-sm">
-            <div className="text-xl font-bold text-slate-900">{activeListings.length}</div>
-            <div className="text-[12px] font-semibold text-slate-600">Active Listings</div>
+        <div className="bg-white border border-[#DDE2E7] rounded-xl grid grid-cols-3 divide-x divide-[#DDE2E7] flex-1 min-w-[260px]">
+          <div className="px-4 py-3">
+            <div className="font-display text-xl font-bold text-[#141619] tabular-nums">{activeListings.length}</div>
+            <div className="text-[11.5px] text-[#596470]">Active Listings</div>
           </div>
-          <div className="bg-green-50 border border-green-100 rounded-2xl px-4 py-3.5">
-            <div className="text-xl font-bold text-green-700">{transferredCount}</div>
-            <div className="text-[12px] font-semibold text-green-800">Verified Transfers</div>
+          <div className="px-4 py-3">
+            <div className="font-display text-xl font-bold text-[#15803D] tabular-nums">{transferredCount}</div>
+            <div className="text-[11.5px] text-[#596470]">Verified Transfers</div>
+          </div>
+          <div className="px-4 py-3">
+            <div className="font-display text-xl font-bold text-[#141619] tabular-nums">{savedIds.size}</div>
+            <div className="text-[11.5px] text-[#596470]">Saved Bookmarks</div>
           </div>
         </div>
 
@@ -174,26 +267,26 @@ export default function ListingsCatalog({
             <button
               type="button"
               onClick={() => downloadImpactReport(listings)}
-              className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3.5 py-2 rounded-xl"
+              className="flex items-center gap-1.5 text-[12.5px] font-semibold text-white bg-[#141619] hover:bg-[#272B30] px-3.5 py-2 rounded-lg"
             >
-              <IconDownload /> Impact Report
+              <IconDownload /> Export Report
             </button>
           )}
           <button
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="text-[13px] font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3.5 py-2 rounded-xl flex items-center gap-1.5"
+            className="text-[12.5px] font-medium text-[#141619] hover:bg-[#EEF1F4] bg-white border border-[#DDE2E7] px-3.5 py-2 rounded-lg flex items-center gap-1.5"
           >
             {loading && <IconLoader />} Refresh
           </button>
         </div>
       </div>
 
-      {/* Accessible <search> landmark */}
+      {/* Search & filters */}
       <search aria-label="Filter surplus listings" className="space-y-3 mb-6">
         <div className="relative">
-          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#596470]">
             <IconSearch />
           </div>
           <input
@@ -209,7 +302,7 @@ export default function ListingsCatalog({
             aria-label="Search listings"
             autoCorrect="off"
             spellCheck={false}
-            className="w-full pl-10 pr-10 py-3 text-[14px] bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 shadow-sm"
+            className="w-full pl-10 pr-10 py-2.5 text-[14px] bg-white border border-[#DDE2E7] focus:border-[#141619] rounded-xl focus:outline-none text-[#141619]"
           />
           {searchInput && (
             <button
@@ -219,14 +312,28 @@ export default function ListingsCatalog({
                 setSearchQuery('');
               }}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#596470] hover:text-[#141619] p-1"
             >
               <IconX />
             </button>
           )}
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => setSavedOnly((v) => !v)}
+            aria-pressed={savedOnly}
+            className={`text-[12px] font-semibold px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+              savedOnly
+                ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                : 'bg-white text-[#141619] border-[#DDE2E7] hover:border-[#141619]'
+            }`}
+          >
+            <IconBookmark filled={savedOnly} className="w-3 h-3" />
+            Saved ({savedIds.size})
+          </button>
+
           {['All', ...CATEGORIES].map((cat) => {
             const count = categoryCounts[cat] || 0;
             const active = catFilter === cat;
@@ -235,17 +342,17 @@ export default function ListingsCatalog({
                 key={cat}
                 type="button"
                 onClick={() => setCatFilter(cat)}
-                className={`text-[12px] font-medium px-3.5 py-1.5 rounded-full border transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                className={`text-[12px] font-medium px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                   active
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
+                    ? 'bg-[#141619] text-white border-[#141619]'
+                    : 'bg-white text-[#596470] border-[#DDE2E7] hover:border-[#141619] hover:text-[#141619]'
                 }`}
               >
                 {cat}
                 {count > 0 && (
                   <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                    className={`font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded tabular-nums ${
+                      active ? 'bg-white/15 text-white' : 'bg-[#EEF1F4] text-[#596470]'
                     }`}
                   >
                     {count}
@@ -256,42 +363,58 @@ export default function ListingsCatalog({
           })}
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex items-center gap-2">
-            <label htmlFor="filter-region" className="text-[12px] font-medium text-slate-500 shrink-0">
-              Region:
-            </label>
-            <select
-              id="filter-region"
-              value={regionFilter}
-              onChange={(e) => setRegionFilter(e.target.value)}
-              className="text-[12px] font-medium border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {REGIONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <label htmlFor="filter-loc" className="text-[12px] font-medium text-slate-500 shrink-0">
-              Location:
-            </label>
-            <input
-              id="filter-loc"
-              type="search"
-              value={locationInput}
-              onChange={(e) => {
-                const v = e.target.value;
-                setLocationInput(v);
-                clearTimeout(locTimer.current);
-                locTimer.current = setTimeout(() => setLocationQuery(v), 250);
-              }}
-              placeholder="Filter by city or country…"
-              className="flex-1 text-[12px] border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <select
+            aria-label="Filter by region"
+            value={regionFilter}
+            onChange={(e) => setRegionFilter(e.target.value)}
+            className="text-[12.5px] font-medium border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
+          >
+            {REGIONS.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by pickup method"
+            value={pickupFilter}
+            onChange={(e) => setPickupFilter(e.target.value)}
+            className="text-[12.5px] font-medium border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
+          >
+            <option value="All">All pickup methods</option>
+            {PICKUP_METHODS.map((pm) => (
+              <option key={pm} value={pm}>
+                {pm}
+              </option>
+            ))}
+          </select>
+
+          <input
+            aria-label="Filter by city or country"
+            type="search"
+            value={locationInput}
+            onChange={(e) => {
+              const v = e.target.value;
+              setLocationInput(v);
+              clearTimeout(locTimer.current);
+              locTimer.current = setTimeout(() => setLocationQuery(v), 250);
+            }}
+            placeholder="City or country…"
+            className="text-[12.5px] border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
+          />
+
+          <select
+            aria-label="Sort listings"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="text-[12.5px] font-medium border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
+          >
+            <option value="newest">Sort: Newest first</option>
+            <option value="quantity">Sort: Highest quantity</option>
+            <option value="trusted">Sort: Most verified donors</option>
+          </select>
         </div>
       </search>
 
@@ -303,41 +426,35 @@ export default function ListingsCatalog({
           ))}
         </div>
       ) : error ? (
-        <div className="bg-white border border-red-100 rounded-2xl p-10 text-center">
-          <p className="text-red-600 text-[14px] font-medium mb-3">{error}</p>
-          <button type="button" onClick={loadData} className="text-blue-600 text-[13px] font-semibold hover:underline">
+        <div className="bg-white border border-red-200 rounded-xl p-10 text-center">
+          <p className="text-red-700 text-[14px] font-medium mb-3">{error}</p>
+          <button type="button" onClick={loadData} className="text-[#141619] text-[13px] font-semibold underline">
             Try again
           </button>
         </div>
       ) : paginated.length === 0 ? (
         <EmptyState
-          icon={<IconGlobe className="w-8 h-8" />}
-          title={searchQuery ? `No results for "${searchQuery}"` : 'No matching listings'}
+          icon={<IconGlobe className="w-7 h-7" />}
+          title={
+            savedOnly
+              ? 'No saved listings yet'
+              : searchQuery
+              ? `No results for "${searchQuery}"`
+              : 'No matching listings'
+          }
           body={
-            searchQuery || catFilter !== 'All' || regionFilter !== 'All Regions' || locationQuery
-              ? 'Try clearing or broadening your filters.'
+            savedOnly
+              ? 'Click the bookmark icon on any listing to save it here for quick access.'
+              : hasActiveFilters
+              ? 'Try clearing or broadening your search filters.'
               : isDonor
-              ? 'Post the first surplus item for recipients in need.'
-              : 'Check back soon — donors add new items regularly.'
+              ? 'Publish the first surplus lot for schools or community recipients.'
+              : 'Check back soon as donors add new surplus items.'
           }
-          action={
-            searchQuery || catFilter !== 'All' || regionFilter !== 'All Regions' || locationQuery
-              ? 'Clear Filters'
-              : isDonor
-              ? 'Post an Item'
-              : null
-          }
+          action={hasActiveFilters ? 'Clear Filters' : isDonor ? 'Post an Item' : null}
           onAction={() => {
-            if (searchQuery || catFilter !== 'All' || regionFilter !== 'All Regions' || locationQuery) {
-              setSearchInput('');
-              setSearchQuery('');
-              setCatFilter('All');
-              setRegionFilter('All Regions');
-              setLocationInput('');
-              setLocationQuery('');
-            } else {
-              onPostItem?.();
-            }
+            if (hasActiveFilters) clearFilters();
+            else onPostItem?.();
           }}
         />
       ) : (
@@ -349,6 +466,8 @@ export default function ListingsCatalog({
                 listing={listing}
                 user={user}
                 isFlaggedByMe={flaggedIds.has(listing.id)}
+                isSavedByMe={savedIds.has(listing.id)}
+                onToggleSave={handleToggleSave}
                 onClaimRequest={handleClaimRequest}
                 onDelete={(id) => setListings((p) => p.filter((x) => x.id !== id))}
                 onTransferred={(id) => {
@@ -380,7 +499,7 @@ export default function ListingsCatalog({
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + 9)}
-                className="bg-white border border-slate-200 hover:border-blue-300 text-slate-700 hover:text-blue-600 font-semibold px-8 py-3 rounded-2xl transition-all shadow-sm"
+                className="bg-white border border-[#DDE2E7] hover:border-[#141619] text-[#141619] font-semibold px-7 py-2.5 rounded-lg transition-colors text-[13.5px]"
               >
                 Load more ({filtered.length - visibleCount} remaining)
               </button>
@@ -393,6 +512,8 @@ export default function ListingsCatalog({
         <ListingDetailModal
           listing={selectedListing}
           user={user}
+          isSavedByMe={savedIds.has(selectedListing.id)}
+          onToggleSave={handleToggleSave}
           onClose={() => setSelectedListing(null)}
           onClaimRequest={handleClaimRequest}
           onOpenChat={onOpenChat}

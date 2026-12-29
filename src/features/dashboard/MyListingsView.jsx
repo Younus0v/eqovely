@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
+import Modal from '../../components/Modal';
 import {
   cancelPendingClaim,
   deleteListingAndPhotos,
   fetchMyListings,
+  updateListingDetails,
 } from '../../lib/api';
-import { STATUS_BADGE, STATUS_LABEL } from '../../lib/constants';
+import {
+  ITEM_CONDITIONS,
+  PICKUP_METHODS,
+  STATUS_BADGE,
+  STATUS_LABEL,
+} from '../../lib/constants';
 import { parseListingImages, timeAgo } from '../../lib/format';
 import { EmptyState, SkeletonRow } from '../../components/FeedbackUI';
 import {
   IconAward,
   IconBox,
+  IconCheck,
+  IconEdit,
+  IconLoader,
   IconPlus,
   IconShield,
   IconTrash,
+  IconX,
 } from '../../components/Icons';
 import { CertificateModal, OwnerVerifyModal } from '../listings/TransferModals';
 import { useToast } from '../../contexts/ToastContext';
@@ -22,6 +33,15 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
   const [loading, setLoading] = useState(true);
   const [verifyListing, setVerifyListing] = useState(null);
   const [certListing, setCertListing] = useState(null);
+  const [editingListing, setEditingListing] = useState(null);
+  const [editForm, setEditForm] = useState({
+    title: '',
+    description: '',
+    quantity: '',
+    condition: 'Good',
+    pickup_method: 'Local Pickup',
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
   const showToast = useToast();
 
   const load = useCallback(async () => {
@@ -41,10 +61,44 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
     load();
   }, [load, refreshTrigger]);
 
+  const openEdit = (l) => {
+    setEditingListing(l);
+    setEditForm({
+      title: l.title || '',
+      description: l.description || '',
+      quantity: l.quantity || '',
+      condition: l.condition || 'Good',
+      pickup_method: l.pickup_method || 'Local Pickup',
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingListing || !editForm.title.trim()) return;
+    setSavingEdit(true);
+    try {
+      const updated = await updateListingDetails(editingListing.id, {
+        title: editForm.title.trim(),
+        description: editForm.description.trim() || null,
+        quantity: editForm.quantity ? parseInt(editForm.quantity, 10) : null,
+        condition: editForm.condition || 'Good',
+        pickup_method: editForm.pickup_method || 'Local Pickup',
+      });
+      setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+      setEditingListing(null);
+      showToast('Listing updated.', 'success');
+      onRefresh?.();
+    } catch (err) {
+      showToast(err.message || 'Could not save listing.', 'error');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const handleCancelClaim = async (listing) => {
     try {
       await cancelPendingClaim(listing.id);
-      showToast('Pending claim cancelled. Item is available again.', 'info');
+      showToast('Pending claim released. Item is available again.', 'info');
       load();
       onRefresh?.();
     } catch (err) {
@@ -65,33 +119,33 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-[22px] font-bold text-slate-900">My Listings</h1>
-          <p className="text-[13px] text-slate-500 mt-0.5">
-            Manage surplus items you&apos;ve posted and verify pickup PINs
+          <h1 className="font-display text-[22px] font-bold text-[#141619]">My Listings</h1>
+          <p className="text-[13px] text-[#596470] mt-0.5">
+            Manage surplus lots you&apos;ve posted, edit details, and confirm pickup PINs.
           </p>
         </div>
         <button
           type="button"
           onClick={onPostNew}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-xl text-[13px] shadow-sm"
+          className="flex items-center gap-2 bg-[#141619] hover:bg-[#272B30] text-white font-semibold px-4 py-2.5 rounded-lg text-[13px] shrink-0"
         >
           <IconPlus /> Post New
         </button>
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#DDE2E7] overflow-hidden">
           {[1, 2, 3].map((i) => (
             <SkeletonRow key={i} />
           ))}
         </div>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={<IconBox className="w-8 h-8" />}
+          icon={<IconBox className="w-7 h-7" />}
           title="No listings yet"
-          body="Post your first surplus item to connect it with schools, clinics, or community members."
+          body="Publish your first surplus lot to route it directly to schools, nonprofits, or community members."
           action="Post an Item"
           onAction={onPostNew}
         />
@@ -105,10 +159,10 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
             return (
               <div
                 key={l.id}
-                className="bg-white border border-slate-100 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-4 shadow-sm"
+                className="bg-white border border-[#DDE2E7] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4"
               >
-                <div className="flex items-center gap-4 flex-1 min-w-0">
-                  <div className="w-14 h-14 rounded-xl bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-slate-300">
+                <div className="flex items-center gap-3.5 flex-1 min-w-0">
+                  <div className="w-14 h-14 rounded-lg bg-[#EEF1F4] overflow-hidden shrink-0 flex items-center justify-center text-[#94A3B8]">
                     {img ? (
                       <img src={img} alt={l.title} className="w-full h-full object-cover" />
                     ) : (
@@ -116,21 +170,17 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-semibold text-slate-900 truncate">{l.title}</p>
-                    <p className="text-[12px] text-slate-500 mt-0.5">
-                      {l.category} · {timeAgo(l.created_at)}
+                    <p className="font-display text-[15px] font-bold text-[#141619] truncate">{l.title}</p>
+                    <p className="text-[12px] text-[#596470] mt-0.5">
+                      {l.category} · {l.condition || 'Good'} · {l.pickup_method || 'Local Pickup'} ·{' '}
+                      {timeAgo(l.created_at)}
                       {l.quantity ? ` · Qty ${l.quantity}` : ''}
                     </p>
-                    {l.claim_reason && isPending && (
-                      <p className="text-[11px] text-teal-700 bg-teal-50 border border-teal-100 rounded-lg px-2.5 py-1 mt-1.5">
-                        Medical request note: {l.claim_reason}
-                      </p>
-                    )}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap justify-end shrink-0">
-                  <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${STATUS_BADGE[l.status] || 'bg-slate-100 text-slate-600'}`}>
+                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded ${STATUS_BADGE[l.status] || 'bg-[#EEF1F4] text-[#596470]'}`}>
                     {STATUS_LABEL[l.status] || l.status}
                   </span>
 
@@ -139,14 +189,14 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       <button
                         type="button"
                         onClick={() => setVerifyListing(l)}
-                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg shadow-sm"
+                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] px-3 py-1.5 rounded-lg"
                       >
-                        <IconShield /> Enter Recipient PIN
+                        <IconShield /> Verify PIN
                       </button>
                       <button
                         type="button"
                         onClick={() => handleCancelClaim(l)}
-                        className="text-[12px] font-medium text-slate-500 hover:text-amber-700 border border-slate-200 px-2.5 py-1.5 rounded-lg"
+                        className="text-[12px] font-medium text-[#596470] hover:text-amber-800 border border-[#DDE2E7] px-2.5 py-1.5 rounded-lg"
                       >
                         Release Claim
                       </button>
@@ -157,21 +207,31 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                     <button
                       type="button"
                       onClick={() => setCertListing(l)}
-                      className="flex items-center gap-1 text-[12px] font-semibold text-green-700 bg-green-50 border border-green-200 px-2.5 py-1.5 rounded-lg"
+                      className="flex items-center gap-1 text-[12px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg"
                     >
-                      <IconAward className="w-3.5 h-3.5" /> Certificate
+                      <IconAward className="w-3.5 h-3.5" /> Record
                     </button>
                   )}
 
                   {!isTransferred && (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(l)}
-                      aria-label={`Delete ${l.title}`}
-                      className="p-2 text-red-500 hover:bg-red-50 rounded-lg border border-red-100"
-                    >
-                      <IconTrash />
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(l)}
+                        aria-label={`Edit ${l.title}`}
+                        className="p-2 text-[#141619] hover:bg-[#EEF1F4] rounded-lg border border-[#DDE2E7]"
+                      >
+                        <IconEdit />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(l)}
+                        aria-label={`Delete ${l.title}`}
+                        className="p-2 text-red-700 hover:bg-red-50 rounded-lg border border-red-200"
+                      >
+                        <IconTrash />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -180,12 +240,118 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
         </div>
       )}
 
+      {editingListing && (
+        <Modal open onClose={() => setEditingListing(null)} labelledBy="my-edit-title" className="w-full max-w-md">
+          <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-6">
+            <button
+              type="button"
+              onClick={() => setEditingListing(null)}
+              aria-label="Close edit dialog"
+              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
+            >
+              <IconX />
+            </button>
+            <h1 id="my-edit-title" className="text-lg font-bold text-[#141619] mb-5">
+              Edit Listing
+            </h1>
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label htmlFor="my-edit-name" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                  Title *
+                </label>
+                <input
+                  id="my-edit-name"
+                  value={editForm.title}
+                  onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
+                  maxLength={100}
+                  required
+                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="my-edit-cond" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                    Condition
+                  </label>
+                  <select
+                    id="my-edit-cond"
+                    value={editForm.condition}
+                    onChange={(e) => setEditForm((f) => ({ ...f, condition: e.target.value }))}
+                    className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
+                  >
+                    {ITEM_CONDITIONS.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="my-edit-pickup" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                    Pickup
+                  </label>
+                  <select
+                    id="my-edit-pickup"
+                    value={editForm.pickup_method}
+                    onChange={(e) => setEditForm((f) => ({ ...f, pickup_method: e.target.value }))}
+                    className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
+                  >
+                    {PICKUP_METHODS.map((pm) => (
+                      <option key={pm} value={pm}>{pm}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label htmlFor="my-edit-desc" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                  Description
+                </label>
+                <textarea
+                  id="my-edit-desc"
+                  rows={3}
+                  value={editForm.description}
+                  onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
+                  maxLength={300}
+                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                />
+              </div>
+              <div>
+                <label htmlFor="my-edit-qty" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                  Quantity
+                </label>
+                <input
+                  id="my-edit-qty"
+                  type="number"
+                  min="1"
+                  value={editForm.quantity}
+                  onChange={(e) => setEditForm((f) => ({ ...f, quantity: e.target.value }))}
+                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+              >
+                {savingEdit ? (
+                  <>
+                    <IconLoader /> Saving…
+                  </>
+                ) : (
+                  <>
+                    <IconCheck /> Save Changes
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        </Modal>
+      )}
+
       {verifyListing && (
         <OwnerVerifyModal
           listing={verifyListing}
           onClose={() => setVerifyListing(null)}
           onVerified={() => {
-            showToast('Transfer verified and completed!', 'success');
+            showToast('Transfer verified and completed.', 'success');
             load();
             onRefresh?.();
           }}

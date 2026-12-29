@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import Modal from '../../components/Modal';
 import PhotoLightbox from '../../components/PhotoLightbox';
-import {
-  CertificateModal,
-  MedicalReasonModal,
-  OwnerVerifyModal,
-} from './TransferModals';
+import { CertificateModal, OwnerVerifyModal } from './TransferModals';
 import {
   IconArrow,
   IconAward,
+  IconBookmark,
   IconBox,
   IconCheck,
   IconCopy,
@@ -22,7 +19,12 @@ import {
   IconWhatsApp,
   IconX,
 } from '../../components/Icons';
-import { CATEGORY_COLORS, OWNER_TYPE_BADGE } from '../../lib/constants';
+import {
+  CATEGORY_COLORS,
+  ITEM_CONDITIONS,
+  OWNER_TYPE_BADGE,
+  PICKUP_METHODS,
+} from '../../lib/constants';
 import { parseListingImages, timeAgo } from '../../lib/format';
 import {
   deleteListingAndPhotos,
@@ -34,6 +36,8 @@ export default function ListingCard({
   listing,
   user,
   isFlaggedByMe = false,
+  isSavedByMe = false,
+  onToggleSave,
   onClaimRequest,
   onDelete,
   onTransferred,
@@ -51,11 +55,12 @@ export default function ListingCard({
     title: listing.title || '',
     description: listing.description || '',
     quantity: listing.quantity || '',
+    condition: listing.condition || 'Good',
+    pickup_method: listing.pickup_method || 'Local Pickup',
   });
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState(null);
   const [showOwnerVerify, setShowOwnerVerify] = useState(false);
-  const [showMedReason, setShowMedReason] = useState(false);
   const [showCertificate, setShowCertificate] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
   const [imgError, setImgError] = useState(false);
@@ -70,15 +75,11 @@ export default function ListingCard({
   const categoryStyle = CATEGORY_COLORS[listing.category] || CATEGORY_COLORS.Other;
   const ownerBadge = OWNER_TYPE_BADGE[listing.owner_type];
 
-  const handleClaimClick = async (reason = null) => {
+  const handleClaimClick = async () => {
     if (!user || isOwner || isPending || isTransferred) return;
-    if (listing.category === 'Medical Supplies' && !reason) {
-      setShowMedReason(true);
-      return;
-    }
     setClaiming(true);
     try {
-      await onClaimRequest(listing, reason);
+      await onClaimRequest(listing);
     } finally {
       setClaiming(false);
     }
@@ -97,10 +98,12 @@ export default function ListingCard({
         title: editForm.title.trim(),
         description: editForm.description.trim() || null,
         quantity: editForm.quantity ? parseInt(editForm.quantity, 10) : null,
+        condition: editForm.condition || 'Good',
+        pickup_method: editForm.pickup_method || 'Local Pickup',
       });
       if (onUpdate) onUpdate(updated);
       setShowEditModal(false);
-      onToast?.('Listing updated!', 'success');
+      onToast?.('Listing updated.', 'success');
     } catch (err) {
       setEditError(err.message || 'Could not save changes.');
     } finally {
@@ -144,14 +147,14 @@ export default function ListingCard({
     <>
       <article
         onClick={onCardClick || undefined}
-        className={`group bg-white border rounded-2xl overflow-hidden flex flex-col transition-all duration-200 ${
+        className={`group bg-white border rounded-xl overflow-hidden flex flex-col transition-colors ${
           isTransferred
-            ? 'opacity-70 border-slate-100'
-            : 'border-slate-100 hover:border-blue-200 hover:shadow-lg hover:-translate-y-0.5'
+            ? 'opacity-70 border-[#EEF1F4]'
+            : 'border-[#DDE2E7] hover:border-[#141619]'
         } ${onCardClick ? 'cursor-pointer' : ''}`}
       >
         {images.length > 0 && !imgError && (
-          <div className="relative w-full h-44 bg-slate-100 overflow-hidden">
+          <div className="relative w-full h-44 bg-[#EEF1F4] overflow-hidden">
             <img
               src={images[imgIdx]}
               alt={listing.title}
@@ -185,67 +188,77 @@ export default function ListingCard({
           </div>
         )}
 
-        <div className="p-5 flex flex-col gap-3 flex-1">
+        <div className="p-4 sm:p-5 flex flex-col gap-3 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h3
-                className={`font-semibold text-[15px] leading-snug truncate ${
-                  isTransferred ? 'text-slate-500' : 'text-slate-900 group-hover:text-blue-700'
+                className={`font-display font-bold text-[15.5px] leading-snug truncate ${
+                  isTransferred ? 'text-[#596470]' : 'text-[#141619] group-hover:text-[#DC2626]'
                 }`}
               >
                 {listing.title || 'Untitled'}
               </h3>
               {(listing.organization || listing.owner_org_name || listing.owner_username) && (
-                <p className="text-[12px] text-slate-400 mt-0.5 font-medium truncate">
+                <p className="text-[12px] text-[#596470] mt-0.5 truncate">
                   {listing.organization || listing.owner_org_name || listing.owner_username}
                 </p>
               )}
             </div>
             <div className="flex flex-col items-end gap-1 shrink-0">
               {listing.category && (
-                <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full ring-1 ${categoryStyle}`}>
+                <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded border ${categoryStyle}`}>
                   {listing.category}
                 </span>
               )}
               {listing.created_at && (
-                <span className="text-[10px] text-slate-400">{timeAgo(listing.created_at)}</span>
+                <span className="text-[10.5px] text-[#596470]">{timeAgo(listing.created_at)}</span>
               )}
             </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
             {ownerBadge && (
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${ownerBadge.cls}`}>
+              <span className={`text-[10.5px] font-semibold px-2 py-0.5 rounded ${ownerBadge.cls}`}>
                 {ownerBadge.label}
               </span>
             )}
+            {listing.condition && (
+              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded bg-[#F8F9FA] border border-[#DDE2E7] text-[#374151]">
+                {listing.condition}
+              </span>
+            )}
+            {listing.pickup_method && (
+              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded bg-[#F8F9FA] border border-[#DDE2E7] text-[#374151]">
+                {listing.pickup_method}
+              </span>
+            )}
             {(listing.owner_transfers_completed || 0) >= 3 && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-700">
-                ✓ Trusted Donor
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
+                Trusted Donor
               </span>
             )}
             {isPending && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">
-                {claimedByMe ? 'Claimed by You — Awaiting Pickup' : 'Pending Handoff'}
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900">
+                {claimedByMe ? 'Claimed by You' : 'Pending Handoff'}
               </span>
             )}
             {isTransferred && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-green-100 text-green-700">
-                ✓ Transferred
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
+                Transferred
               </span>
             )}
           </div>
 
           {desc && (
             <div onClick={(e) => e.stopPropagation()}>
-              <p className="text-[13px] text-slate-500 leading-relaxed">
+              <p className="text-[13px] text-[#596470] leading-relaxed">
                 {isLongDesc && !descExpanded ? `${desc.slice(0, 115)}…` : desc}
               </p>
               {isLongDesc && (
                 <button
                   type="button"
                   onClick={() => setDescExpanded((p) => !p)}
-                  className="text-[12px] text-blue-600 hover:underline font-medium mt-0.5"
+                  className="text-[12px] text-[#141619] hover:text-[#DC2626] underline font-medium mt-0.5"
                 >
                   {descExpanded ? 'Show less' : 'Show more'}
                 </button>
@@ -253,14 +266,14 @@ export default function ListingCard({
             </div>
           )}
 
-          <div className="flex items-center gap-3 text-[12px] text-slate-500 flex-wrap">
+          <div className="flex items-center gap-3 text-[12px] text-[#596470] flex-wrap">
             {listing.quantity && (
-              <span className="flex items-center gap-1">
-                <IconBox className="w-3.5 h-3.5" /> {listing.quantity} units
+              <span className="flex items-center gap-1 font-mono text-[11.5px] text-[#141619] tabular-nums">
+                <IconBox className="w-3.5 h-3.5 text-[#596470]" /> {listing.quantity} units
               </span>
             )}
             {(listing.country || listing.location) && (
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1 truncate">
                 <IconMapPin />{' '}
                 {[listing.location, listing.country].filter(Boolean).join(', ')}
               </span>
@@ -268,7 +281,7 @@ export default function ListingCard({
           </div>
 
           <div
-            className="flex items-center justify-between pt-3 border-t border-slate-100 gap-2 flex-wrap mt-auto"
+            className="flex items-center justify-between pt-3 border-t border-[#EEF1F4] gap-2 flex-wrap mt-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {isOwner ? (
@@ -278,22 +291,22 @@ export default function ListingCard({
                     <button
                       type="button"
                       onClick={() => setShowOwnerVerify(true)}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg px-3 py-1.5 transition-all shadow-sm"
+                      className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg px-3 py-1.5 transition-colors"
                     >
-                      <IconShield /> Enter Recipient PIN
+                      <IconShield /> Verify PIN
                     </button>
                   )}
                   {isTransferred && (
                     <button
                       type="button"
                       onClick={() => setShowCertificate(true)}
-                      className="flex items-center gap-1 text-[12px] font-semibold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 rounded-lg px-2.5 py-1"
+                      className="flex items-center gap-1 text-[12px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-2.5 py-1"
                     >
-                      <IconAward className="w-3.5 h-3.5" /> Certificate
+                      <IconAward className="w-3.5 h-3.5" /> Record
                     </button>
                   )}
                   {!isPending && !isTransferred && (
-                    <span className="text-[11px] text-slate-400 font-medium">Awaiting claim</span>
+                    <span className="text-[11.5px] text-[#596470] font-medium">Awaiting claim</span>
                   )}
                 </div>
 
@@ -306,11 +319,13 @@ export default function ListingCard({
                           title: listing.title || '',
                           description: listing.description || '',
                           quantity: listing.quantity || '',
+                          condition: listing.condition || 'Good',
+                          pickup_method: listing.pickup_method || 'Local Pickup',
                         });
                         setEditError(null);
                         setShowEditModal(true);
                       }}
-                      className="flex items-center gap-1 text-[12px] font-medium text-slate-600 hover:text-blue-600 border border-slate-200 rounded-lg px-2.5 py-1"
+                      className="flex items-center gap-1 text-[12px] font-medium text-[#141619] hover:bg-[#EEF1F4] border border-[#DDE2E7] rounded-lg px-2.5 py-1"
                     >
                       <IconEdit /> Edit
                     </button>
@@ -318,7 +333,7 @@ export default function ListingCard({
                       type="button"
                       onClick={() => setShowDeleteConfirm(true)}
                       disabled={deleting}
-                      className="flex items-center gap-1 text-[12px] font-medium text-red-500 hover:text-red-700 border border-red-100 rounded-lg px-2.5 py-1"
+                      className="flex items-center gap-1 text-[12px] font-medium text-red-700 hover:bg-red-50 border border-red-200 rounded-lg px-2.5 py-1"
                     >
                       <IconTrash /> Delete
                     </button>
@@ -333,47 +348,63 @@ export default function ListingCard({
                       <button
                         type="button"
                         onClick={() => setShowCertificate(true)}
-                        className="flex items-center gap-1 text-[12px] font-semibold text-green-700 bg-green-50 border border-green-200 rounded-lg px-2.5 py-1"
+                        className="flex items-center gap-1 text-[12px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1"
                       >
-                        <IconAward className="w-3.5 h-3.5" /> Certificate
+                        <IconAward className="w-3.5 h-3.5" /> Record
                       </button>
                     ) : (
-                      <span className="text-[12px] text-slate-400">Completed</span>
+                      <span className="text-[12px] text-[#596470]">Completed</span>
                     )
                   ) : claimedByMe ? (
-                    <span className="text-[12px] font-semibold text-amber-700">
-                      PIN Issued · Check Claimed Items
+                    <span className="text-[12px] font-semibold text-amber-800">
+                      PIN Issued · Check Claimed
                     </span>
                   ) : isPending ? (
-                    <span className="text-[12px] text-slate-400 font-medium">
-                      Reserved by another recipient
+                    <span className="text-[12px] text-[#596470] font-medium">
+                      Reserved
                     </span>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleClaimClick()}
+                      onClick={handleClaimClick}
                       disabled={claiming || !user}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white transition-all shadow-sm"
+                      className="flex items-center gap-1.5 text-[12px] font-semibold px-3.5 py-1.5 rounded-lg bg-[#141619] hover:bg-[#272B30] disabled:bg-[#EEF1F4] disabled:text-[#94A3B8] text-white transition-colors"
                     >
                       {claiming ? (
                         <IconLoader />
                       ) : (
                         <>
-                          Claim Item <IconArrow />
+                          Claim Item <IconArrow className="w-3.5 h-3.5" />
                         </>
                       )}
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  {user && onToggleSave && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleSave(listing.id)}
+                      aria-pressed={isSavedByMe}
+                      aria-label={isSavedByMe ? 'Remove bookmark' : 'Save listing'}
+                      title={isSavedByMe ? 'Saved' : 'Save for later'}
+                      className={`p-1.5 rounded-lg transition-colors ${
+                        isSavedByMe
+                          ? 'text-[#DC2626] bg-red-50'
+                          : 'text-[#596470] hover:text-[#141619] hover:bg-[#EEF1F4]'
+                      }`}
+                    >
+                      <IconBookmark filled={isSavedByMe} />
+                    </button>
+                  )}
                   {user && onOpenChat && (
                     <button
                       type="button"
                       onClick={() => onOpenChat(listing)}
                       aria-label="Message donor"
                       title="Message donor"
-                      className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
+                      className="p-1.5 text-[#596470] hover:text-[#141619] rounded-lg hover:bg-[#EEF1F4] transition-colors"
                     >
                       <IconMsg />
                     </button>
@@ -382,11 +413,11 @@ export default function ListingCard({
                     type="button"
                     onClick={() => {
                       navigator.clipboard?.writeText(`${window.location.origin}?listing=${listing.id}`);
-                      onToast?.('Link copied!', 'success');
+                      onToast?.('Listing link copied.', 'success');
                     }}
                     aria-label="Copy listing link"
                     title="Copy listing link"
-                    className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-slate-100 transition-colors"
+                    className="p-1.5 text-[#596470] hover:text-[#141619] rounded-lg hover:bg-[#EEF1F4] transition-colors"
                   >
                     <IconCopy className="w-3.5 h-3.5" />
                   </button>
@@ -400,7 +431,7 @@ export default function ListingCard({
                     }}
                     aria-label="Share on WhatsApp"
                     title="Share on WhatsApp"
-                    className="p-1.5 text-slate-400 hover:text-green-600 rounded-lg hover:bg-green-50 transition-colors"
+                    className="p-1.5 text-[#596470] hover:text-emerald-700 rounded-lg hover:bg-emerald-50 transition-colors"
                   >
                     <IconWhatsApp />
                   </button>
@@ -412,8 +443,8 @@ export default function ListingCard({
                       title={isFlaggedByMe ? 'Click to undo report' : 'Report listing'}
                       className={`p-1.5 rounded-lg transition-colors ${
                         isFlaggedByMe
-                          ? 'text-rose-600 bg-rose-50'
-                          : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                          ? 'text-red-700 bg-red-50'
+                          : 'text-[#596470] hover:text-red-700 hover:bg-red-50'
                       }`}
                     >
                       <IconFlag />
@@ -428,22 +459,22 @@ export default function ListingCard({
 
       {showDeleteConfirm && (
         <Modal open onClose={() => setShowDeleteConfirm(false)} labelledBy={`del-${listing.id}`} className="w-full max-w-sm">
-          <div className="bg-white rounded-3xl shadow-2xl p-6 text-center">
-            <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600">
+          <div className="bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-6 text-center">
+            <div className="w-11 h-11 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center mx-auto mb-4 text-red-700">
               <IconTrash className="w-5 h-5" />
             </div>
-            <h1 id={`del-${listing.id}`} className="text-[17px] font-bold text-slate-900 mb-2">
-              Delete Listing?
+            <h1 id={`del-${listing.id}`} className="text-[17px] font-bold text-[#141619] mb-2">
+              Delete listing?
             </h1>
-            <p className="text-[13px] text-slate-500 mb-6">
-              This will permanently delete <strong>&ldquo;{listing.title}&rdquo;</strong> and its photos.
+            <p className="text-[13px] text-[#596470] mb-6">
+              This permanently removes <strong>&ldquo;{listing.title}&rdquo;</strong> and its uploaded photos.
             </p>
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 autoFocus
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 py-3 text-[14px] font-semibold text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50"
+                className="flex-1 py-2.5 text-[13.5px] font-semibold text-[#141619] border border-[#DDE2E7] rounded-lg hover:bg-[#F8F9FA]"
               >
                 Cancel
               </button>
@@ -451,9 +482,9 @@ export default function ListingCard({
                 type="button"
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
-                className="flex-1 py-3 text-[14px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl disabled:bg-slate-300"
+                className="flex-1 py-2.5 text-[13.5px] font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg disabled:bg-[#94A3B8]"
               >
-                {deleting ? 'Deleting…' : 'Yes, Delete'}
+                {deleting ? 'Deleting…' : 'Delete'}
               </button>
             </div>
           </div>
@@ -462,26 +493,26 @@ export default function ListingCard({
 
       {showEditModal && (
         <Modal open onClose={() => setShowEditModal(false)} labelledBy={`edit-${listing.id}`} className="w-full max-w-md">
-          <div className="relative bg-white rounded-3xl shadow-2xl p-6">
+          <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-6">
             <button
               type="button"
               onClick={() => setShowEditModal(false)}
               aria-label="Close edit dialog"
-              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100"
+              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
             >
               <IconX />
             </button>
-            <h1 id={`edit-${listing.id}`} className="text-lg font-bold text-slate-900 mb-5">
+            <h1 id={`edit-${listing.id}`} className="text-lg font-bold text-[#141619] mb-5">
               Edit Listing
             </h1>
             {editError && (
-              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-[13px] text-red-700">
+              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 text-[13px] text-red-800">
                 {editError}
               </div>
             )}
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div>
-                <label htmlFor={`edit-title-${listing.id}`} className="block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase">
+                <label htmlFor={`edit-title-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
                   Title *
                 </label>
                 <input
@@ -490,11 +521,43 @@ export default function ListingCard({
                   onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
                   maxLength={100}
                   required
-                  className="w-full border border-slate-300 rounded-xl px-4 py-3 text-[14px]"
+                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor={`edit-cond-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                    Condition
+                  </label>
+                  <select
+                    id={`edit-cond-${listing.id}`}
+                    value={editForm.condition}
+                    onChange={(e) => setEditForm((f) => ({ ...f, condition: e.target.value }))}
+                    className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
+                  >
+                    {ITEM_CONDITIONS.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor={`edit-pickup-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                    Pickup
+                  </label>
+                  <select
+                    id={`edit-pickup-${listing.id}`}
+                    value={editForm.pickup_method}
+                    onChange={(e) => setEditForm((f) => ({ ...f, pickup_method: e.target.value }))}
+                    className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
+                  >
+                    {PICKUP_METHODS.map((pm) => (
+                      <option key={pm} value={pm}>{pm}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <div>
-                <label htmlFor={`edit-desc-${listing.id}`} className="block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase">
+                <label htmlFor={`edit-desc-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
                   Description
                 </label>
                 <textarea
@@ -503,11 +566,11 @@ export default function ListingCard({
                   value={editForm.description}
                   onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   maxLength={300}
-                  className="w-full border border-slate-300 rounded-xl px-4 py-3 text-[14px]"
+                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
                 />
               </div>
               <div>
-                <label htmlFor={`edit-qty-${listing.id}`} className="block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase">
+                <label htmlFor={`edit-qty-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
                   Quantity
                 </label>
                 <input
@@ -516,13 +579,13 @@ export default function ListingCard({
                   min="1"
                   value={editForm.quantity}
                   onChange={(e) => setEditForm((f) => ({ ...f, quantity: e.target.value }))}
-                  className="w-full border border-slate-300 rounded-xl px-4 py-3 text-[14px]"
+                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={editSaving}
-                className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-semibold py-3 rounded-xl text-[14px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
               >
                 {editSaving ? (
                   <>
@@ -544,17 +607,6 @@ export default function ListingCard({
           listing={listing}
           onVerified={(id, res) => onTransferred?.(id, res)}
           onClose={() => setShowOwnerVerify(false)}
-        />
-      )}
-
-      {showMedReason && (
-        <MedicalReasonModal
-          listingTitle={listing.title}
-          onClose={() => setShowMedReason(false)}
-          onSubmit={(reason) => {
-            setShowMedReason(false);
-            handleClaimClick(reason);
-          }}
         />
       )}
 

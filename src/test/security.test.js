@@ -9,7 +9,12 @@ import {
   toSafeImageUrl,
   validatePhone,
 } from '../lib/security';
-import { TAX_ID_CONFIG, getTaxIdConfig } from '../lib/constants';
+import {
+  CATEGORIES,
+  PROHIBITED_ITEMS,
+  TAX_ID_CONFIG,
+  getTaxIdConfig,
+} from '../lib/constants';
 
 describe('security utilities', () => {
   it('allows safe https, http, and relative static image URLs', () => {
@@ -67,7 +72,15 @@ describe('security utilities', () => {
   });
 });
 
-describe('TAX_ID_CONFIG institutional signup regression guard', () => {
+describe('domain safety and institutional signup guards', () => {
+  it('excludes high-liability categories from CATEGORIES and lists them in PROHIBITED_ITEMS', () => {
+    expect(CATEGORIES).not.toContain('Medical Supplies');
+    expect(CATEGORIES).not.toContain('Food & Beverage');
+    expect(CATEGORIES).not.toContain('Pets');
+    expect(PROHIBITED_ITEMS.some((p) => /medical/i.test(p))).toBe(true);
+    expect(PROHIBITED_ITEMS.some((p) => /food/i.test(p))).toBe(true);
+  });
+
   it('ensures every configured country and fallback displays the Tax ID field', () => {
     for (const [code, cfg] of Object.entries(TAX_ID_CONFIG)) {
       expect(cfg.show, `Dial code ${code} must have show: true`).toBe(true);

@@ -20,6 +20,7 @@ import {
   validatePhone,
 } from '../../lib/security';
 import { useToast } from '../../contexts/ToastContext';
+import { trackEvent } from '../../lib/analytics';
 
 const INITIAL_FORM = {
   email: '',
@@ -140,7 +141,6 @@ export default function AuthModal({ onClose, onSuccess }) {
       checkUsername(val);
     }
     setForm((prev) => ({ ...prev, [name]: val }));
-    // Clear existing error for this field as the user fixes it (Modern Web Guidance)
     if (fieldErrors[name]) {
       setFieldErrors((prev) => {
         const next = { ...prev };
@@ -218,6 +218,8 @@ export default function AuthModal({ onClose, onSuccess }) {
         });
         if (signUpErr) throw signUpErr;
 
+        trackEvent('auth_signup', { account_type: form.account_type || 'unknown' });
+
         if (data?.session) {
           showToast('Welcome to Eqovely! Your account is ready.', 'success');
           if (onSuccess) onSuccess(data.user);
@@ -249,11 +251,11 @@ export default function AuthModal({ onClose, onSuccess }) {
 
   const inputClass = (field) => {
     const hasErr = fieldErrors[field] || (field === 'username' && isUsernameTaken);
-    return `w-full bg-slate-50 border rounded-xl px-4 py-3 text-[16px] sm:text-[14px] text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
-      hasErr ? 'border-red-400 focus:ring-red-400' : 'border-slate-300 focus:ring-blue-500'
+    return `w-full bg-[#F8F9FA] border rounded-lg px-3.5 py-2.5 text-[16px] sm:text-[14px] text-[#141619] placeholder-[#94A3B8] focus:outline-none transition-colors ${
+      hasErr ? 'border-[#DC2626]' : 'border-[#DDE2E7] focus:border-[#141619]'
     }`;
   };
-  const labelClass = 'block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase tracking-wide';
+  const labelClass = 'block text-[12px] font-semibold text-[#141619] mb-1.5';
 
   const renderFieldError = (field) =>
     fieldErrors[field] ? (
@@ -757,7 +759,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-3 rounded-xl transition-all text-[14px]"
+                  className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-3 rounded-lg transition-colors text-[14px]"
                 >
                   {loading ? (
                     <>

@@ -29,7 +29,7 @@ export async function invokeFunction(name, body = {}) {
 // ─── Listings ─────────────────────────────────────────────────────────────────
 
 export const PUBLIC_LISTING_COLS =
-  'id,title,description,category,quantity,location,country,region_country,image_url,images,status,owner_id,owner_username,owner_org_name,owner_type,owner_region,organization,claimer_id,claim_reason,flags,moderation_status,moderation_note,owner_transfers_completed,created_at,updated_at';
+  'id,title,description,category,condition,pickup_method,quantity,location,country,region_country,image_url,images,status,owner_id,owner_username,owner_org_name,owner_type,owner_region,organization,claimer_id,flags,moderation_status,moderation_note,owner_transfers_completed,created_at,updated_at';
 
 export async function fetchListings() {
   const { data, error } = await supabase
@@ -41,16 +41,27 @@ export async function fetchListings() {
   return data || [];
 }
 
-export async function fetchListingPreview(limit = 3) {
+export async function fetchListingPreview(limit = 6) {
   const { data, error } = await supabase
     .from('listings')
-    .select('id,title,category,location,image_url,images,status,created_at')
+    .select(PUBLIC_LISTING_COLS)
     .eq('status', 'available')
     .neq('moderation_status', 'removed')
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw error;
   return data || [];
+}
+
+export async function fetchListingById(listingId) {
+  const { data, error } = await supabase
+    .from('listings')
+    .select(PUBLIC_LISTING_COLS)
+    .eq('id', listingId)
+    .neq('moderation_status', 'removed')
+    .maybeSingle();
+  if (error) return null;
+  return data;
 }
 
 export async function fetchPlatformImpactStats() {
@@ -64,11 +75,17 @@ export async function fetchPlatformImpactStats() {
   const regions = new Set(
     rows.map((l) => l.region_country || l.owner_region).filter(Boolean)
   ).size;
+  const categoryBreakdown = {};
+  for (const row of rows) {
+    const key = row.category || 'Other';
+    categoryBreakdown[key] = (categoryBreakdown[key] || 0) + 1;
+  }
   return {
     totalListings: rows.length,
     availableCount: rows.filter((l) => l.status === 'available').length,
     transferredCount: transferred.length,
     activeRegions: regions,
+    categoryBreakdown,
   };
 }
 
@@ -135,7 +152,6 @@ export async function updateListingDetails(listingId, fields) {
 }
 
 export async function deleteListingAndPhotos(listing) {
-  // Clean up Storage photos belonging to this listing first
   const imgs = parseListingImages(listing);
   const paths = imgs
     .map((u) => extractStoragePath(u, 'listing-photos'))
@@ -161,13 +177,41 @@ export async function fetchListingContact(listingId) {
   return data;
 }
 
+// ─── Saved / Bookmarked Listings ──────────────────────────────────────────────
+
+export async function fetchSavedListingIds(userId) {
+  const { data, error } = await supabase
+    .from('saved_listings')
+    .select('listing_id')
+    .eq('user_id', userId);
+  if (error) return new Set();
+  return new Set((data || []).map((r) => r.listing_id));
+}
+
+export async function toggleSavedListing(listingId, userId, currentlySaved) {
+  if (currentlySaved) {
+    const { error } = await supabase
+      .from('saved_listings')
+      .delete()
+      .eq('listing_id', listingId)
+      .eq('user_id', userId);
+    if (error) throw error;
+    return false;
+  }
+  const { error } = await supabase.from('saved_listings').insert({
+    listing_id: listingId,
+    user_id: userId,
+  });
+  if (error) throw error;
+  return true;
+}
+
 // ─── Server-Side 6-Digit PIN Handshake ────────────────────────────────────────
 
-export function claimListing(listingId, claimReason = null) {
+export function claimListing(listingId) {
   return invokeFunction('transfer-handshake', {
     action: 'claim',
     listing_id: listingId,
-    claim_reason: claimReason,
   });
 }
 
@@ -248,7 +292,6 @@ export async function uploadProfileAvatar(userId, blob, previousAvatarUrl = '') 
   const { data } = supabase.storage.from('profile-photos').getPublicUrl(path);
   const newUrl = data.publicUrl;
 
-  // Clean up old avatar file if it belonged to this user's folder
   const oldPath = extractStoragePath(previousAvatarUrl, 'profile-photos');
   if (oldPath && oldPath.startsWith(`${userId}/`)) {
     await supabase.storage.from('profile-photos').remove([oldPath]).catch(() => {});
@@ -299,7 +342,6 @@ export async function sendChatMessage({ listingId, sender, receiverId, text }) {
     .single();
   if (error) throw error;
 
-  // Fire-and-forget locked-down transactional email notification
   invokeFunction('send-email', {
     listing_id: listingId,
     recipient_id: receiverId,
@@ -329,12 +371,12 @@ export async function markMessagesAsRead(messages, userId) {
 // ─── GDPR Data Export & Account Deletion ──────────────────────────────────────
 
 export async function exportUserData(user) {
-  const [profileRes, privateRes, listingsRes, claimsRes, messagesRes, notifsRes] =
+  const [profileRes, privateRes, listingsRes, claimsRes, messagesRes, notifsRes, savedRes] =
     await Promise.all([
       supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
       supabase.from('profile_private').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('listings').select(PUBLIC_LISTING_COLS).eq('owner_id', user.id),
-      supabase.from('listing_claims').select('listing_id,status,claim_reason,created_at,verified_at').eq('claimer_id', user.id),
+      supabase.from('listing_claims').select('listing_id,status,created_at,verified_at').eq('claimer_id', user.id),
       supabase
         .from('messages')
         .select('id,listing_id,sender_id,receiver_id,message_text,created_at')
@@ -344,6 +386,10 @@ export async function exportUserData(user) {
         .from('notifications')
         .select('id,type,message,listing_id,read,created_at')
         .eq('recipient_id', user.id),
+      supabase
+        .from('saved_listings')
+        .select('listing_id,created_at')
+        .eq('user_id', user.id),
     ]);
 
   return {
@@ -352,6 +398,7 @@ export async function exportUserData(user) {
     private_contact: privateRes.data || null,
     listings: listingsRes.data || [],
     claims: claimsRes.data || [],
+    saved_listings: savedRes.data || [],
     messages: messagesRes.data || [],
     notifications: notifsRes.data || [],
   };

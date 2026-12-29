@@ -2,11 +2,11 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
-  MedicalReasonModal,
   OwnerVerifyModal,
   RecipientPinModal,
 } from '../features/listings/TransferModals';
 import ListingForm from '../features/listings/ListingForm';
+import ListingDetailModal from '../features/listings/ListingDetailModal';
 import { ToastProvider } from '../contexts/ToastContext';
 
 const verifyTransferPinMock = vi.fn();
@@ -15,10 +15,11 @@ const createListingMock = vi.fn();
 vi.mock('../lib/api', () => ({
   verifyTransferPin: (...args) => verifyTransferPinMock(...args),
   createListing: (...args) => createListingMock(...args),
-  uploadListingImage: vi.fn(),
+  uploadListingPhoto: vi.fn(),
+  fetchListingContact: vi.fn().mockResolvedValue(null),
 }));
 
-describe('PIN transfer handshake & listing form', () => {
+describe('PIN transfer handshake, public preview, and listing form', () => {
   beforeEach(() => {
     verifyTransferPinMock.mockReset();
     createListingMock.mockReset();
@@ -33,7 +34,7 @@ describe('PIN transfer handshake & listing form', () => {
       />
     );
 
-    expect(screen.getByText(/item claimed!/i)).toBeInTheDocument();
+    expect(screen.getByText(/item claimed/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Your pickup PIN is 482910')).toBeInTheDocument();
     expect(screen.getByText(/only you can see this pin/i)).toBeInTheDocument();
   });
@@ -57,7 +58,6 @@ describe('PIN transfer handshake & listing form', () => {
     const submitBtn = screen.getByRole('button', { name: /complete transfer/i });
     expect(submitBtn).toBeDisabled();
 
-    // Non-numeric characters are stripped automatically
     await user.type(input, '12a34b56');
     expect(input).toHaveValue('123456');
     expect(submitBtn).toBeEnabled();
@@ -91,7 +91,7 @@ describe('PIN transfer handshake & listing form', () => {
     await user.type(screen.getByLabelText(/6-digit recipient pickup pin/i), '482910');
     await user.click(screen.getByRole('button', { name: /complete transfer/i }));
 
-    expect(await screen.findByText(/transfer verified!/i)).toBeInTheDocument();
+    expect(await screen.findByText(/transfer verified/i)).toBeInTheDocument();
     expect(verifyTransferPinMock).toHaveBeenCalledWith('list-1', '482910');
 
     await waitFor(
@@ -105,37 +105,40 @@ describe('PIN transfer handshake & listing form', () => {
     );
   });
 
-  it('enforces the 5-word minimum in MedicalReasonModal', async () => {
+  it('renders ListingDetailModal for logged-out visitors with a sign-in CTA and zero PII', async () => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn();
+    const onRequireAuth = vi.fn();
+
     render(
-      <MedicalReasonModal
-        listingTitle="First Aid Kits"
-        onSubmit={onSubmit}
+      <ListingDetailModal
+        listing={{
+          id: 'l-99',
+          title: 'Office Desks (Set of 6)',
+          category: 'Furniture',
+          condition: 'Like New',
+          pickup_method: 'Local Pickup',
+          quantity: 6,
+          location: 'Riyadh',
+          country: 'Saudi Arabia',
+          status: 'available',
+        }}
+        user={null}
         onClose={vi.fn()}
+        onRequireAuth={onRequireAuth}
       />
     );
 
-    const textarea = screen.getByLabelText(/reason for requesting medical supplies/i);
-    const submitBtn = screen.getByRole('button', { name: /submit request & claim/i });
+    expect(screen.getByText('Office Desks (Set of 6)')).toBeInTheDocument();
+    expect(screen.getByText('Like New')).toBeInTheDocument();
+    expect(screen.getByText('Local Pickup')).toBeInTheDocument();
 
-    await user.type(textarea, 'Need kits');
-    expect(submitBtn).toBeDisabled();
-
-    await user.clear(textarea);
-    await user.type(
-      textarea,
-      'Our community school clinic needs first aid kits for students.'
+    await user.click(
+      screen.getByRole('button', { name: /sign in free to claim or message donor/i })
     );
-    expect(submitBtn).toBeEnabled();
-
-    await user.click(submitBtn);
-    expect(onSubmit).toHaveBeenCalledWith(
-      'Our community school clinic needs first aid kits for students.'
-    );
+    expect(onRequireAuth).toHaveBeenCalledTimes(1);
   });
 
-  it('renders ListingForm safely for both recipients and donors without hooks violations', () => {
+  it('renders ListingForm safely with condition/pickup selectors and no high-liability categories', () => {
     const { rerender } = render(
       <ToastProvider>
         <ListingForm
@@ -150,7 +153,7 @@ describe('PIN transfer handshake & listing form', () => {
     );
 
     expect(
-      screen.getByText(/only donor accounts can publish new items/i)
+      screen.getByText(/while donor accounts publish new items/i)
     ).toBeInTheDocument();
 
     rerender(
@@ -169,6 +172,10 @@ describe('PIN transfer handshake & listing form', () => {
     );
 
     expect(screen.getByLabelText(/item title/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/condition/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/pickup \/ delivery option/i)).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /medical/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /food/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /publish listing/i })).toBeInTheDocument();
   });
 });

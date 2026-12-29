@@ -1,16 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fetchListingPreview } from '../../lib/api';
-import { CATEGORY_COLORS } from '../../lib/constants';
-import { parseListingImages } from '../../lib/format';
-import { IconArrow, IconBox, IconLock } from '../../components/Icons';
+import { CATEGORIES, CATEGORY_COLORS } from '../../lib/constants';
+import { parseListingImages, timeAgo } from '../../lib/format';
+import { IconArrow, IconBox, IconMapPin } from '../../components/Icons';
 
-export default function LandingListingPreview({ onAuth }) {
+export default function LandingListingPreview({ onAuth, onSelectListing }) {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [activeCategory, setActiveCategory] = useState('All');
 
   useEffect(() => {
     let active = true;
-    fetchListingPreview(3)
+    fetchListingPreview(9)
       .then((data) => {
         if (active) setListings(data);
       })
@@ -23,99 +24,150 @@ export default function LandingListingPreview({ onAuth }) {
     };
   }, []);
 
-  const cards =
-    listings.length > 0
-      ? listings
-      : [
-          { id: 'p1', category: 'Technology', location: 'Global' },
-          { id: 'p2', category: 'Educational Materials', location: 'Global' },
-          { id: 'p3', category: 'Medical Supplies', location: 'Global' },
-        ];
+  const filtered = useMemo(() => {
+    if (activeCategory === 'All') return listings;
+    return listings.filter((l) => l.category === activeCategory);
+  }, [listings, activeCategory]);
+
+  const availableCategories = useMemo(() => {
+    const present = new Set(listings.map((l) => l.category).filter(Boolean));
+    return ['All', ...CATEGORIES.filter((c) => present.has(c))];
+  }, [listings]);
 
   return (
-    <section className="py-20 bg-slate-50 border-t border-slate-100">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 bg-green-50 border border-green-200 rounded-full px-4 py-1.5 mb-5">
-            <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-            <span className="text-[12px] font-semibold text-green-700 tracking-widest uppercase">
-              Live right now
-            </span>
+    <section id="catalog-preview" className="py-20 bg-white border-b border-[#DDE2E7] scroll-mt-16">
+      <div className="max-w-6xl mx-auto px-5 sm:px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <h2 className="font-display text-[30px] sm:text-[36px] font-bold text-[#141619] tracking-[-0.025em] mb-2">
+              Available surplus right now
+            </h2>
+            <p className="text-[15px] text-[#596470] max-w-xl leading-relaxed">
+              Browse real items posted by donors. Sign in free to bookmark, message the donor, or reserve an item
+              with a 6-digit pickup code.
+            </p>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-black text-slate-900 mb-3 tracking-tight">
-            Items waiting to be claimed.
-          </h2>
-          <p className="text-slate-500 text-[15px] max-w-md mx-auto leading-relaxed">
-            Sign in for free to view full details, message donors, and claim surplus resources.
-          </p>
-        </div>
-
-        <div className="relative">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {loading
-              ? [1, 2, 3].map((i) => (
-                  <div key={i} className="bg-white border border-slate-100 rounded-2xl overflow-hidden animate-pulse">
-                    <div className="w-full h-44 bg-slate-200" />
-                    <div className="p-5 space-y-3">
-                      <div className="h-4 bg-slate-200 rounded-full w-3/4" />
-                      <div className="h-3 bg-slate-100 rounded-full w-1/2" />
-                    </div>
-                  </div>
-                ))
-              : cards.map((listing) => {
-                  const catStyle = CATEGORY_COLORS[listing.category] || CATEGORY_COLORS.Other;
-                  const imgUrl = parseListingImages(listing)[0] || null;
-                  return (
-                    <div
-                      key={listing.id}
-                      className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm select-none"
-                    >
-                      <div className="relative w-full h-44 bg-slate-100 overflow-hidden">
-                        {imgUrl ? (
-                          <img src={imgUrl} alt="" className="w-full h-full object-cover blur-sm scale-110" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-300">
-                            <IconBox className="w-10 h-10" />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] flex items-center justify-center">
-                          <div className="flex flex-col items-center gap-1 text-slate-600">
-                            <IconLock className="w-5 h-5" />
-                            <span className="text-[11px] font-semibold">Sign in to view</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="p-4">
-                        <span className={`inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-full ring-1 mb-2.5 ${catStyle}`}>
-                          {listing.category || 'Other'}
-                        </span>
-                        <div className="h-4 bg-slate-200 rounded-full w-3/4 mb-1.5 blur-[2px]" />
-                        <div className="h-3 bg-slate-100 rounded-full w-1/2 blur-[2px]" />
-                      </div>
-                    </div>
-                  );
-                })}
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-slate-50 via-slate-50/75 to-transparent pointer-events-none" />
-        </div>
-
-        <div className="mt-8 flex flex-col items-center gap-4">
           <button
             type="button"
             onClick={onAuth}
-            className="group flex items-center gap-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold px-10 py-4 rounded-2xl transition-all shadow-xl hover:-translate-y-0.5 text-[15px]"
+            className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[#141619] hover:text-[#DC2626] transition-colors shrink-0"
           >
-            Join free and browse everything
-            <span className="group-hover:translate-x-1 transition-transform">
-              <IconArrow />
-            </span>
+            Open full marketplace <IconArrow />
           </button>
-          <div className="flex flex-wrap justify-center items-center gap-4 text-[12px] text-slate-500">
-            <span>✓ Free forever</span>
-            <span>✓ No credit card</span>
-            <span>✓ Server-verified PIN handoffs</span>
-          </div>
         </div>
+
+        {availableCategories.length > 2 && (
+          <div className="flex flex-wrap gap-2 mb-6">
+            {availableCategories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                className={`text-[12.5px] font-medium px-3.5 py-1.5 rounded-lg border transition-colors ${
+                  activeCategory === cat
+                    ? 'bg-[#141619] text-white border-[#141619]'
+                    : 'bg-[#F8F9FA] text-[#596470] border-[#DDE2E7] hover:border-[#141619] hover:text-[#141619]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl overflow-hidden animate-pulse">
+                <div className="w-full h-44 bg-[#EEF1F4]" />
+                <div className="p-5 space-y-2.5">
+                  <div className="h-4 bg-[#EEF1F4] rounded w-2/3" />
+                  <div className="h-3 bg-[#EEF1F4] rounded w-1/2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-10 text-center">
+            <p className="font-display text-[17px] font-bold text-[#141619] mb-1.5">
+              No items listed in this category yet
+            </p>
+            <p className="text-[13.5px] text-[#596470] mb-5">
+              Have surplus equipment, furniture, books, or supplies sitting unused? List the first lot in minutes.
+            </p>
+            <button
+              type="button"
+              onClick={onAuth}
+              className="bg-[#141619] hover:bg-[#272B30] text-white font-semibold px-5 py-2.5 rounded-lg text-[13.5px]"
+            >
+              List surplus free
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filtered.map((listing) => {
+              const catStyle = CATEGORY_COLORS[listing.category] || CATEGORY_COLORS.Other;
+              const imgUrl = parseListingImages(listing)[0] || null;
+              return (
+                <article
+                  key={listing.id}
+                  onClick={() => onSelectListing?.(listing)}
+                  className="group bg-white border border-[#DDE2E7] hover:border-[#141619] rounded-xl overflow-hidden flex flex-col cursor-pointer transition-colors"
+                >
+                  <div className="relative w-full h-48 bg-[#EEF1F4] overflow-hidden">
+                    {imgUrl ? (
+                      <img
+                        src={imgUrl}
+                        alt={listing.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[#94A3B8]">
+                        <IconBox className="w-9 h-9" />
+                      </div>
+                    )}
+                    <div className="absolute top-3 left-3 flex gap-1.5">
+                      <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded border ${catStyle}`}>
+                        {listing.category || 'Other'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-5 flex flex-col flex-1">
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <h3 className="font-display text-[16px] font-bold text-[#141619] group-hover:text-[#DC2626] transition-colors leading-snug">
+                        {listing.title}
+                      </h3>
+                      {listing.created_at && (
+                        <span className="text-[11px] text-[#596470] shrink-0 mt-0.5">
+                          {timeAgo(listing.created_at)}
+                        </span>
+                      )}
+                    </div>
+
+                    {listing.description && (
+                      <p className="text-[13px] text-[#596470] leading-relaxed line-clamp-2 mb-3.5">
+                        {listing.description}
+                      </p>
+                    )}
+
+                    <div className="mt-auto pt-3 border-t border-[#EEF1F4] flex items-center justify-between gap-2 text-[12px] text-[#596470]">
+                      <span className="inline-flex items-center gap-1 truncate">
+                        <IconMapPin />
+                        {[listing.location, listing.country].filter(Boolean).join(', ') || 'Location in details'}
+                      </span>
+                      <span className="font-mono text-[11.5px] font-semibold text-[#141619] tabular-nums shrink-0">
+                        {listing.quantity ? `${listing.quantity} units` : '1 lot'}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

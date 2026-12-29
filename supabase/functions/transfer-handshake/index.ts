@@ -128,19 +128,26 @@ Deno.serve(async (req: Request) => {
         return json({ error: "This listing is no longer available to claim" }, 409);
       }
 
+      const allowedCategories = new Set([
+        "Technology",
+        "Furniture",
+        "Office Supplies",
+        "Educational Materials",
+        "Books & Media",
+        "Clothing & Textiles",
+        "Tools & Hardware",
+        "Other",
+      ]);
+      if (listing.category && !allowedCategories.has(listing.category)) {
+        return json(
+          { error: "This item category is not permitted under Eqovely safety policy." },
+          400
+        );
+      }
+
       const claimReason = typeof payload.claim_reason === "string"
         ? payload.claim_reason.trim().slice(0, 600)
         : null;
-
-      if (listing.category === "Medical Supplies") {
-        const wordCount = (claimReason || "").split(/\s+/).filter(Boolean).length;
-        if (wordCount < 5) {
-          return json(
-            { error: "Please explain your organization's need for these medical supplies (at least 5 words)." },
-            400
-          );
-        }
-      }
 
       const pin = generateSecurePin();
       const pinHash = await hashPin(listingId, pin);

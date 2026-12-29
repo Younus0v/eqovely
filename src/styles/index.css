@@ -1,16 +1,80 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #F8F9FA;
+  --color-surface: #FFFFFF;
+  --color-ink: #141619;
+  --color-steel: #596470;
+  --color-rule: #DDE2E7;
+  --color-subtle: #EEF1F4;
+  --color-signal: #DC2626;
+  --color-signal-dark: #B91C1C;
+  --color-pine: #15803D;
+  --color-ochre: #B45309;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    accent-color: #141619;
+    caret-color: #DC2626;
   }
 
   * {
     box-sizing: border-box;
   }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: #141619;
+    color: #FFFFFF;
+  }
+
+  a, button {
+    text-underline-offset: 3px;
+  }
+
+  :focus-visible {
+    outline: 2px solid #DC2626;
+    outline-offset: 2px;
+  }
 }
 
-/* Native <dialog> modal scroll containment & backdrop (Modern Web Guidance) */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar styling aligned with Graphite & Steel palette */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F1F3F5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C2CAD2;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #596470;
+}
+
+/* Native <dialog> modal scroll containment & backdrop */
 dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
@@ -23,8 +87,8 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(15, 23, 42, 0.5);
-  backdrop-filter: blur(4px);
+  background: rgba(20, 22, 25, 0.56);
+  backdrop-filter: blur(3px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -32,7 +96,7 @@ dialog::backdrop {
 @keyframes eq-toast-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
+    transform: translateY(10px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -41,7 +105,7 @@ dialog::backdrop {
 }
 
 .animate-toast-in {
-  animation: eq-toast-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: eq-toast-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

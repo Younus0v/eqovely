@@ -1,15 +1,38 @@
 // Unified domain constants for Eqovely
+// Strictly limited to safe, non-regulated, low-liability physical goods.
 
 export const CATEGORIES = [
   'Technology',
   'Furniture',
   'Office Supplies',
-  'Food & Beverage',
-  'Clothing',
-  'Medical Supplies',
   'Educational Materials',
-  'Pets',
+  'Books & Media',
+  'Clothing & Textiles',
+  'Tools & Hardware',
   'Other',
+];
+
+export const ITEM_CONDITIONS = [
+  'New / Sealed',
+  'Like New',
+  'Good',
+  'Fair / Functional',
+];
+
+export const PICKUP_METHODS = [
+  'Local Pickup',
+  'Local Delivery',
+  'Shipping Available',
+];
+
+export const PROHIBITED_ITEMS = [
+  'Medical supplies, diagnostic devices, PPE, or health equipment',
+  'Prescription drugs, over-the-counter medicines, or supplements',
+  'Food, beverages, infant formula, or perishable consumables',
+  'Live animals, pet food, or veterinary products',
+  'Infant car seats, cribs, helmets, or regulated child safety gear',
+  'Weapons, ammunition, hazardous chemicals, batteries showing damage, or flammables',
+  'Recalled, broken/unsafe, counterfeit, or unlawfully obtained goods',
 ];
 
 export const REGIONS = [
@@ -36,41 +59,39 @@ export const RECIPIENT_ACCOUNT_TYPES = ['School/Non-Profit Recipient', 'Individu
 export const ORG_ACCOUNT_TYPES = ['Corporate/Lab Donor', 'School/Non-Profit Recipient'];
 
 export const CATEGORY_COLORS = {
-  Technology: 'bg-blue-50 text-blue-700 ring-blue-200',
-  Furniture: 'bg-amber-50 text-amber-700 ring-amber-200',
-  'Office Supplies': 'bg-slate-50 text-slate-700 ring-slate-200',
-  'Food & Beverage': 'bg-green-50 text-green-700 ring-green-200',
-  Clothing: 'bg-rose-50 text-rose-700 ring-rose-200',
-  'Medical Supplies': 'bg-teal-50 text-teal-700 ring-teal-200',
-  'Educational Materials': 'bg-violet-50 text-violet-700 ring-violet-200',
-  Pets: 'bg-orange-50 text-orange-700 ring-orange-200',
-  Other: 'bg-gray-50 text-gray-600 ring-gray-200',
+  Technology: 'bg-zinc-900 text-white border-zinc-900',
+  Furniture: 'bg-amber-50 text-amber-900 border-amber-200',
+  'Office Supplies': 'bg-slate-100 text-slate-800 border-slate-200',
+  'Educational Materials': 'bg-emerald-50 text-emerald-900 border-emerald-200',
+  'Books & Media': 'bg-indigo-50 text-indigo-900 border-indigo-200',
+  'Clothing & Textiles': 'bg-rose-50 text-rose-900 border-rose-200',
+  'Tools & Hardware': 'bg-stone-100 text-stone-800 border-stone-300',
+  Other: 'bg-zinc-100 text-zinc-700 border-zinc-200',
 };
 
 export const OWNER_TYPE_BADGE = {
-  'Corporate/Lab Donor': { label: 'Lab / Org Donor', cls: 'bg-blue-600 text-white' },
-  'Individual Donor': { label: 'Individual Donor', cls: 'bg-slate-700 text-white' },
-  'School/Non-Profit Recipient': { label: 'Institutional Recipient', cls: 'bg-green-600 text-white' },
+  'Corporate/Lab Donor': { label: 'Org Donor', cls: 'bg-[#141619] text-white' },
+  'Individual Donor': { label: 'Individual Donor', cls: 'bg-[#EEF1F4] text-[#141619]' },
+  'School/Non-Profit Recipient': { label: 'Verified Org', cls: 'bg-emerald-800 text-white' },
 };
 
 export const EWASTE_WEIGHTS = {
   Technology: 8,
   Furniture: 15,
   'Office Supplies': 2,
-  'Food & Beverage': 1,
-  Clothing: 3,
-  'Medical Supplies': 4,
-  'Educational Materials': 2,
-  Pets: 2,
+  'Educational Materials': 3,
+  'Books & Media': 4,
+  'Clothing & Textiles': 3,
+  'Tools & Hardware': 6,
   Other: 3,
 };
 
 export const STATUS_BADGE = {
-  available: 'bg-green-100 text-green-700',
-  pending: 'bg-amber-100 text-amber-700',
-  claimed: 'bg-amber-100 text-amber-700',
-  transferred: 'bg-slate-100 text-slate-600',
-  removed: 'bg-red-100 text-red-700',
+  available: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+  pending: 'bg-amber-50 text-amber-800 border border-amber-200',
+  claimed: 'bg-amber-50 text-amber-800 border border-amber-200',
+  transferred: 'bg-zinc-100 text-zinc-700 border border-zinc-200',
+  removed: 'bg-red-50 text-red-700 border border-red-200',
 };
 
 export const STATUS_LABEL = {
@@ -172,7 +193,7 @@ export const TAX_ID_CONFIG = {
   '+92': { label: 'SECP / NGO Registration No.', placeholder: 'e.g. SECP/NGO/...', required: true, show: true },
   '+60': { label: 'ROS Registration Number', placeholder: 'e.g. PPM-001-10-...', required: true, show: true },
   '+65': { label: 'UEN / Charity Registration', placeholder: 'e.g. 201012345K', required: true, show: true },
-  '+81': { label: 'Corporate Number (法人番号)', placeholder: 'e.g. 1234567890123', required: true, show: true },
+  '+81': { label: 'Corporate Number', placeholder: 'e.g. 1234567890123', required: true, show: true },
   '+82': { label: 'Business Registration Number', placeholder: 'e.g. 123-45-67890', required: true, show: true },
   '+90': { label: 'Dernek / Vakıf Registration No.', placeholder: 'e.g. 06-123-456', required: true, show: true },
   '+251': { label: 'Registration Number', placeholder: 'If applicable', required: false, show: true },

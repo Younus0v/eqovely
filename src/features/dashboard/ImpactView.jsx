@@ -11,6 +11,7 @@ export default function ImpactView({ user, isDonor, isRecipient, refreshTrigger 
     claimed: 0,
     receivedTransferred: 0,
     wasteDiverted: 0,
+    byCategory: [],
   });
   const [loading, setLoading] = useState(true);
 
@@ -34,10 +35,19 @@ export default function ImpactView({ user, isDonor, isRecipient, refreshTrigger 
       const donorTransferred = owned.filter((l) => l.status === 'transferred');
       const recipientTransferred = claimed.filter((l) => l.status === 'transferred');
       const allCompleted = [...donorTransferred, ...recipientTransferred];
+      const allTouched = [...owned, ...claimed];
+
       const wasteDiverted = allCompleted.reduce(
         (sum, l) => sum + (EWASTE_WEIGHTS[l.category] || 3) * (l.quantity || 1),
         0
       );
+
+      const catMap = {};
+      for (const item of allTouched) {
+        const key = item.category || 'Other';
+        catMap[key] = (catMap[key] || 0) + (item.quantity || 1);
+      }
+      const byCategory = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
 
       setStats({
         posted: owned.length,
@@ -46,6 +56,7 @@ export default function ImpactView({ user, isDonor, isRecipient, refreshTrigger 
         claimed: claimed.length,
         receivedTransferred: recipientTransferred.length,
         wasteDiverted,
+        byCategory,
       });
     } finally {
       setLoading(false);
@@ -56,77 +67,104 @@ export default function ImpactView({ user, isDonor, isRecipient, refreshTrigger 
     load();
   }, [load, refreshTrigger]);
 
+  const maxCatQty = stats.byCategory[0]?.[1] || 1;
+
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-[22px] font-bold text-slate-900">My Impact</h1>
+        <h1 className="font-display text-[22px] font-bold text-[#141619]">My Impact</h1>
         <button
           type="button"
           onClick={load}
-          className="text-[12px] text-blue-600 hover:underline font-semibold"
+          className="text-[12.5px] text-[#141619] hover:text-[#DC2626] underline font-semibold"
         >
           Refresh
         </button>
       </div>
-      <p className="text-[13px] text-slate-500 mb-6">
-        Your verified contribution to bridging the resource gap.
+      <p className="text-[13px] text-[#596470] mb-6">
+        Verified record of your surplus redistribution activity.
       </p>
 
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white border border-slate-100 rounded-2xl p-6 animate-pulse h-24" />
+            <div key={i} className="bg-white border border-[#DDE2E7] rounded-xl p-6 animate-pulse h-24" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
+        <div className="bg-white border border-[#DDE2E7] rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[#DDE2E7] mb-6">
           {isDonor && (
             <>
-              <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm text-center">
-                <p className="text-[34px] font-black text-blue-600">{stats.posted}</p>
-                <p className="text-[12px] font-semibold text-slate-600 mt-1">Items Posted</p>
+              <div className="p-5">
+                <p className="font-display text-[30px] font-extrabold text-[#141619] tabular-nums">{stats.posted}</p>
+                <p className="text-[12.5px] font-semibold text-[#596470] mt-0.5">Items Posted</p>
               </div>
-              <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm text-center">
-                <p className="text-[34px] font-black text-green-600">{stats.transferred}</p>
-                <p className="text-[12px] font-semibold text-slate-600 mt-1">Verified Transfers</p>
+              <div className="p-5">
+                <p className="font-display text-[30px] font-extrabold text-[#15803D] tabular-nums">{stats.transferred}</p>
+                <p className="text-[12.5px] font-semibold text-[#596470] mt-0.5">Verified Transfers</p>
               </div>
-              <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm text-center">
-                <p className="text-[34px] font-black text-amber-500">{stats.available}</p>
-                <p className="text-[12px] font-semibold text-slate-600 mt-1">Still Available</p>
+              <div className="p-5">
+                <p className="font-display text-[30px] font-extrabold text-[#B45309] tabular-nums">{stats.available}</p>
+                <p className="text-[12.5px] font-semibold text-[#596470] mt-0.5">Still Available</p>
               </div>
             </>
           )}
           {isRecipient && (
             <>
-              <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm text-center">
-                <p className="text-[34px] font-black text-blue-600">{stats.claimed}</p>
-                <p className="text-[12px] font-semibold text-slate-600 mt-1">Items Claimed</p>
+              <div className="p-5">
+                <p className="font-display text-[30px] font-extrabold text-[#141619] tabular-nums">{stats.claimed}</p>
+                <p className="text-[12.5px] font-semibold text-[#596470] mt-0.5">Items Claimed</p>
               </div>
-              <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm text-center">
-                <p className="text-[34px] font-black text-green-600">{stats.receivedTransferred}</p>
-                <p className="text-[12px] font-semibold text-slate-600 mt-1">Transfers Completed</p>
+              <div className="p-5">
+                <p className="font-display text-[30px] font-extrabold text-[#15803D] tabular-nums">{stats.receivedTransferred}</p>
+                <p className="text-[12.5px] font-semibold text-[#596470] mt-0.5">Transfers Completed</p>
               </div>
             </>
           )}
-          <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm text-center">
-            <p className="text-[34px] font-black text-violet-600">
-              {stats.wasteDiverted.toLocaleString()} <span className="text-[16px]">lbs</span>
+          <div className="p-5">
+            <p className="font-display text-[30px] font-extrabold text-[#141619] tabular-nums">
+              {stats.wasteDiverted.toLocaleString()}{' '}
+              <span className="text-[14px] font-mono font-semibold text-[#596470]">lbs</span>
             </p>
-            <p className="text-[12px] font-semibold text-slate-600 mt-1">Est. Waste Diverted</p>
+            <p className="text-[12.5px] font-semibold text-[#596470] mt-0.5">Est. Diverted</p>
+          </div>
+        </div>
+      )}
+
+      {!loading && stats.byCategory.length > 0 && (
+        <div className="bg-white border border-[#DDE2E7] rounded-xl p-6 mb-6">
+          <h2 className="font-display text-[15px] font-bold text-[#141619] mb-4">
+            Units by category
+          </h2>
+          <div className="space-y-3">
+            {stats.byCategory.map(([cat, qty]) => {
+              const width = Math.max(8, Math.round((qty / maxCatQty) * 100));
+              return (
+                <div key={cat} className="flex items-center gap-3 text-[13px]">
+                  <span className="w-40 text-[#596470] truncate shrink-0">{cat}</span>
+                  <div className="flex-1 h-2.5 bg-[#EEF1F4] rounded-full overflow-hidden">
+                    <div className="h-full bg-[#141619] rounded-full" style={{ width: `${width}%` }} />
+                  </div>
+                  <span className="font-mono text-[12px] font-semibold text-[#141619] tabular-nums w-12 text-right">
+                    {qty}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
       {isDonor && (
-        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
-            <IconAward className="w-6 h-6" />
+        <div className="bg-white border border-[#DDE2E7] rounded-xl p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-[#141619] text-white flex items-center justify-center shrink-0">
+            <IconAward className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[14px] font-bold text-blue-900">
-              {stats.transferred >= 3 ? 'Trusted Donor Badge Unlocked!' : 'Trusted Donor Progress'}
+            <p className="text-[14px] font-bold text-[#141619]">
+              {stats.transferred >= 3 ? 'Trusted Donor Badge Unlocked' : 'Trusted Donor Progress'}
             </p>
-            <p className="text-[12px] text-blue-700 mt-0.5">
+            <p className="text-[12.5px] text-[#596470] mt-0.5">
               {stats.transferred >= 3
                 ? `You have completed ${stats.transferred} server-verified transfers. Your listings display the Trusted Donor badge.`
                 : `Complete ${Math.max(0, 3 - stats.transferred)} more verified transfer${3 - stats.transferred === 1 ? '' : 's'} to earn the Trusted Donor badge.`}
