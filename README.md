@@ -24,7 +24,7 @@ Eqovely is built to close that gap with zero fees, strict privacy isolation, and
 
 - **Donors** (individuals, businesses, and labs) publish usable, non-regulated surplus goods — **Technology, Furniture, Office Supplies, Educational Materials, Books & Media, Clothing & Textiles, Tools & Hardware, and Other** — with item condition, quantity, photos, and pickup options.
 - **Recipients** (schools, nonprofits, and individuals) browse publicly, filter by category, region, or pickup method, save bookmarks, and claim items free.
-- **Server-escrowed 6-digit PIN handshake:** Claiming an item atomically generates a cryptographically random 6-digit PIN in a Supabase Edge Function. Only the recipient can read the PIN (`listing_claims` RLS), and the donor enters it in person to complete the transfer with constant-time SHA-256 verification and 5-attempt lockout protection.
+- **Server-escrowed 6-digit PIN handshake:** Claiming an item atomically generates a cryptographically random 6-digit PIN in a Supabase Edge Function. Only the recipient can read the PIN (`listing_claims` RLS), claims are capped at 3 active pending reservations per recipient with automatic 7-day expiry (`pg_cron`), and the donor enters the PIN in person with constant-time SHA-256 verification and 5-attempt lockout protection.
 - **Real-time messaging & notifications** via Supabase Realtime let both sides coordinate pickup while keeping personal email and phone numbers hidden from the public.
 - **Strict Safety & Prohibited Items Policy:** High-liability and regulated goods (medical supplies, pharmaceuticals, food/beverages, live animals, hazardous materials, recalled gear) are prohibited in both Terms of Service and PostgreSQL constraints.
 - **Private admin console & moderation:** Verified admins review flagged listings, verify institutional accounts, and access private platform impact metrics and exportable reports (hidden from public pages).
@@ -78,7 +78,8 @@ npm run dev
 
 - Schema migrations live in [`supabase/migrations/`](./supabase/migrations/).
 - Edge Functions live in [`supabase/functions/`](./supabase/functions/):
-  - `transfer-handshake` — atomic claim, constant-time PIN verify, and claim cancellation
+  - `transfer-handshake` — atomic claim (3-claim cap, 7-day expiry), constant-time PIN verify, and claim cancellation
+  - `admin-maintenance` — admin-only expired claim release and orphaned Storage photo cleanup
   - `send-email` — authenticated transfer/message email notifications (optional `RESEND_API_KEY`)
   - `delete-account` — complete GDPR account, database, and Storage erasure
 

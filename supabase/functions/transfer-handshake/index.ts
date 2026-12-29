@@ -1,10 +1,24 @@
 // Eqovely — Supabase Edge Function: transfer-handshake
 // Server-side 6-digit cryptographic PIN escrow engine.
-// Handles: claim, verify, cancel_claim.
-// The donor NEVER receives the PIN; all verification and attempt lockouts happen here.
+// Handles: claim (with max 3 active pending claims anti-hoarding cap & 7-day expiry),
+// verify (constant-time SHA-256 + 5-attempt lockout), and cancel_claim.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+const MAX_ACTIVE_PENDING_CLAIMS = 3;
+const CLAIM_TTL_DAYS = 7;
+
+const ALLOWED_CATEGORIES = new Set([
+  "Technology",
+  "Furniture",
+  "Office Supplies",
+  "Educational Materials",
+  "Books & Media",
+  "Clothing & Textiles",
+  "Tools & Hardware",
+  "Other",
+]);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,7 +34,6 @@ function json(body: Record<string, unknown>, status = 200) {
 }
 
 function generateSecurePin(): string {
-  // Rejection sampling removes modulo bias across [0, 999999] -> [100000, 999999]
   const range = 900_000;
   const maxValid = Math.floor(0xffffffff / range) * range;
   const buf = new Uint32Array(1);
@@ -47,6 +60,51 @@ function timingSafeEqualHex(a: string, b: string): boolean {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
+}
+
+async function releaseExpiredClaims(admin: ReturnType<typeof createClient>) {
+  const nowIso = new Date().toISOString();
+  const { data: expired } = await admin
+    .from("listing_claims")
+    .select("id, listing_id, owner_id, claimer_id")
+    .eq("status", "pending")
+    .lt("expires_at", nowIso);
+
+  if (!expired || expired.length === 0) return 0;
+
+  for (const row of expired) {
+    const { data: listing } = await admin
+      .from("listings")
+      .select("title")
+      .eq("id", row.listing_id)
+      .maybeSingle();
+
+    await admin.from("listing_claims").delete().eq("id", row.id);
+    await admin
+      .from("listings")
+      .update({ status: "available", claimer_id: null, claim_reason: null })
+      .eq("id", row.listing_id)
+      .in("status", ["pending", "claimed"]);
+
+    const title = listing?.title || "an item";
+    await admin.from("notifications").insert([
+      {
+        recipient_id: row.owner_id,
+        type: "claim",
+        message: `The 7-day pickup window expired for "${title}". Your listing is available again.`,
+        listing_id: row.listing_id,
+        read: false,
+      },
+      {
+        recipient_id: row.claimer_id,
+        type: "claim",
+        message: `Your 7-day pickup reservation for "${title}" expired and was automatically released.`,
+        listing_id: row.listing_id,
+        read: false,
+      },
+    ]);
+  }
+  return expired.length;
 }
 
 Deno.serve(async (req: Request) => {
@@ -85,7 +143,11 @@ Deno.serve(async (req: Request) => {
       return json({ error: "listing_id is required" }, 400);
     }
 
-    // Load target listing
+    // Release any expired 7-day claims opportunistically before processing claim/verify
+    if (action === "claim" || action === "verify") {
+      await releaseExpiredClaims(admin);
+    }
+
     const { data: listing, error: listingErr } = await admin
       .from("listings")
       .select("id, title, category, quantity, status, owner_id, claimer_id, moderation_status")
@@ -105,10 +167,9 @@ Deno.serve(async (req: Request) => {
         return json({ error: "You cannot claim your own listing" }, 400);
       }
 
-      // Check if this user already holds the active pending claim -> return their existing PIN
       const { data: existingClaim } = await admin
         .from("listing_claims")
-        .select("id, claimer_id, pin_code, status")
+        .select("id, claimer_id, pin_code, status, expires_at")
         .eq("listing_id", listingId)
         .maybeSingle();
 
@@ -118,6 +179,7 @@ Deno.serve(async (req: Request) => {
             ok: true,
             pin: existingClaim.pin_code,
             claim_id: existingClaim.id,
+            expires_at: existingClaim.expires_at,
             status: "pending",
           });
         }
@@ -128,21 +190,30 @@ Deno.serve(async (req: Request) => {
         return json({ error: "This listing is no longer available to claim" }, 409);
       }
 
-      const allowedCategories = new Set([
-        "Technology",
-        "Furniture",
-        "Office Supplies",
-        "Educational Materials",
-        "Books & Media",
-        "Clothing & Textiles",
-        "Tools & Hardware",
-        "Other",
-      ]);
-      if (listing.category && !allowedCategories.has(listing.category)) {
+      if (listing.category && !ALLOWED_CATEGORIES.has(listing.category)) {
         return json(
           { error: "This item category is not permitted under Eqovely safety policy." },
           400
         );
+      }
+
+      // Anti-hoarding cap: maximum 3 active pending claims per recipient at once
+      if (!isAdmin) {
+        const { count: activeClaimCount } = await admin
+          .from("listing_claims")
+          .select("id", { count: "exact", head: true })
+          .eq("claimer_id", user.id)
+          .eq("status", "pending");
+
+        if ((activeClaimCount ?? 0) >= MAX_ACTIVE_PENDING_CLAIMS) {
+          return json(
+            {
+              error: `You already have ${MAX_ACTIVE_PENDING_CLAIMS} active pending claims. Complete pickup or release one before claiming another item.`,
+              limit_reached: true,
+            },
+            429
+          );
+        }
       }
 
       const claimReason = typeof payload.claim_reason === "string"
@@ -151,8 +222,8 @@ Deno.serve(async (req: Request) => {
 
       const pin = generateSecurePin();
       const pinHash = await hashPin(listingId, pin);
+      const expiresAt = new Date(Date.now() + CLAIM_TTL_DAYS * 86_400_000).toISOString();
 
-      // Atomic status transition: only succeeds if status is still 'available'
       const { data: updatedListing, error: updErr } = await admin
         .from("listings")
         .update({
@@ -182,15 +253,15 @@ Deno.serve(async (req: Request) => {
             attempts: 0,
             max_attempts: 5,
             status: "pending",
+            expires_at: expiresAt,
             verified_at: null,
           },
           { onConflict: "listing_id" }
         )
-        .select("id")
+        .select("id, expires_at")
         .single();
 
       if (claimErr) {
-        // Rollback listing state if claim insert failed
         await admin
           .from("listings")
           .update({ status: "available", claimer_id: null, claim_reason: null })
@@ -198,7 +269,6 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Could not create claim record" }, 500);
       }
 
-      // Fetch claimer display name for donor notification (no email leaked)
       const { data: claimerProfile } = await admin
         .from("profiles")
         .select("username, org_name")
@@ -210,7 +280,7 @@ Deno.serve(async (req: Request) => {
       await admin.from("notifications").insert({
         recipient_id: listing.owner_id,
         type: "claim",
-        message: `${claimerDisplay} claimed your item "${listing.title}". Coordinate pickup and verify their 6-digit PIN to complete the transfer.`,
+        message: `${claimerDisplay} claimed your item "${listing.title}". Coordinate pickup within ${CLAIM_TTL_DAYS} days and verify their 6-digit PIN at handoff.`,
         listing_id: listingId,
         read: false,
       });
@@ -219,11 +289,12 @@ Deno.serve(async (req: Request) => {
         ok: true,
         pin,
         claim_id: claimRow.id,
+        expires_at: claimRow.expires_at,
         status: "pending",
       });
     }
 
-    // ── ACTION: VERIFY (Donor submits recipient's 6-digit PIN) ───────────────
+    // ── ACTION: VERIFY ───────────────────────────────────────────────────────
     if (action === "verify") {
       if (listing.owner_id !== user.id && !isAdmin) {
         return json({ error: "Only the listing donor can authorize this transfer" }, 403);
@@ -250,7 +321,7 @@ Deno.serve(async (req: Request) => {
       if (claim.attempts >= claim.max_attempts) {
         return json(
           {
-            error: "Maximum PIN attempts reached. Transfer locked — cancel and re-claim or contact support.",
+            error: "Maximum PIN attempts reached. Transfer locked — release claim or contact support.",
             locked: true,
             attempts_remaining: 0,
           },
@@ -280,14 +351,12 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      // PIN matches — finalize transfer atomically
       const nowIso = new Date().toISOString();
       await admin
         .from("listing_claims")
         .update({ status: "transferred", verified_at: nowIso })
         .eq("id", claim.id);
 
-      // Increment donor's completed transfer count
       const { data: ownerProfile } = await admin
         .from("profiles")
         .select("transfers_completed")
@@ -305,7 +374,6 @@ Deno.serve(async (req: Request) => {
         .update({ status: "transferred", owner_transfers_completed: nextTransfers })
         .eq("id", listingId);
 
-      // Update other listings by this donor so Trusted Donor badge stays accurate
       await admin
         .from("listings")
         .update({ owner_transfers_completed: nextTransfers })

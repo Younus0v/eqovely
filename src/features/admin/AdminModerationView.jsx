@@ -2,18 +2,31 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   fetchAdminModerationData,
   moderateListing,
+  runAdminCleanupOrphanStorage,
+  runAdminReleaseExpiredClaims,
   setInstitutionVerified,
 } from '../../lib/api';
 import { downloadImpactReport, timeAgo } from '../../lib/format';
 import { EWASTE_WEIGHTS, STATUS_BADGE, STATUS_LABEL } from '../../lib/constants';
-import { IconCheck, IconDownload, IconFlag, IconLoader, IconLock, IconShield } from '../../components/Icons';
+import {
+  IconCheck,
+  IconDownload,
+  IconFlag,
+  IconLoader,
+  IconLock,
+  IconSearch,
+  IconShield,
+  IconTrash,
+} from '../../components/Icons';
 import { useToast } from '../../contexts/ToastContext';
 
 export default function AdminModerationView({ isAdmin }) {
   const [data, setData] = useState({ listings: [], flags: [], profiles: [] });
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState('impact'); // impact | flagged | institutions | all
+  const [tab, setTab] = useState('impact'); // impact | flagged | users | institutions | all
+  const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [maintBusy, setMaintBusy] = useState(null);
   const showToast = useToast();
 
   const load = useCallback(async () => {
@@ -33,6 +46,15 @@ export default function AdminModerationView({ isAdmin }) {
     load();
   }, [load]);
 
+  const flagsByListing = useMemo(() => {
+    const map = new Map();
+    for (const f of data.flags) {
+      if (!map.has(f.listing_id)) map.set(f.listing_id, []);
+      map.get(f.listing_id).push(f);
+    }
+    return map;
+  }, [data.flags]);
+
   const flaggedListings = useMemo(
     () =>
       data.listings.filter(
@@ -49,7 +71,29 @@ export default function AdminModerationView({ isAdmin }) {
     [data.profiles]
   );
 
-  // Private admin-only impact metrics
+  const filteredUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return data.profiles;
+    return data.profiles.filter(
+      (p) =>
+        (p.username || '').toLowerCase().includes(q) ||
+        (p.org_name || '').toLowerCase().includes(q) ||
+        (p.email || '').toLowerCase().includes(q) ||
+        (p.region || '').toLowerCase().includes(q)
+    );
+  }, [data.profiles, search]);
+
+  const filteredAllListings = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return data.listings;
+    return data.listings.filter(
+      (l) =>
+        (l.title || '').toLowerCase().includes(q) ||
+        (l.category || '').toLowerCase().includes(q) ||
+        (l.owner_org_name || l.owner_username || '').toLowerCase().includes(q)
+    );
+  }, [data.listings, search]);
+
   const privateStats = useMemo(() => {
     const activeRows = data.listings.filter((l) => l.moderation_status !== 'removed');
     const available = activeRows.filter((l) => l.status === 'available');
@@ -132,6 +176,37 @@ export default function AdminModerationView({ isAdmin }) {
     }
   };
 
+  const handleReleaseExpired = async () => {
+    setMaintBusy('expired');
+    try {
+      const res = await runAdminReleaseExpiredClaims();
+      showToast(
+        `Released ${res.released ?? 0} expired claim${res.released === 1 ? '' : 's'}.`,
+        'success'
+      );
+      load();
+    } catch (err) {
+      showToast(err.message || 'Could not run expiry check.', 'error');
+    } finally {
+      setMaintBusy(null);
+    }
+  };
+
+  const handleCleanStorage = async () => {
+    setMaintBusy('storage');
+    try {
+      const res = await runAdminCleanupOrphanStorage();
+      showToast(
+        `Removed ${res.total_removed ?? 0} unreferenced storage file${res.total_removed === 1 ? '' : 's'}.`,
+        'success'
+      );
+    } catch (err) {
+      showToast(err.message || 'Could not clean orphaned storage.', 'error');
+    } finally {
+      setMaintBusy(null);
+    }
+  };
+
   const maxCat = privateStats.byCategory[0]?.[1] || 1;
   const maxReg = privateStats.byRegion[0]?.[1] || 1;
 
@@ -149,7 +224,7 @@ export default function AdminModerationView({ isAdmin }) {
             </span>
           </div>
           <p className="text-[13px] text-[#596470] mt-1">
-            Private platform impact metrics, reported listings moderation, and institutional verification.
+            Private impact metrics, user oversight, institutional verification, moderation, and system maintenance.
           </p>
         </div>
 
@@ -177,6 +252,7 @@ export default function AdminModerationView({ isAdmin }) {
         {[
           { id: 'impact', label: 'Private Impact' },
           { id: 'flagged', label: `Flagged Queue (${flaggedListings.length})` },
+          { id: 'users', label: `Users (${data.profiles.length})` },
           { id: 'institutions', label: `Institutions (${institutions.length})` },
           { id: 'all', label: `All Listings (${data.listings.length})` },
         ].map((t) => (
@@ -185,7 +261,10 @@ export default function AdminModerationView({ isAdmin }) {
             type="button"
             role="tab"
             aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setTab(t.id);
+              setSearch('');
+            }}
             className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors ${
               tab === t.id
                 ? 'bg-[#141619] text-white'
@@ -196,6 +275,25 @@ export default function AdminModerationView({ isAdmin }) {
           </button>
         ))}
       </div>
+
+      {(tab === 'users' || tab === 'all') && (
+        <div className="relative">
+          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#596470]">
+            <IconSearch />
+          </div>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={
+              tab === 'users'
+                ? 'Search users by username, organization, email, or region…'
+                : 'Search listings by title, category, or donor…'
+            }
+            className="w-full pl-10 pr-4 py-2.5 text-[13.5px] bg-white border border-[#DDE2E7] focus:border-[#141619] rounded-lg focus:outline-none text-[#141619]"
+          />
+        </div>
+      )}
 
       {loading ? (
         <div className="flex justify-center py-12 text-[#596470]">
@@ -274,7 +372,76 @@ export default function AdminModerationView({ isAdmin }) {
               )}
             </div>
           </div>
+
+          {/* System Maintenance Tools */}
+          <div className="bg-white border border-[#DDE2E7] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="font-display text-[15px] font-bold text-[#141619]">System Maintenance</h2>
+              <p className="text-[12.5px] text-[#596470] mt-0.5">
+                Expired 7-day claims auto-release hourly. You can also trigger manual expiry or remove unreferenced storage photos.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={Boolean(maintBusy)}
+                onClick={handleReleaseExpired}
+                className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#141619] bg-[#F8F9FA] hover:bg-[#EEF1F4] border border-[#DDE2E7] px-3.5 py-2 rounded-lg disabled:opacity-50"
+              >
+                {maintBusy === 'expired' ? <IconLoader /> : <IconCheck className="w-3.5 h-3.5" />}
+                Release Expired Claims
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(maintBusy)}
+                onClick={handleCleanStorage}
+                className="flex items-center gap-1.5 text-[12.5px] font-semibold text-red-800 bg-red-50 hover:bg-red-100 border border-red-200 px-3.5 py-2 rounded-lg disabled:opacity-50"
+              >
+                {maintBusy === 'storage' ? <IconLoader /> : <IconTrash className="w-3.5 h-3.5" />}
+                Clean Orphaned Storage
+              </button>
+            </div>
+          </div>
         </div>
+      ) : tab === 'users' ? (
+        filteredUsers.length === 0 ? (
+          <p className="text-[13px] text-[#596470] text-center py-12 bg-white rounded-xl border border-[#DDE2E7]">
+            No users match your search.
+          </p>
+        ) : (
+          <div className="bg-white border border-[#DDE2E7] rounded-xl overflow-hidden divide-y divide-[#EEF1F4]">
+            {filteredUsers.map((p) => (
+              <div key={p.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-[14px] font-bold text-[#141619]">
+                      {p.org_name || p.username || 'Member'}
+                    </p>
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#EEF1F4] text-[#141619]">
+                      {p.account_type || 'Member'}
+                    </span>
+                    {p.role === 'admin' && (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#141619] text-white">
+                        Admin
+                      </span>
+                    )}
+                    {p.is_verified && (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
+                        Verified
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-[#596470] mt-0.5">
+                    @{p.username} · {p.email || '—'} · {p.region || 'No region'} · Joined {timeAgo(p.created_at)}
+                  </p>
+                </div>
+                <div className="text-[12px] font-mono text-[#596470] shrink-0 tabular-nums">
+                  {p.transfers_completed || 0} transfers
+                </div>
+              </div>
+            ))}
+          </div>
+        )
       ) : tab === 'institutions' ? (
         institutions.length === 0 ? (
           <p className="text-[13px] text-[#596470] text-center py-12 bg-white rounded-xl border border-[#DDE2E7]">
@@ -329,68 +496,76 @@ export default function AdminModerationView({ isAdmin }) {
         )
       ) : (
         <div className="space-y-3">
-          {(tab === 'flagged' ? flaggedListings : data.listings).length === 0 ? (
+          {(tab === 'flagged' ? flaggedListings : filteredAllListings).length === 0 ? (
             <p className="text-[13px] text-[#596470] text-center py-12 bg-white rounded-xl border border-[#DDE2E7]">
               {tab === 'flagged' ? 'No flagged listings — queue is clear.' : 'No listings found.'}
             </p>
           ) : (
-            (tab === 'flagged' ? flaggedListings : data.listings).map((l) => (
-              <div
-                key={l.id}
-                className="bg-white border border-[#DDE2E7] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-[14px] font-bold text-[#141619]">{l.title}</p>
-                    <span className={`text-[10.5px] font-semibold px-2 py-0.5 rounded ${STATUS_BADGE[l.status] || 'bg-[#EEF1F4] text-[#596470]'}`}>
-                      {STATUS_LABEL[l.status] || l.status}
-                    </span>
-                    <span
-                      className={`text-[10.5px] font-semibold px-2 py-0.5 rounded ${
-                        l.moderation_status === 'removed'
-                          ? 'bg-red-50 border border-red-200 text-red-700'
-                          : l.moderation_status === 'flagged'
-                          ? 'bg-amber-50 border border-amber-200 text-amber-900'
-                          : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-                      }`}
-                    >
-                      {l.moderation_status}
-                    </span>
-                    {(l.flags || 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#DC2626]">
-                        <IconFlag /> {l.flags} report{l.flags === 1 ? '' : 's'}
+            (tab === 'flagged' ? flaggedListings : filteredAllListings).map((l) => {
+              const reports = flagsByListing.get(l.id) || [];
+              return (
+                <div
+                  key={l.id}
+                  className="bg-white border border-[#DDE2E7] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-[14px] font-bold text-[#141619]">{l.title}</p>
+                      <span className={`text-[10.5px] font-semibold px-2 py-0.5 rounded ${STATUS_BADGE[l.status] || 'bg-[#EEF1F4] text-[#596470]'}`}>
+                        {STATUS_LABEL[l.status] || l.status}
                       </span>
+                      <span
+                        className={`text-[10.5px] font-semibold px-2 py-0.5 rounded ${
+                          l.moderation_status === 'removed'
+                            ? 'bg-red-50 border border-red-200 text-red-700'
+                            : l.moderation_status === 'flagged'
+                            ? 'bg-amber-50 border border-amber-200 text-amber-900'
+                            : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                        }`}
+                      >
+                        {l.moderation_status}
+                      </span>
+                      {(l.flags || 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#DC2626]">
+                          <IconFlag /> {l.flags} report{l.flags === 1 ? '' : 's'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[12px] text-[#596470] mt-0.5">
+                      {l.category} · {l.owner_org_name || l.owner_username || l.owner_id} · {timeAgo(l.created_at)}
+                    </p>
+                    {reports.some((r) => r.reason) && (
+                      <div className="mt-2 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5 text-[11.5px] text-red-900">
+                        Report notes: {reports.map((r) => r.reason).filter(Boolean).join(' · ')}
+                      </div>
                     )}
                   </div>
-                  <p className="text-[12px] text-[#596470] mt-0.5">
-                    {l.category} · {l.owner_org_name || l.owner_username || l.owner_id} · {timeAgo(l.created_at)}
-                  </p>
-                </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {l.moderation_status !== 'approved' && (
-                    <button
-                      type="button"
-                      disabled={busyId === l.id}
-                      onClick={() => handleModeration(l.id, 'approved', 'Approved by admin')}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-[#15803D] hover:bg-emerald-800 text-white"
-                    >
-                      <IconCheck className="w-3.5 h-3.5" /> Approve
-                    </button>
-                  )}
-                  {l.moderation_status !== 'removed' && (
-                    <button
-                      type="button"
-                      disabled={busyId === l.id}
-                      onClick={() => handleModeration(l.id, 'removed', 'Removed for policy violation')}
-                      className="px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-[#DC2626] hover:bg-[#B91C1C] text-white"
-                    >
-                      Remove
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {l.moderation_status !== 'approved' && (
+                      <button
+                        type="button"
+                        disabled={busyId === l.id}
+                        onClick={() => handleModeration(l.id, 'approved', 'Approved by admin')}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-[#15803D] hover:bg-emerald-800 text-white"
+                      >
+                        <IconCheck className="w-3.5 h-3.5" /> Approve
+                      </button>
+                    )}
+                    {l.moderation_status !== 'removed' && (
+                      <button
+                        type="button"
+                        disabled={busyId === l.id}
+                        onClick={() => handleModeration(l.id, 'removed', 'Removed for policy violation')}
+                        className="px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-[#DC2626] hover:bg-[#B91C1C] text-white"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}

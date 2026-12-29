@@ -97,7 +97,7 @@ export function BackToTopButton() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 480);
+    const onScroll = () => setVisible(window.scrollY > 1000);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -108,7 +108,7 @@ export function BackToTopButton() {
     <button
       type="button"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed bottom-20 md:bottom-7 right-6 z-[40] w-10 h-10 bg-[#141619] hover:bg-[#DC2626] text-white rounded-lg shadow-lg flex items-center justify-center transition-colors"
+      className="fixed bottom-20 md:bottom-5 right-4 z-[40] w-9 h-9 bg-white/95 hover:bg-[#141619] text-[#141619] hover:text-white border border-[#DDE2E7] hover:border-[#141619] rounded-lg shadow-md flex items-center justify-center transition-colors"
       aria-label="Back to top"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4" aria-hidden="true">

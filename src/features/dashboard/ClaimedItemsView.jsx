@@ -61,7 +61,7 @@ export default function ClaimedItemsView({
       <div className="mb-6">
         <h1 className="font-display text-[22px] font-bold text-[#141619]">Claimed Items</h1>
         <p className="text-[13px] text-[#596470] mt-0.5">
-          Your private 6-digit pickup codes — share with the donor only in person after inspecting the item.
+          Your private 6-digit pickup codes — share only in person after inspecting the item. Reservations hold for 7 days (up to 3 active claims at once).
         </p>
       </div>
 
@@ -117,9 +117,24 @@ export default function ClaimedItemsView({
 
                 {isPending && pin && (
                   <div className="mt-4 bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-4">
-                    <p className="text-[11.5px] font-semibold text-[#596470] mb-2">
-                      Private Pickup PIN
-                    </p>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <p className="text-[11.5px] font-semibold text-[#596470]">
+                        Private Pickup PIN
+                      </p>
+                      {l.claim?.expires_at && (
+                        <span className="text-[11px] font-mono text-[#596470]">
+                          {(() => {
+                            const daysLeft = Math.max(
+                              0,
+                              Math.ceil((new Date(l.claim.expires_at).getTime() - Date.now()) / 86_400_000)
+                            );
+                            return daysLeft === 0
+                              ? 'Expires today'
+                              : `Expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
+                          })()}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-mono text-[28px] font-bold text-[#141619] tracking-[0.25em] tabular-nums">
                         {pin}
