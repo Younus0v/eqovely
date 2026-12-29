@@ -83,7 +83,7 @@ export async function fetchClaimedListingsWithPins(userId) {
       .order('created_at', { ascending: false }),
     supabase
       .from('listing_claims')
-      .select('listing_id,pin_code,status,attempts,max_attempts,created_at,verified_at')
+      .select('listing_id,pin_code,status,attempts,max_attempts,expires_at,created_at,verified_at')
       .eq('claimer_id', userId),
   ]);
   if (listingsRes.error) throw listingsRes.error;
@@ -445,4 +445,12 @@ export async function setInstitutionVerified(profileId, isVerified) {
     .single();
   if (error) throw error;
   return data;
+}
+
+export function runAdminReleaseExpiredClaims() {
+  return invokeFunction('admin-maintenance', { action: 'release_expired_claims' });
+}
+
+export function runAdminCleanupOrphanStorage() {
+  return invokeFunction('admin-maintenance', { action: 'cleanup_orphan_storage' });
 }

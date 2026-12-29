@@ -20,6 +20,7 @@ import {
   IconCheck,
   IconEdit,
   IconLoader,
+  IconMsg,
   IconPlus,
   IconShield,
   IconTrash,
@@ -28,7 +29,7 @@ import {
 import { CertificateModal, OwnerVerifyModal } from '../listings/TransferModals';
 import { useToast } from '../../contexts/ToastContext';
 
-export default function MyListingsView({ user, refreshTrigger, onRefresh, onPostNew }) {
+export default function MyListingsView({ user, refreshTrigger, onRefresh, onPostNew, onOpenChat }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [verifyListing, setVerifyListing] = useState(null);
@@ -193,6 +194,15 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       >
                         <IconShield /> Verify PIN
                       </button>
+                      {onOpenChat && l.claimer_id && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenChat(l)}
+                          className="flex items-center gap-1.5 text-[12px] font-semibold text-[#141619] hover:bg-[#EEF1F4] border border-[#DDE2E7] px-2.5 py-1.5 rounded-lg"
+                        >
+                          <IconMsg className="w-3.5 h-3.5" /> Message
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleCancelClaim(l)}

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
 import ListingsCatalog from '../listings/ListingsCatalog';
 import ListingForm from '../listings/ListingForm';
 import MyListingsView from './MyListingsView';
@@ -45,6 +46,53 @@ export default function Dashboard({
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [showPublicPreview, setShowPublicPreview] = useState(false);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+
+  // Keep live unread message count fresh across ALL dashboard tabs (even before opening Inbox)
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+
+    const refreshUnread = async () => {
+      const { data } = await supabase
+        .from('messages')
+        .select('id,listing_id,sender_id,read_by')
+        .eq('receiver_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(150);
+
+      if (!active || !data) return;
+      const unreadThreads = new Set();
+      for (const m of data) {
+        if (!(Array.isArray(m.read_by) && m.read_by.includes(user.id))) {
+          unreadThreads.add(`${m.listing_id}::${m.sender_id}`);
+        }
+      }
+      setUnreadMessages(unreadThreads.size);
+    };
+
+    refreshUnread();
+
+    const channel = supabase
+      .channel(`unread-msgs-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'messages',
+          filter: `receiver_id=eq.${user.id}`,
+        },
+        () => {
+          refreshUnread();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
 
   const triggerRefresh = () => setRefreshTrigger((n) => n + 1);
   const initials = (user?.username || user?.org_name || user?.email || 'U')
@@ -265,6 +313,7 @@ export default function Dashboard({
               refreshTrigger={refreshTrigger}
               onRefresh={triggerRefresh}
               onPostNew={() => setDashView('post')}
+              onOpenChat={handleOpenChat}
             />
           )}
 

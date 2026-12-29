@@ -2,7 +2,42 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchListingPreview } from '../../lib/api';
 import { CATEGORIES, CATEGORY_COLORS } from '../../lib/constants';
 import { parseListingImages, timeAgo } from '../../lib/format';
-import { IconArrow, IconBox, IconMapPin } from '../../components/Icons';
+import { IconArrow, IconBox, IconMapPin, IconPlus } from '../../components/Icons';
+
+const LAUNCH_CATEGORIES = [
+  {
+    name: 'Technology',
+    examples: 'Laptops, monitors, keyboards, projectors, networking gear',
+  },
+  {
+    name: 'Furniture',
+    examples: 'Desks, classroom chairs, shelving, tables, storage cabinets',
+  },
+  {
+    name: 'Educational Materials',
+    examples: 'Calculators, whiteboards, notebooks, art & classroom kits',
+  },
+  {
+    name: 'Books & Media',
+    examples: 'Textbooks, library collections, study guides, instruments',
+  },
+  {
+    name: 'Office Supplies',
+    examples: 'Printers, paper reams, binders, organizers, stationery',
+  },
+  {
+    name: 'Clothing & Textiles',
+    examples: 'Clean winter coats, backpacks, uniforms, everyday apparel',
+  },
+  {
+    name: 'Tools & Hardware',
+    examples: 'Non-hazardous hand tools, workbenches, lighting, storage bins',
+  },
+  {
+    name: 'Other',
+    examples: 'Safe, durable everyday goods ready for immediate reuse',
+  },
+];
 
 export default function LandingListingPreview({ onAuth, onSelectListing }) {
   const [listings, setListings] = useState([]);
@@ -40,11 +75,12 @@ export default function LandingListingPreview({ onAuth, onSelectListing }) {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
             <h2 className="font-display text-[30px] sm:text-[36px] font-bold text-[#141619] tracking-[-0.025em] mb-2">
-              Available surplus right now
+              {listings.length > 0 ? 'Available surplus right now' : 'What moves through Eqovely'}
             </h2>
             <p className="text-[15px] text-[#596470] max-w-xl leading-relaxed">
-              Browse real items posted by donors. Sign in free to bookmark, message the donor, or reserve an item
-              with a 6-digit pickup code.
+              {listings.length > 0
+                ? 'Browse real items posted by donors. Sign in free to bookmark, message the donor, or reserve an item with a 6-digit pickup code.'
+                : 'Our catalog is open for founding donors and verified schools. Publish surplus gear in two minutes or join as a recipient to claim incoming lots.'}
             </p>
           </div>
           <button
@@ -52,7 +88,7 @@ export default function LandingListingPreview({ onAuth, onSelectListing }) {
             onClick={onAuth}
             className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[#141619] hover:text-[#DC2626] transition-colors shrink-0"
           >
-            Open full marketplace <IconArrow />
+            {listings.length > 0 ? 'Open full marketplace' : 'Join free to get started'} <IconArrow />
           </button>
         </div>
 
@@ -88,20 +124,38 @@ export default function LandingListingPreview({ onAuth, onSelectListing }) {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-10 text-center">
-            <p className="font-display text-[17px] font-bold text-[#141619] mb-1.5">
-              No items listed in this category yet
-            </p>
-            <p className="text-[13.5px] text-[#596470] mb-5">
-              Have surplus equipment, furniture, books, or supplies sitting unused? List the first lot in minutes.
-            </p>
-            <button
-              type="button"
-              onClick={onAuth}
-              className="bg-[#141619] hover:bg-[#272B30] text-white font-semibold px-5 py-2.5 rounded-lg text-[13.5px]"
-            >
-              List surplus free
-            </button>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[#DDE2E7] border border-[#DDE2E7] rounded-xl overflow-hidden">
+              {LAUNCH_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={onAuth}
+                  className="text-left p-5 bg-[#F8F9FA] hover:bg-white transition-colors group"
+                >
+                  <p className="font-display text-[15px] font-bold text-[#141619] group-hover:text-[#DC2626] transition-colors mb-1">
+                    {cat.name}
+                  </p>
+                  <p className="text-[12.5px] text-[#596470] leading-relaxed">{cat.examples}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className="bg-[#141619] text-white rounded-xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="font-display text-[18px] font-bold">Have working equipment or supplies sitting idle?</p>
+                <p className="text-[13.5px] text-zinc-400 mt-0.5">
+                  Publish your first lot free and connect directly with a local school, nonprofit, or learner.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onAuth}
+                className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#EEF1F4] text-[#141619] font-semibold px-5 py-2.5 rounded-lg text-[13.5px] shrink-0 transition-colors"
+              >
+                <IconPlus /> Publish First Listing
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

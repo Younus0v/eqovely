@@ -142,6 +142,7 @@ function AppShell() {
       {user ? (
         <Suspense fallback={<PageLoader />}>
           <Dashboard
+            key={user.id}
             user={user}
             isAdmin={isAdmin}
             isDonor={isDonor}
