@@ -2,11 +2,9 @@
 
 # Eqovely
 
-**Bridging the resource gap, one transfer at a time.**
+**Direct surplus redistribution — verified in person.**
 
-A nonprofit platform connecting people and organizations with surplus resources — from medical supplies to educational materials — to the schools, clinics, and individuals who need them most.
-
-*Currently in active development.*
+A nonprofit platform connecting donors who have usable surplus technology, furniture, books, office gear, clothing, and tools directly with the schools, nonprofits, and communities that need them.
 
 </div>
 
@@ -14,11 +12,9 @@ A nonprofit platform connecting people and organizations with surplus resources 
 
 ## Why I built this
 
-I've watched the same problem play out in different forms: a school with broken equipment sitting two miles from a company throwing out the exact same equipment. A clinic short on supplies while a warehouse across town has a surplus expiring on a shelf. The resources already exist — they're just not connected to the people who need them.
+I've watched the same problem play out over and over: a school struggling with outdated computers sitting two miles from an office retiring working laptops. A community library short on desks and books while a warehouse across town clears out usable inventory. The resources already exist — they just lack a direct, accountable bridge.
 
-Eqovely is my attempt to close that gap. Not with donations in the traditional sense, but with a structured, verified system for redistributing surplus — matching donors with recipients based on category, region, and need, and giving both sides a secure, accountable way to complete the handoff.
-
-I'm building this because I believe access to basic resources shouldn't be limited by geography or luck, and because a well-designed piece of software can actually make a dent in that problem.
+Eqovely is built to close that gap with zero fees, strict privacy isolation, and a two-key 6-digit PIN handoff so both sides verify every transfer in person.
 
 — Younus Hassen Abdulkadir
 
@@ -26,69 +22,67 @@ I'm building this because I believe access to basic resources shouldn't be limit
 
 ## What it does
 
-- **Donors** — individuals, companies, and labs — list surplus items: electronics, furniture, medical supplies, office equipment, food, clothing, books, and more.
-- **Recipients** — schools, nonprofits, clinics, and individuals — browse listings by category and region, and claim what they need.
-- Every claim generates a private **6-digit verification PIN**, exchanged only between donor and recipient, so nothing is marked as transferred until both sides confirm it in person.
-- Built-in **real-time messaging** lets donors and recipients coordinate pickup directly on the platform.
-- An **impact dashboard** tracks listings posted, items claimed, and units transferred — visible to each user for their own activity.
-
-## A few technical decisions I'm proud of
-
-**Row Level Security on every table.** Rather than relying on the frontend to decide what a user can see, every database table enforces access control at the database layer — a user can only ever read their own messages, claim their own items, or edit their own listings, regardless of what the client sends.
-
-**The PIN handshake system.** Physical handoffs are the riskiest part of any resource-sharing platform — there's no way to verify a transfer happened without some kind of confirmation from both sides. I designed a two-key verification flow: the recipient gets a cryptographically random 6-digit PIN on claim, and the donor enters it at pickup to confirm the transfer. Neither side can fake it, and it only exists between the two parties involved.
-
-**Accessibility as a first-class requirement, not an afterthought.** Focus traps on every modal, ARIA live regions for toast notifications, keyboard navigation throughout, and WCAG-conscious color contrast — because a platform meant to serve schools and clinics needs to actually be usable by everyone, including screen reader users.
-
-**GDPR-conscious from day one.** Users can export all their data or permanently delete their account, and the privacy policy is written in plain language rather than buried legal boilerplate.
+- **Donors** (individuals, businesses, and labs) publish usable, non-regulated surplus goods — **Technology, Furniture, Office Supplies, Educational Materials, Books & Media, Clothing & Textiles, Tools & Hardware, and Other** — with item condition, quantity, photos, and pickup options.
+- **Recipients** (schools, nonprofits, and individuals) browse publicly, filter by category, region, or pickup method, save bookmarks, and claim items free.
+- **Server-escrowed 6-digit PIN handshake:** Claiming an item atomically generates a cryptographically random 6-digit PIN in a Supabase Edge Function. Only the recipient can read the PIN (`listing_claims` RLS), and the donor enters it in person to complete the transfer with constant-time SHA-256 verification and 5-attempt lockout protection.
+- **Real-time messaging & notifications** via Supabase Realtime let both sides coordinate pickup while keeping personal email and phone numbers hidden from the public.
+- **Strict Safety & Prohibited Items Policy:** High-liability and regulated goods (medical supplies, pharmaceuticals, food/beverages, live animals, hazardous materials, recalled gear) are prohibited in both Terms of Service and PostgreSQL constraints.
+- **Admin moderation panel:** Verified admins can review flagged listings, approve or remove items, and verify institutional accounts.
+- **Cookieless analytics & personal impact ledger:** Powered by Vercel Web Analytics & Speed Insights (zero ad trackers) plus per-category impact tracking and verified Transfer Records.
 
 ## Tech stack
 
 | | |
 |---|---|
-| **Frontend** | React 19, Vite, Tailwind CSS |
-| **Backend** | Supabase (PostgreSQL, Auth, Realtime, Storage) |
-| **Security** | Row Level Security policies, cryptographic PIN generation, HTML sanitization |
-| **Deployment** | *(TBD)* |
-
-## Project status
-
-Eqovely is **pre-launch** and under active development. Core functionality — listings, claiming, messaging, the PIN transfer system, authentication, and the impact dashboard — is built and working. Remaining work before launch includes final QA, a real admin moderation panel, and connecting a custom domain for reliable email delivery.
-
-I'm building this in the open and iterating quickly. If you're reading this before launch, you're early.
+| **Frontend** | React 19, Vite, Tailwind CSS v4 |
+| **Backend** | Supabase (PostgreSQL, Auth, Realtime, Storage, Edge Functions) |
+| **Analytics** | Vercel Web Analytics & Speed Insights (cookieless) |
+| **Testing & CI** | Vitest, Testing Library, ESLint 9, GitHub Actions |
+| **Security** | Strict PostgreSQL RLS, server-escrowed PIN verification, CSP/COOP/CORP headers (`vercel.json`) |
 
 ## Roadmap
 
-- [x] Core marketplace — listing, browsing, claiming
-- [x] Row Level Security across all data
-- [x] Real-time messaging between donors and recipients
-- [x] 6-digit cryptographic PIN transfer verification
-- [x] Password reset, email confirmation, account deletion (GDPR)
-- [x] Accessibility pass — focus traps, ARIA live regions, keyboard navigation
-- [ ] Admin moderation dashboard
-- [ ] Automated test coverage for the claim → transfer flow
-- [ ] Custom domain + transactional email
+- [x] Core marketplace — listing, public preview, deep links (`?listing=`), bookmarks, editing, claiming
+- [x] Hardened Row Level Security & PII separation across all tables and Storage buckets
+- [x] Safe low-liability category enforcement + Prohibited Items & As-Is legal waiver
+- [x] Real-time messaging and live notification bell
+- [x] Server-escrowed 6-digit PIN transfer verification with lockout protection
+- [x] Password reset, email confirmation, and complete GDPR data export + account deletion
+- [x] Admin moderation dashboard (flag queue & institutional verification)
+- [x] Automated unit & integration tests + GitHub Actions CI
+- [x] Vercel Web Analytics & production deployment
+- [ ] Custom domain + Resend transactional email (`RESEND_API_KEY`)
 - [ ] Multi-language support
-- [ ] Public launch
 
 ## Getting started
 
 ```bash
-git clone https://github.com/<your-username>/eqovely.git
+git clone https://github.com/Younus0v/eqovely.git
 cd eqovely
+cp .env.example .env
+# Add your VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env
 npm install
 npm run dev
 ```
 
-You'll need a Supabase project with the schema and Row Level Security policies configured — see `/docs` *(coming soon)* for setup details.
+### Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Vite development server |
+| `npm run lint` | Run ESLint across `src/` |
+| `npm test` | Run Vitest unit and integration test suite |
+| `npm run build` | Compile production bundle with Tailwind CSS v4 |
+
+### Database & Edge Functions
+
+- Schema migrations live in [`supabase/migrations/`](./supabase/migrations/).
+- Edge Functions live in [`supabase/functions/`](./supabase/functions/):
+  - `transfer-handshake` — atomic claim, constant-time PIN verify, and claim cancellation
+  - `send-email` — authenticated transfer/message email notifications (optional `RESEND_API_KEY`)
+  - `delete-account` — complete GDPR account, database, and Storage erasure
 
 ## Founder
 
-**Younus Hassen Abdulkadir**
-Building Eqovely to make surplus resources reach the people who need them — no matter where they are.
-
----
-
-<div align="center">
-<sub>Built with the belief that access to resources shouldn't depend on geography.</sub>
-</div>
+**Younus Hassen Abdulkadir**  
+Building Eqovely so access to usable surplus doesn't depend on geography.

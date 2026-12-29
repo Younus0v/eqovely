@@ -1,0 +1,267 @@
+import { useState } from 'react';
+import Modal from '../../components/Modal';
+import {
+  IconAward,
+  IconCheck,
+  IconCopy,
+  IconLoader,
+  IconShield,
+  IconX,
+} from '../../components/Icons';
+import { EWASTE_WEIGHTS } from '../../lib/constants';
+import { verifyTransferPin } from '../../lib/api';
+import { trackEvent } from '../../lib/analytics';
+
+export function RecipientPinModal({ pin, listing, onClose }) {
+  const [copied, setCopied] = useState(false);
+  const digits = String(pin || '').padStart(6, '0').split('');
+
+  const handleCopy = () => {
+    navigator.clipboard?.writeText(String(pin)).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <Modal open onClose={onClose} labelledBy="pin-modal-title" className="w-full max-w-sm">
+      <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-7 text-center">
+        <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center mx-auto mb-4 text-emerald-700">
+          <IconCheck className="w-6 h-6" />
+        </div>
+
+        <h1 id="pin-modal-title" className="text-[20px] font-bold text-[#141619] mb-1.5">
+          Item Claimed
+        </h1>
+        <p className="text-[13px] text-[#596470] mb-6 leading-relaxed">
+          Share this 6-digit PIN with{' '}
+          <strong className="text-[#141619]">
+            {listing?.owner_org_name || listing?.owner_username || 'the donor'}
+          </strong>{' '}
+          only in person after inspecting <strong className="text-[#141619]">&ldquo;{listing?.title}&rdquo;</strong>.
+        </p>
+
+        <div className="flex items-center justify-center gap-1.5 mb-2.5" aria-label={`Your pickup PIN is ${pin}`}>
+          {digits.map((d, i) => (
+            <div
+              key={i}
+              className="w-10 h-12 bg-[#F8F9FA] border border-[#141619] rounded-lg flex items-center justify-center text-[22px] font-mono font-bold text-[#141619] tabular-nums select-none"
+            >
+              {d}
+            </div>
+          ))}
+        </div>
+        <p className="text-[11.5px] text-[#596470] mb-5">
+          Only you can see this PIN. View it anytime under Claimed Items.
+        </p>
+
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] text-white font-semibold py-2.5 rounded-lg transition-colors mb-2.5 text-[14px]"
+        >
+          {copied ? (
+            <>
+              <IconCheck /> Copied
+            </>
+          ) : (
+            <>
+              <IconCopy /> Copy PIN
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full text-[13px] font-medium text-[#596470] hover:text-[#141619] py-2"
+        >
+          Done
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function OwnerVerifyModal({ listing, onVerified, onClose }) {
+  const [pinInput, setPinInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [locked, setLocked] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const cleaned = pinInput.replace(/\D/g, '');
+    if (cleaned.length !== 6) {
+      setError('Enter all 6 digits shown on the recipient’s screen.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await verifyTransferPin(listing.id, cleaned);
+      trackEvent('transfer_verified', { category: listing.category || 'Other' });
+      setSuccess(true);
+      setTimeout(() => {
+        if (onVerified) onVerified(listing.id, result);
+        onClose();
+      }, 1300);
+    } catch (err) {
+      setError(err.message || 'Verification failed. Check the digits and try again.');
+      if (err.details?.locked) setLocked(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Modal open onClose={onClose} labelledBy="verify-pin-title" className="w-full max-w-sm">
+      <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-7">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close PIN verification dialog"
+          className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
+        >
+          <IconX />
+        </button>
+
+        <div className="w-11 h-11 bg-[#EEF1F4] rounded-xl flex items-center justify-center mb-4 text-[#141619]">
+          <IconShield className="w-5 h-5" />
+        </div>
+
+        <h1 id="verify-pin-title" className="text-xl font-bold text-[#141619] mb-1">
+          Verify Handoff PIN
+        </h1>
+        <p className="text-[13px] text-[#596470] mb-5 leading-relaxed">
+          Enter the recipient&apos;s 6-digit pickup code to confirm the transfer of{' '}
+          <strong className="text-[#141619]">{listing.title}</strong>.
+        </p>
+
+        {success ? (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 text-center">
+            <div className="w-10 h-10 bg-emerald-700 rounded-full flex items-center justify-center mx-auto mb-3 text-white">
+              <IconCheck />
+            </div>
+            <p className="text-[14px] font-bold text-emerald-900">Transfer Verified</p>
+            <p className="text-[12px] text-emerald-800 mt-1">
+              Your impact ledger and donor record have been updated.
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div role="alert" className="bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5 text-[13px] text-red-800">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="donor-pin-input" className="sr-only">
+                6-digit recipient pickup PIN
+              </label>
+              <input
+                id="donor-pin-input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="\d{6}"
+                maxLength={6}
+                autoFocus
+                disabled={locked || loading}
+                value={pinInput}
+                onChange={(e) => {
+                  setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6));
+                  if (error) setError(null);
+                }}
+                placeholder="000000"
+                className="w-full text-center font-mono text-3xl font-bold tracking-[0.35em] bg-[#F8F9FA] border-2 border-[#DDE2E7] focus:border-[#141619] rounded-xl px-4 py-3.5 focus:outline-none text-[#141619] tabular-nums"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || locked || pinInput.length < 6}
+              className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#DDE2E7] disabled:text-[#596470] disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-[14px] transition-colors"
+            >
+              {loading ? (
+                <>
+                  <IconLoader /> Verifying…
+                </>
+              ) : (
+                <>
+                  <IconShield /> Complete Transfer
+                </>
+              )}
+            </button>
+
+            <p className="text-[11.5px] text-[#596470] text-center">
+              Checked server-side. Locks automatically after 5 failed attempts.
+            </p>
+          </form>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+export function CertificateModal({ listing, onClose }) {
+  const date = new Date(listing.updated_at || listing.created_at || Date.now()).toLocaleDateString(
+    'en-US',
+    { year: 'numeric', month: 'long', day: 'numeric' }
+  );
+  const eWaste = (EWASTE_WEIGHTS[listing.category] || 3) * (listing.quantity || 1);
+
+  return (
+    <Modal open onClose={onClose} labelledBy="cert-title" className="w-full max-w-lg">
+      <div className="bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl overflow-hidden">
+        <div className="bg-[#141619] px-7 py-7 text-white">
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 bg-white rounded-md flex items-center justify-center p-1">
+                <img src="/eqovely.png" alt="Eqovely" className="w-full h-full object-contain" />
+              </div>
+              <span className="font-display font-bold text-[15px]">Eqovely Transfer Record</span>
+            </div>
+            <IconAward className="w-5 h-5 text-[#DC2626]" />
+          </div>
+          <h1 id="cert-title" className="text-2xl font-bold">
+            Resource Transfer Verified
+          </h1>
+          <p className="text-zinc-400 text-[13px] mt-1">{date}</p>
+        </div>
+
+        <div className="px-7 py-6">
+          <div className="bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-4 mb-5">
+            <h2 className="text-lg font-bold text-[#141619]">{listing.title}</h2>
+            {(listing.organization || listing.owner_org_name) && (
+              <p className="text-[13px] text-[#596470] mt-0.5">
+                Donated by {listing.organization || listing.owner_org_name}
+              </p>
+            )}
+          </div>
+          <div className="grid grid-cols-3 border border-[#DDE2E7] rounded-xl divide-x divide-[#DDE2E7] mb-6">
+            {[
+              { label: 'Units', value: listing.quantity || 1 },
+              { label: 'Est. Diverted', value: `${eWaste} lbs` },
+              { label: 'Category', value: listing.category || 'General' },
+            ].map(({ label, value }) => (
+              <div key={label} className="p-3.5 text-center">
+                <div className="text-[14px] font-bold text-[#141619] tabular-nums truncate">{value}</div>
+                <div className="text-[11px] text-[#596470] mt-0.5">{label}</div>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            autoFocus
+            className="w-full bg-[#141619] hover:bg-[#272B30] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+          >
+            Close Record
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
