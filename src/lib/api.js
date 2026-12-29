@@ -64,31 +64,6 @@ export async function fetchListingById(listingId) {
   return data;
 }
 
-export async function fetchPlatformImpactStats() {
-  const { data, error } = await supabase
-    .from('listings')
-    .select('status,region_country,owner_region,category,quantity')
-    .neq('moderation_status', 'removed');
-  if (error) throw error;
-  const rows = data || [];
-  const transferred = rows.filter((l) => l.status === 'transferred');
-  const regions = new Set(
-    rows.map((l) => l.region_country || l.owner_region).filter(Boolean)
-  ).size;
-  const categoryBreakdown = {};
-  for (const row of rows) {
-    const key = row.category || 'Other';
-    categoryBreakdown[key] = (categoryBreakdown[key] || 0) + 1;
-  }
-  return {
-    totalListings: rows.length,
-    availableCount: rows.filter((l) => l.status === 'available').length,
-    transferredCount: transferred.length,
-    activeRegions: regions,
-    categoryBreakdown,
-  };
-}
-
 export async function fetchMyListings(userId) {
   const { data, error } = await supabase
     .from('listings')

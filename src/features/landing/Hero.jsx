@@ -1,20 +1,17 @@
 import { useEffect, useState } from 'react';
 import { IconArrow, IconCheck, IconMapPin, IconPlus, IconShield } from '../../components/Icons';
-import { fetchListingPreview, fetchPlatformImpactStats } from '../../lib/api';
+import { fetchListingPreview } from '../../lib/api';
 
 export default function Hero({ onBrowse, onDonate }) {
   const [featured, setFeatured] = useState(null);
-  const [stats, setStats] = useState({ availableCount: null, transferredCount: null });
   const [demoRole, setDemoRole] = useState('recipient'); // 'recipient' | 'donor'
   const [demoVerified, setDemoVerified] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchListingPreview(1), fetchPlatformImpactStats()])
-      .then(([items, s]) => {
-        if (!active) return;
-        if (items && items.length > 0) setFeatured(items[0]);
-        setStats(s);
+    fetchListingPreview(1)
+      .then((items) => {
+        if (active && items && items.length > 0) setFeatured(items[0]);
       })
       .catch(() => {});
     return () => {
@@ -64,23 +61,25 @@ export default function Hero({ onBrowse, onDonate }) {
               </button>
             </div>
 
-            {/* Compact factual ledger strip */}
-            <div className="grid grid-cols-3 border-t border-[#DDE2E7] pt-6 gap-4 max-w-lg">
+            {/* Timeless platform guarantees (no public counts exposed) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-[#DDE2E7] pt-6 gap-5 max-w-xl">
               <div>
-                <div className="font-display text-[22px] font-bold text-[#141619] tabular-nums">
-                  {stats.availableCount === null ? '—' : stats.availableCount.toLocaleString()}
+                <div className="font-display text-[15px] font-bold text-[#141619]">Free for both sides</div>
+                <div className="text-[12.5px] text-[#596470] mt-0.5 leading-snug">
+                  No listing fees, no commissions, no middlemen.
                 </div>
-                <div className="text-[12.5px] text-[#596470] mt-0.5">Available right now</div>
               </div>
               <div>
-                <div className="font-display text-[22px] font-bold text-[#141619] tabular-nums">
-                  {stats.transferredCount === null ? '—' : stats.transferredCount.toLocaleString()}
+                <div className="font-display text-[15px] font-bold text-[#141619]">6-digit PIN escrow</div>
+                <div className="text-[12.5px] text-[#596470] mt-0.5 leading-snug">
+                  Every handoff verified in person before closing.
                 </div>
-                <div className="text-[12.5px] text-[#596470] mt-0.5">Verified handoffs</div>
               </div>
               <div>
-                <div className="font-display text-[22px] font-bold text-[#141619]">$0</div>
-                <div className="text-[12.5px] text-[#596470] mt-0.5">Fees for both sides</div>
+                <div className="font-display text-[15px] font-bold text-[#141619]">Private by default</div>
+                <div className="text-[12.5px] text-[#596470] mt-0.5 leading-snug">
+                  Donor contact details stay hidden until claimed.
+                </div>
               </div>
             </div>
           </div>
@@ -100,7 +99,6 @@ export default function Hero({ onBrowse, onDonate }) {
                 </span>
               </div>
 
-              {/* Item summary */}
               <div className="p-5 border-b border-[#EEF1F4]">
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <h2 className="font-display text-[17px] font-bold text-[#141619] leading-snug">
@@ -121,7 +119,6 @@ export default function Hero({ onBrowse, onDonate }) {
                 </div>
               </div>
 
-              {/* Interactive two-key handoff walkthrough */}
               <div className="p-5">
                 <div className="flex items-center justify-between gap-2 mb-4">
                   <span className="text-[12.5px] font-semibold text-[#141619] inline-flex items-center gap-1.5">
@@ -188,8 +185,8 @@ export default function Hero({ onBrowse, onDonate }) {
                 ) : (
                   <div>
                     <p className="text-[12.5px] text-[#596470] leading-relaxed mb-3.5">
-                      At meetup, the recipient reads their code aloud. The donor enters it to record a verified
-                      transfer on both profiles.
+                      At meetup, the recipient reads their code aloud. The donor enters it to close the handoff and
+                      issue a verified transfer receipt.
                     </p>
                     {demoVerified ? (
                       <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 flex items-center gap-2.5 text-emerald-900">
@@ -198,7 +195,7 @@ export default function Hero({ onBrowse, onDonate }) {
                         </span>
                         <div className="text-[12.5px]">
                           <strong className="block">Handoff confirmed</strong>
-                          <span className="text-emerald-800">Impact record issued to both sides.</span>
+                          <span className="text-emerald-800">Transfer receipt issued to both sides.</span>
                         </div>
                       </div>
                     ) : (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal';
 import {
   IconCheck,
@@ -50,7 +50,7 @@ function ChangePasswordModal({ onClose }) {
     try {
       const { error: updErr } = await supabase.auth.updateUser({ password: nextPwd });
       if (updErr) throw updErr;
-      setSuccess('Password updated successfully!');
+      setSuccess('Password updated.');
       setNextPwd('');
       setConfirm('');
     } catch (err) {
@@ -62,24 +62,24 @@ function ChangePasswordModal({ onClose }) {
 
   return (
     <Modal open onClose={onClose} labelledBy="change-pwd-title" className="w-full max-w-sm">
-      <div className="relative bg-white rounded-3xl shadow-2xl p-6">
+      <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-6">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close change password dialog"
-          className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100"
+          className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
         >
           <IconX />
         </button>
-        <h1 id="change-pwd-title" className="text-[17px] font-bold text-slate-900 mb-5">
+        <h1 id="change-pwd-title" className="font-display text-[18px] font-bold text-[#141619] mb-5">
           Change Password
         </h1>
-        {error && <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-[13px] text-red-700">{error}</div>}
-        {success && <div role="status" className="mb-4 bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-[13px] text-green-700">{success}</div>}
+        {error && <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5 text-[13px] text-red-800">{error}</div>}
+        {success && <div role="status" className="mb-4 bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5 text-[13px] text-emerald-800">{success}</div>}
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label htmlFor="new-pwd" className="block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase">
-              New Password
+            <label htmlFor="new-pwd" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+              New password
             </label>
             <input
               id="new-pwd"
@@ -89,12 +89,12 @@ function ChangePasswordModal({ onClose }) {
               onChange={(e) => setNextPwd(e.target.value)}
               placeholder="Min. 8 characters"
               required
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-[14px]"
+              className="w-full bg-[#F8F9FA] border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
             />
           </div>
           <div>
-            <label htmlFor="confirm-pwd" className="block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase">
-              Confirm Password
+            <label htmlFor="confirm-pwd" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+              Confirm password
             </label>
             <input
               id="confirm-pwd"
@@ -104,13 +104,13 @@ function ChangePasswordModal({ onClose }) {
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Repeat password"
               required
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-[14px]"
+              className="w-full bg-[#F8F9FA] border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
             />
           </div>
           <button
             type="submit"
             disabled={saving}
-            className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-semibold py-3 rounded-xl text-[14px]"
+            className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
           >
             {saving ? <><IconLoader /> Updating…</> : <><IconCheck /> Update Password</>}
           </button>
@@ -131,6 +131,13 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const showToast = useToast();
+
+  useEffect(() => {
+    setUsername(user?.username || '');
+    setOrgName(user?.org_name || '');
+    setRegion(user?.region || '');
+    setAvatarUrl(user?.avatar_url || '');
+  }, [user?.id, user?.username, user?.org_name, user?.region, user?.avatar_url]);
 
   const isOrg = ORG_ACCOUNT_TYPES.includes(user?.account_type || '');
   const safeAvatar = toSafeImageUrl(avatarUrl, { allowBlob: true });
@@ -157,7 +164,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
 
       await supabase.auth.updateUser({ data: patch });
       onProfileUpdated?.(patch);
-      showToast('Profile saved!', 'success');
+      showToast('Profile saved.', 'success');
     } catch (err) {
       showToast(err.message || 'Could not update profile.', 'error');
     } finally {
@@ -168,7 +175,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
   const handleAvatarUpload = async (file) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      showToast('Please select an image file.', 'error');
+      showToast('Select an image file.', 'error');
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
@@ -213,7 +220,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
       ]);
       setAvatarUrl(publicUrl);
       onProfileUpdated?.({ avatar_url: publicUrl });
-      showToast('Profile photo updated!', 'success');
+      showToast('Profile photo updated.', 'success');
     } catch (err) {
       setAvatarUrl(previousUrl);
       showToast(err.message || 'Photo upload failed.', 'error');
@@ -254,13 +261,13 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
 
   return (
     <div className="max-w-xl mx-auto space-y-4">
-      <h1 className="text-[22px] font-bold text-slate-900 mb-4">Settings</h1>
+      <h1 className="font-display text-[22px] font-bold text-[#141619] mb-4">Settings</h1>
 
       {showChangePwd && <ChangePasswordModal onClose={() => setShowChangePwd(false)} />}
 
       {/* Profile */}
-      <form onSubmit={handleSaveProfile} className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm space-y-4">
-        <h2 className="text-[15px] font-bold text-slate-800">Profile</h2>
+      <form onSubmit={handleSaveProfile} className="bg-white border border-[#DDE2E7] rounded-xl p-6 space-y-4">
+        <h2 className="font-display text-[15px] font-bold text-[#141619]">Profile</h2>
 
         <div className="flex items-center gap-4">
           <div className="relative shrink-0">
@@ -268,21 +275,21 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
               <img
                 src={safeAvatar}
                 alt="Profile"
-                className="w-20 h-20 rounded-full object-cover border-2 border-slate-200"
+                className="w-16 h-16 rounded-xl object-cover border border-[#DDE2E7]"
               />
             ) : (
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-bold text-[24px]">
+              <div className="w-16 h-16 rounded-xl bg-[#141619] flex items-center justify-center text-white font-display font-bold text-[22px]">
                 {(user?.username || user?.email || 'U').slice(0, 2).toUpperCase()}
               </div>
             )}
             {avatarUploading && (
-              <div className="absolute inset-0 rounded-full bg-black/45 flex items-center justify-center text-white">
+              <div className="absolute inset-0 rounded-xl bg-black/50 flex items-center justify-center text-white">
                 <IconLoader />
               </div>
             )}
           </div>
           <div>
-            <label className="cursor-pointer inline-flex items-center gap-2 text-[13px] font-semibold text-blue-600 hover:text-blue-700 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3.5 py-2 rounded-xl transition-all">
+            <label className="cursor-pointer inline-flex items-center gap-2 text-[13px] font-semibold text-[#141619] border border-[#DDE2E7] bg-[#F8F9FA] hover:bg-[#EEF1F4] px-3.5 py-2 rounded-lg transition-colors">
               <IconUpload className="w-4 h-4" />
               {avatarUploading ? 'Uploading…' : 'Change Photo'}
               <input
@@ -296,12 +303,12 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
                 }}
               />
             </label>
-            <p className="text-[11px] text-slate-400 mt-1">JPG, PNG, or WEBP · Max 5 MB</p>
+            <p className="text-[11.5px] text-[#596470] mt-1">JPG, PNG, or WEBP · Max 5 MB</p>
           </div>
         </div>
 
         <div>
-          <label htmlFor="settings-username" className="block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase">
+          <label htmlFor="settings-username" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
             Username
           </label>
           <input
@@ -309,27 +316,27 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
             value={username}
             onChange={(e) => setUsername(sanitizeUsername(e.target.value))}
             maxLength={25}
-            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-[14px]"
+            className="w-full bg-[#F8F9FA] border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
           />
         </div>
 
         {isOrg && (
           <div>
-            <label htmlFor="settings-org" className="block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase">
-              Organization Name
+            <label htmlFor="settings-org" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+              Organization name
             </label>
             <input
               id="settings-org"
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
               maxLength={120}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-[14px]"
+              className="w-full bg-[#F8F9FA] border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
             />
           </div>
         )}
 
         <div>
-          <label htmlFor="settings-region" className="block text-[11px] font-semibold text-slate-600 mb-1.5 uppercase">
+          <label htmlFor="settings-region" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
             Region / Country
           </label>
           <input
@@ -337,80 +344,80 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
             value={region}
             onChange={(e) => setRegion(e.target.value)}
             maxLength={80}
-            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-[14px]"
+            className="w-full bg-[#F8F9FA] border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
           />
         </div>
 
-        <div className="bg-slate-50 rounded-xl p-4 space-y-1 text-[12px] text-slate-600">
-          <p><strong className="text-slate-800">Email:</strong> {user?.email}</p>
-          <p><strong className="text-slate-800">Account type:</strong> {user?.account_type || 'Member'}</p>
+        <div className="bg-[#F8F9FA] border border-[#EEF1F4] rounded-lg p-3.5 space-y-1 text-[12.5px] text-[#596470]">
+          <p><strong className="text-[#141619]">Email:</strong> {user?.email}</p>
+          <p><strong className="text-[#141619]">Account type:</strong> {user?.account_type || 'Member'}</p>
           {user?.is_verified && (
-            <p className="text-green-700 font-semibold">✓ Verified Institution</p>
+            <p className="text-[#15803D] font-semibold">Verified Institution</p>
           )}
         </div>
 
         <button
           type="submit"
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-semibold py-3 rounded-xl text-[14px]"
+          className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
         >
           {saving ? <><IconLoader /> Saving…</> : <><IconCheck /> Save Changes</>}
         </button>
       </form>
 
       {/* Security */}
-      <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-        <h2 className="text-[15px] font-bold text-slate-800 mb-3">Security</h2>
+      <div className="bg-white border border-[#DDE2E7] rounded-xl p-6">
+        <h2 className="font-display text-[15px] font-bold text-[#141619] mb-3">Security</h2>
         <button
           type="button"
           onClick={() => setShowChangePwd(true)}
-          className="w-full flex items-center gap-3 px-4 py-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl text-[13px] font-semibold text-slate-700 hover:text-blue-700"
+          className="w-full flex items-center gap-3 px-4 py-2.5 bg-[#F8F9FA] hover:bg-[#EEF1F4] border border-[#DDE2E7] rounded-lg text-[13px] font-semibold text-[#141619]"
         >
           <IconLock /> Change Password
         </button>
       </div>
 
-      {/* Data & Privacy (GDPR) */}
-      <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-        <h2 className="text-[15px] font-bold text-slate-800 mb-1">Data &amp; Privacy (GDPR)</h2>
-        <p className="text-[12px] text-slate-500 mb-4">
-          Download a complete JSON export of your profile, listings, claims, messages, and notifications.
+      {/* Data & Privacy */}
+      <div className="bg-white border border-[#DDE2E7] rounded-xl p-6">
+        <h2 className="font-display text-[15px] font-bold text-[#141619] mb-1">Data &amp; Privacy (GDPR)</h2>
+        <p className="text-[12.5px] text-[#596470] mb-4">
+          Download a complete JSON export of your profile, listings, bookmarks, claims, messages, and notifications.
         </p>
         <button
           type="button"
           onClick={handleExport}
-          className="w-full flex items-center gap-3 px-4 py-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl text-[13px] font-semibold text-slate-700 hover:text-blue-700"
+          className="w-full flex items-center gap-3 px-4 py-2.5 bg-[#F8F9FA] hover:bg-[#EEF1F4] border border-[#DDE2E7] rounded-lg text-[13px] font-semibold text-[#141619]"
         >
           <IconDownload /> Download My Data (JSON)
         </button>
       </div>
 
-      {/* Danger Zone — Real Permanent Account Erasure */}
-      <div className="bg-red-50 border border-red-200 rounded-2xl p-6">
-        <h2 className="text-[15px] font-bold text-red-800 mb-1">Danger Zone</h2>
-        <p className="text-[12px] text-red-700 mb-4 leading-relaxed">
-          Permanently deletes your login account, profile, listings, uploaded photos, messages, and notifications.
-          Pending claims on other donors&apos; listings will be automatically released. This cannot be undone.
+      {/* Danger Zone */}
+      <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-6">
+        <h2 className="font-display text-[15px] font-bold text-[#991B1B] mb-1">Danger Zone</h2>
+        <p className="text-[12.5px] text-[#7F1D1D] mb-4 leading-relaxed">
+          Permanently deletes your login account, profile, listings, uploaded photos, bookmarks, messages, and
+          notifications. Pending claims on other donors&apos; listings will be automatically released.
         </p>
         {!confirmDelete ? (
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="w-full py-2.5 text-[13px] font-semibold text-red-700 border border-red-300 hover:bg-red-100 rounded-xl"
+            className="w-full py-2.5 text-[13px] font-semibold text-[#991B1B] border border-[#FCA5A5] hover:bg-red-100 rounded-lg"
           >
             Delete My Account Permanently
           </button>
         ) : (
           <div className="space-y-3">
-            <p className="text-[13px] font-bold text-red-800 text-center">
-              Are you absolutely sure? This erases your account permanently.
+            <p className="text-[13px] font-bold text-[#991B1B] text-center">
+              Are you sure? This permanently erases your account.
             </p>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
                 disabled={deleting}
-                className="flex-1 py-2.5 text-[13px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl"
+                className="flex-1 py-2.5 text-[13px] font-semibold text-[#141619] bg-white border border-[#DDE2E7] rounded-lg"
               >
                 Cancel
               </button>
@@ -418,7 +425,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
                 type="button"
                 onClick={handleDeleteAccount}
                 disabled={deleting}
-                className="flex-1 py-2.5 text-[13px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl disabled:bg-red-300"
+                className="flex-1 py-2.5 text-[13px] font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg disabled:bg-red-300"
               >
                 {deleting ? 'Deleting…' : 'Yes, Delete Everything'}
               </button>

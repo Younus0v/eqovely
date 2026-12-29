@@ -123,20 +123,20 @@ Deno.serve(async (req: Request) => {
     const safePreview = escapeHtml(String(message_preview).slice(0, 240));
 
     const html = `
-      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0f172a">
-        <div style="border-bottom:2px solid #2563eb;padding-bottom:12px;margin-bottom:20px">
-          <strong style="font-size:18px;color:#1d4ed8">Eqovely</strong>
-          <span style="color:#64748b;font-size:12px;margin-left:8px">New Message</span>
+      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#141619">
+        <div style="border-bottom:2px solid #141619;padding-bottom:12px;margin-bottom:20px">
+          <strong style="font-size:18px;color:#141619">Eqovely</strong>
+          <span style="color:#DC2626;font-size:12px;font-weight:600;margin-left:8px">New Message</span>
         </div>
         <p style="font-size:14px;line-height:1.6">
           <strong>${safeSender}</strong> sent you a message about <strong>${safeTitle}</strong>:
         </p>
-        <blockquote style="border-left:3px solid #2563eb;margin:16px 0;padding:8px 14px;background:#f8fafc;color:#334155;font-size:14px">
+        <blockquote style="border-left:3px solid #141619;margin:16px 0;padding:8px 14px;background:#F8F9FA;color:#374151;font-size:14px">
           ${safePreview}${String(message_preview).length > 240 ? "…" : ""}
         </blockquote>
-        <p style="font-size:13px;color:#475569">Sign in to Eqovely to reply and coordinate handoff.</p>
-        <p style="font-size:11px;color:#94a3b8;margin-top:24px;border-top:1px solid #e2e8f0;padding-top:12px">
-          Eqovely Nonprofit Resource Marketplace · Bridging the resource gap, one transfer at a time.
+        <p style="font-size:13px;color:#596470">Sign in to Eqovely to reply and coordinate handoff.</p>
+        <p style="font-size:11px;color:#596470;margin-top:24px;border-top:1px solid #DDE2E7;padding-top:12px">
+          Eqovely Nonprofit Platform · Direct surplus redistribution.
         </p>
       </div>
     `;

@@ -145,7 +145,7 @@ export function OwnerVerifyModal({ listing, onVerified, onClose }) {
             </div>
             <p className="text-[14px] font-bold text-emerald-900">Transfer Verified</p>
             <p className="text-[12px] text-emerald-800 mt-1">
-              Your impact ledger and donor record have been updated.
+              Transfer confirmed and your donor record has been updated.
             </p>
           </div>
         ) : (

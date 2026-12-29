@@ -5,7 +5,6 @@ import { RecipientPinModal } from './TransferModals';
 import { EmptyState, SkeletonCard } from '../../components/FeedbackUI';
 import {
   IconBookmark,
-  IconDownload,
   IconGlobe,
   IconLoader,
   IconSearch,
@@ -20,12 +19,10 @@ import {
   toggleSavedListing,
 } from '../../lib/api';
 import { trackEvent } from '../../lib/analytics';
-import { downloadImpactReport } from '../../lib/format';
 import { useToast } from '../../contexts/ToastContext';
 
 export default function ListingsCatalog({
   user,
-  isAdmin,
   isDonor,
   refreshTrigger,
   deepLinkListingId,
@@ -147,11 +144,6 @@ export default function ListingsCatalog({
     [listings]
   );
 
-  const transferredCount = useMemo(
-    () => listings.filter((l) => l.status === 'transferred').length,
-    [listings]
-  );
-
   const filtered = useMemo(() => {
     let f = activeListings;
     if (savedOnly) {
@@ -245,42 +237,25 @@ export default function ListingsCatalog({
 
   return (
     <div>
-      {/* Ledger bar + actions */}
+      {/* Marketplace header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="bg-white border border-[#DDE2E7] rounded-xl grid grid-cols-3 divide-x divide-[#DDE2E7] flex-1 min-w-[260px]">
-          <div className="px-4 py-3">
-            <div className="font-display text-xl font-bold text-[#141619] tabular-nums">{activeListings.length}</div>
-            <div className="text-[11.5px] text-[#596470]">Active Listings</div>
-          </div>
-          <div className="px-4 py-3">
-            <div className="font-display text-xl font-bold text-[#15803D] tabular-nums">{transferredCount}</div>
-            <div className="text-[11.5px] text-[#596470]">Verified Transfers</div>
-          </div>
-          <div className="px-4 py-3">
-            <div className="font-display text-xl font-bold text-[#141619] tabular-nums">{savedIds.size}</div>
-            <div className="text-[11.5px] text-[#596470]">Saved Bookmarks</div>
-          </div>
+        <div>
+          <h1 className="font-display text-[22px] font-bold text-[#141619]">
+            Browse Surplus
+          </h1>
+          <p className="text-[13px] text-[#596470] mt-0.5">
+            Filter available equipment, furniture, books, and supplies by category, region, or pickup method.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => downloadImpactReport(listings)}
-              className="flex items-center gap-1.5 text-[12.5px] font-semibold text-white bg-[#141619] hover:bg-[#272B30] px-3.5 py-2 rounded-lg"
-            >
-              <IconDownload /> Export Report
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={loadData}
-            disabled={loading}
-            className="text-[12.5px] font-medium text-[#141619] hover:bg-[#EEF1F4] bg-white border border-[#DDE2E7] px-3.5 py-2 rounded-lg flex items-center gap-1.5"
-          >
-            {loading && <IconLoader />} Refresh
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={loadData}
+          disabled={loading}
+          className="text-[12.5px] font-medium text-[#141619] hover:bg-[#EEF1F4] bg-white border border-[#DDE2E7] px-3.5 py-2 rounded-lg flex items-center gap-1.5"
+        >
+          {loading && <IconLoader />} Refresh
+        </button>
       </div>
 
       {/* Search & filters */}

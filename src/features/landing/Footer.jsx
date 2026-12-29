@@ -32,9 +32,6 @@ export default function Footer({ onPrivacy, onTerms, onSafety, onContact }) {
             <a href="#mission" className="text-zinc-400 hover:text-white transition-colors">
               Mission
             </a>
-            <a href="#impact" className="text-zinc-400 hover:text-white transition-colors">
-              Live ledger
-            </a>
             {onSafety && (
               <button type="button" onClick={onSafety} className="text-zinc-400 hover:text-white transition-colors text-left">
                 Prohibited items
@@ -63,7 +60,7 @@ export default function Footer({ onPrivacy, onTerms, onSafety, onContact }) {
               eqovely@gmail.com
             </a>
             <p className="text-[11.5px] text-zinc-500 mt-3 leading-relaxed">
-              Essential session storage and cookieless aggregate analytics only. Zero advertising trackers.
+              Essential session storage and cookieless analytics only. Zero advertising trackers.
             </p>
           </div>
         </div>

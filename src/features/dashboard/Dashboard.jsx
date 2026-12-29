@@ -3,18 +3,15 @@ import ListingsCatalog from '../listings/ListingsCatalog';
 import ListingForm from '../listings/ListingForm';
 import MyListingsView from './MyListingsView';
 import ClaimedItemsView from './ClaimedItemsView';
-import ImpactView from './ImpactView';
 import SettingsView from './SettingsView';
 import InboxView from '../chat/InboxView';
 import NotificationBell from '../chat/NotificationBell';
 import Hero from '../landing/Hero';
 import HowItWorksSection from '../landing/HowItWorksSection';
 import MissionSection from '../landing/MissionSection';
-import ImpactSection from '../landing/ImpactSection';
 import Footer from '../landing/Footer';
 import Modal from '../../components/Modal';
 import {
-  IconAward,
   IconBox,
   IconGlobe,
   IconLoader,
@@ -83,9 +80,8 @@ export default function Dashboard({
       icon: <IconMsg className="w-[18px] h-[18px]" />,
       badge: unreadMessages > 0 ? unreadMessages : null,
     },
-    { id: 'impact', label: 'Impact', icon: <IconAward className="w-[18px] h-[18px]" /> },
     ...(isAdmin
-      ? [{ id: 'admin', label: 'Moderation', icon: <IconShield className="w-[18px] h-[18px]" /> }]
+      ? [{ id: 'admin', label: 'Admin', icon: <IconShield className="w-[18px] h-[18px]" /> }]
       : []),
     {
       id: 'settings',
@@ -211,7 +207,7 @@ export default function Dashboard({
               : dashView === 'claimed'
               ? 'Claimed Items'
               : dashView === 'admin'
-              ? 'Admin Moderation'
+              ? 'Admin Console (Private)'
               : dashView}
           </div>
 
@@ -225,7 +221,7 @@ export default function Dashboard({
                 <IconPlus className="w-3.5 h-3.5" /> Post
               </button>
             )}
-            <NotificationBell user={user} onNavigate={setDashView} />
+            <NotificationBell user={user} isDonor={isDonor} onNavigate={setDashView} />
           </div>
         </header>
 
@@ -289,15 +285,6 @@ export default function Dashboard({
               autoOpenListing={activeChatListing}
               onAutoOpenHandled={() => setActiveChatListing(null)}
               onUnreadCountChange={setUnreadMessages}
-            />
-          )}
-
-          {dashView === 'impact' && (
-            <ImpactView
-              user={user}
-              isDonor={isDonor}
-              isRecipient={isRecipient}
-              refreshTrigger={refreshTrigger}
             />
           )}
 
@@ -385,7 +372,6 @@ export default function Dashboard({
             user={user}
           />
           <MissionSection onSafety={onOpenSafety} />
-          <ImpactSection />
           <Footer
             onPrivacy={onOpenPrivacy}
             onTerms={onOpenTerms}
