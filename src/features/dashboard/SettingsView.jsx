@@ -110,7 +110,7 @@ function ChangePasswordModal({ onClose }) {
           <button
             type="submit"
             disabled={saving}
-            className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+            className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
           >
             {saving ? <><IconLoader /> Updating…</> : <><IconCheck /> Update Password</>}
           </button>
@@ -278,7 +278,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
                 className="w-16 h-16 rounded-xl object-cover border border-[#DDE2E7]"
               />
             ) : (
-              <div className="w-16 h-16 rounded-xl bg-[#0B4F3F] flex items-center justify-center text-white font-display font-bold text-[22px]">
+              <div className="w-16 h-16 rounded-xl bg-[#111827] flex items-center justify-center text-white font-display font-bold text-[20px]">
                 {(user?.username || user?.email || 'U').slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -359,7 +359,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
         <button
           type="submit"
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+          className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
         >
           {saving ? <><IconLoader /> Saving…</> : <><IconCheck /> Save Changes</>}
         </button>

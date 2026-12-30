@@ -4,88 +4,77 @@ export default function HowItWorksSection({ onBrowse, onDonate, onAuth, user }) 
   const steps = [
     {
       num: '01',
-      badge: 'bg-emerald-100 text-[#0B4F3F]',
-      title: 'Publish usable surplus',
-      desc: 'Donors — offices, labs, schools, or individuals — post photos, quantity, condition, and pickup preferences in under two minutes. Personal contact info stays hidden.',
-      cta: 'List an item',
+      title: 'List usable surplus',
+      desc: 'Post photos, quantity, honest condition (New, Good, Fair, or Bad), and pickup options in two minutes. Personal email and phone stay private.',
+      cta: 'Post an item',
       action: onDonate,
     },
     {
       num: '02',
-      badge: 'bg-amber-100 text-amber-900',
-      title: 'Claim and coordinate',
-      desc: 'Schools, nonprofits, and community members browse by category, region, or pickup method. Claiming reserves the item for 7 days and opens real-time chat.',
+      title: 'Claim and message',
+      desc: 'Schools, nonprofits, and community members filter by category, condition, or region. Claiming holds the item for 7 days and opens real-time chat.',
       cta: 'Browse items',
       action: onBrowse,
     },
     {
       num: '03',
-      badge: 'bg-teal-100 text-teal-900',
-      title: 'Confirm in person with PIN',
-      desc: 'The recipient holds a private server-issued 6-digit code. Once they inspect and accept the item in person, the donor enters the code to confirm the transfer.',
+      title: 'Confirm pickup with PIN',
+      desc: 'The recipient holds a private server-issued 6-digit code. Once they inspect and accept the item in person, the donor enters the code to confirm.',
       cta: user ? 'Open dashboard' : 'Create free account',
       action: user ? onBrowse : onAuth,
     },
   ];
 
   return (
-    <section id="how-it-works" className="py-20 bg-white border-b border-[#DCE3DF] scroll-mt-16">
-      <div className="max-w-6xl mx-auto px-5 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Editorial photography column */}
-          <div className="lg:col-span-5">
-            <p className="text-[12px] font-bold uppercase tracking-wider text-[#0B4F3F] mb-1.5">
+    <section id="how-it-works" className="py-12 bg-white border-b border-[#E5E7EB] scroll-mt-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-7">
+          <div>
+            <p className="text-[11.5px] font-semibold uppercase tracking-wider text-[#2563EB] mb-1">
               How it works
             </p>
-            <h2 className="font-display text-[30px] sm:text-[36px] font-bold text-[#10201B] tracking-[-0.025em] mb-3">
+            <h2 className="font-display text-[22px] sm:text-[26px] font-bold text-[#111827]">
               Direct handoffs, verified at pickup
             </h2>
-            <p className="text-[15px] text-[#465B54] leading-relaxed mb-6">
-              No warehouses, no middlemen, and zero fees — just direct coordination backed by two-key verification.
-            </p>
+          </div>
+          <p className="text-[13.5px] text-[#6B7280] max-w-md">
+            No warehouses, no middlemen, and zero fees — just direct community coordination.
+          </p>
+        </div>
 
-            <figure className="rounded-2xl overflow-hidden border border-[#DCE3DF] bg-[#F6F7F4] shadow-sm">
-              <img
-                src="/hero-community.jpg"
-                alt="Sunlit community study room equipped with natural wood desks, laptops, and library shelves"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-60 sm:h-64 object-cover"
-              />
-              <figcaption className="px-4 py-3 text-[12px] text-[#465B54] flex items-center justify-between gap-2 bg-[#F6F7F4]">
-                <span>Working laptops, desks, and books routed directly to learners.</span>
-                <span className="font-mono text-[11px] font-semibold text-[#0B4F3F] shrink-0">0% fees</span>
-              </figcaption>
-            </figure>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-4 rounded-xl overflow-hidden border border-[#E5E7EB] bg-[#F7F8F9] flex flex-col">
+            <img
+              src="/hero-community.jpg"
+              alt="Sunlit community study room equipped with natural wood desks, laptops, and library shelves"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-48 lg:h-full object-cover"
+            />
           </div>
 
-          {/* 3-step cards */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-4">
             {steps.map((item) => (
               <div
                 key={item.num}
-                className="p-6 rounded-2xl bg-[#F6F7F4] border border-[#DCE3DF] hover:border-[#0B4F3F]/40 transition-colors flex flex-col sm:flex-row gap-4 sm:gap-5 items-start"
+                className="p-5 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] flex flex-col"
               >
-                <span
-                  className={`font-mono text-[13px] font-bold w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.badge}`}
-                >
+                <span className="font-mono text-[12px] font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#DBEAFE] w-8 h-8 rounded-lg flex items-center justify-center mb-3">
                   {item.num}
                 </span>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-display text-[18px] font-bold text-[#10201B] mb-1.5">
-                    {item.title}
-                  </h3>
-                  <p className="text-[13.5px] text-[#465B54] leading-[1.6] mb-3">
-                    {item.desc}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={item.action}
-                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0B4F3F] hover:text-[#083A2E] transition-colors"
-                  >
-                    {item.cta} <IconArrow className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <h3 className="font-semibold text-[15px] text-[#111827] mb-1.5">
+                  {item.title}
+                </h3>
+                <p className="text-[13px] text-[#4B5563] leading-relaxed mb-4">
+                  {item.desc}
+                </p>
+                <button
+                  type="button"
+                  onClick={item.action}
+                  className="mt-auto inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] self-start"
+                >
+                  {item.cta} <IconArrow className="w-3.5 h-3.5" />
+                </button>
               </div>
             ))}
           </div>

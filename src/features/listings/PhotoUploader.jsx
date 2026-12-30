@@ -80,10 +80,10 @@ export default function PhotoUploader({ userId, onChange }) {
           setIsDragging(false);
           uploadFiles(e.dataTransfer.files);
         }}
-        className={`relative border-2 border-dashed rounded-xl p-6 text-center transition-colors ${
+        className={`relative border-2 border-dashed rounded-xl p-5 text-center transition-colors ${
           isDragging
-            ? 'border-[#0B4F3F] bg-[#EBF3F0]'
-            : 'border-[#DCE3DF] hover:border-[#0B4F3F] hover:bg-[#F6F7F4]'
+            ? 'border-[#2563EB] bg-[#EFF6FF]'
+            : 'border-[#D1D5DB] hover:border-[#2563EB] hover:bg-[#F9FAFB]'
         }`}
       >
         <input
@@ -110,7 +110,7 @@ export default function PhotoUploader({ userId, onChange }) {
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="text-[13.5px] font-semibold text-[#0B4F3F] hover:text-[#083A2E]"
+                className="text-[13px] font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
               >
                 Drop photos here or <span className="underline">browse</span>
               </button>
@@ -142,7 +142,7 @@ export default function PhotoUploader({ userId, onChange }) {
                 <IconX className="w-3 h-3" />
               </button>
               {i === 0 && (
-                <span className="absolute bottom-1.5 left-1.5 bg-[#0B4F3F] text-white text-[9.5px] font-semibold px-1.5 py-0.5 rounded">
+                <span className="absolute bottom-1.5 left-1.5 bg-[#2563EB] text-white text-[9.5px] font-semibold px-1.5 py-0.5 rounded">
                   Cover
                 </span>
               )}

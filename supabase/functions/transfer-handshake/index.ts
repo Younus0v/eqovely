@@ -154,7 +154,11 @@ Deno.serve(async (req: Request) => {
       .eq("id", listingId)
       .maybeSingle();
 
-    if (listingErr || !listing) {
+    if (listingErr) {
+      console.error("transfer-handshake listing lookup error:", listingErr);
+      return json({ error: "Could not look up listing. Please try again." }, 500);
+    }
+    if (!listing) {
       return json({ error: "Listing not found" }, 404);
     }
     if (listing.moderation_status === "removed" && !isAdmin) {

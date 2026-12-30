@@ -293,11 +293,11 @@ export default function AuthModal({ onClose, onSuccess }) {
 
   const inputClass = (field) => {
     const hasErr = fieldErrors[field] || (field === 'username' && isUsernameTaken);
-    return `w-full bg-[#F6F7F4] border rounded-lg px-3.5 py-2.5 text-[15px] sm:text-[14px] text-[#10201B] placeholder-[#899C95] focus:outline-none transition-colors ${
-      hasErr ? 'border-rose-500 bg-rose-50/40' : 'border-[#DCE3DF] focus:border-[#0B4F3F] focus:bg-white'
+    return `w-full bg-[#F9FAFB] border rounded-lg px-3 py-2 text-[14px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none transition-colors ${
+      hasErr ? 'border-red-500 bg-red-50/40' : 'border-[#D1D5DB] focus:border-[#2563EB] focus:bg-white'
     }`;
   };
-  const labelClass = 'block text-[12px] font-semibold text-[#10201B] mb-1';
+  const labelClass = 'block text-[12px] font-semibold text-[#111827] mb-1';
 
   const renderFieldError = (field) =>
     fieldErrors[field] ? (
@@ -322,17 +322,16 @@ export default function AuthModal({ onClose, onSuccess }) {
 
       <Modal open onClose={onClose} labelledBy="auth-modal-title" className="w-full max-w-md">
         <div className="relative bg-white rounded-2xl border border-[#DCE3DF] shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col">
-          {/* Compact Forest Header */}
-          <div className="px-6 py-4 bg-[#F6F7F4] border-b border-[#DCE3DF] flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2.5">
-              <BrandLogo size={28} />
-              <span className="font-display font-bold text-[#10201B] text-[15px]">Eqovely</span>
+          <div className="px-5 py-3.5 bg-[#F9FAFB] border-b border-[#E5E7EB] flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+              <BrandLogo size={26} />
+              <span className="font-display font-bold text-[#111827] text-[15px]">Eqovely</span>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close sign in dialog"
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-[#465B54] hover:bg-[#EBF3F0] hover:text-[#10201B]"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]"
             >
               <IconX />
             </button>
@@ -355,7 +354,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                     setMode('login');
                     setError(null);
                   }}
-                  className="w-full py-2.5 bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold rounded-lg text-[14px]"
+                  className="w-full py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold rounded-lg text-[13.5px]"
                 >
                   Back to Sign In
                 </button>
@@ -395,7 +394,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+                    className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
                   >
                     {forgotLoading ? (
                       <>
@@ -429,7 +428,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                     : 'Step 2 of 2 — Complete your profile and safety agreements.'}
                 </p>
 
-                <div className="flex bg-[#EDF2EF] rounded-xl p-1 mb-4" role="tablist">
+                <div className="flex bg-[#F3F4F6] rounded-xl p-1 mb-4" role="tablist">
                   {['login', 'signup'].map((m) => (
                     <button
                       key={m}
@@ -442,10 +441,10 @@ export default function AuthModal({ onClose, onSuccess }) {
                         setError(null);
                         setFieldErrors({});
                       }}
-                      className={`flex-1 py-2 text-[13px] font-semibold rounded-lg ${
+                      className={`flex-1 py-1.5 text-[13px] font-semibold rounded-lg ${
                         mode === m
-                          ? 'bg-white text-[#0B4F3F] shadow-sm'
-                          : 'text-[#465B54] hover:text-[#10201B]'
+                          ? 'bg-white text-[#111827] shadow-xs'
+                          : 'text-[#6B7280] hover:text-[#111827]'
                       }`}
                     >
                       {m === 'login' ? 'Sign In' : 'Sign Up'}
@@ -455,8 +454,8 @@ export default function AuthModal({ onClose, onSuccess }) {
 
                 {mode === 'signup' && (
                   <div className="flex items-center gap-2 mb-4" aria-label={`Sign up step ${signupStep} of 2`}>
-                    <div className={`h-1.5 flex-1 rounded-full ${signupStep >= 1 ? 'bg-[#0B4F3F]' : 'bg-[#DCE3DF]'}`} />
-                    <div className={`h-1.5 flex-1 rounded-full ${signupStep >= 2 ? 'bg-[#0B4F3F]' : 'bg-[#DCE3DF]'}`} />
+                    <div className={`h-1.5 flex-1 rounded-full ${signupStep >= 1 ? 'bg-[#2563EB]' : 'bg-[#E5E7EB]'}`} />
+                    <div className={`h-1.5 flex-1 rounded-full ${signupStep >= 2 ? 'bg-[#2563EB]' : 'bg-[#E5E7EB]'}`} />
                   </div>
                 )}
 
@@ -575,7 +574,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                                 setForgotEmail(form.email);
                                 setError(null);
                               }}
-                              className="text-[11.5px] text-[#0B4F3F] hover:underline font-semibold"
+                              className="text-[11.5px] text-[#2563EB] hover:underline font-semibold"
                             >
                               Forgot password?
                             </button>
@@ -705,8 +704,8 @@ export default function AuthModal({ onClose, onSuccess }) {
                       </div>
 
                       {isInstitutionalRecipient && (
-                        <div className="bg-[#EBF3F0] border border-[#CBE0D7] rounded-xl p-3.5 space-y-3">
-                          <p className="text-[12px] font-bold text-[#0B4F3F]">
+                        <div className="bg-[#EFF6FF] border border-[#DBEAFE] rounded-xl p-3.5 space-y-3">
+                          <p className="text-[12px] font-bold text-[#1D4ED8]">
                             Institutional Verification Details
                           </p>
                           <div>
@@ -823,7 +822,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                   {mode === 'signup' && signupStep === 1 ? (
                     <button
                       type="submit"
-                      className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold py-2.5 rounded-lg transition-colors text-[14px]"
+                      className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
                     >
                       Continue <IconArrow className="w-4 h-4" />
                     </button>
@@ -835,14 +834,14 @@ export default function AuthModal({ onClose, onSuccess }) {
                           setSignupStep(1);
                           setError(null);
                         }}
-                        className="px-4 py-2.5 text-[13.5px] font-semibold text-[#10201B] bg-[#F6F7F4] hover:bg-[#EDF2EF] border border-[#DCE3DF] rounded-lg"
+                        className="px-4 py-2.5 text-[13px] font-semibold text-[#111827] bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#D1D5DB] rounded-lg"
                       >
                         Back
                       </button>
                       <button
                         type="submit"
                         disabled={loading}
-                        className="flex-1 flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg transition-colors text-[14px]"
+                        className="flex-1 flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
                       >
                         {loading ? (
                           <>
@@ -859,7 +858,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg transition-colors text-[14px]"
+                      className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
                     >
                       {loading ? (
                         <>

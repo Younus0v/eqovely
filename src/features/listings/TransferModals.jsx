@@ -45,20 +45,20 @@ export function RecipientPinModal({ pin, listing, onClose }) {
           {digits.map((d, i) => (
             <div
               key={i}
-              className="w-10 h-12 bg-[#EBF3F0] border border-[#0B4F3F]/40 rounded-lg flex items-center justify-center text-[22px] font-mono font-bold text-[#0B4F3F] tabular-nums select-none"
+              className="w-10 h-12 bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg flex items-center justify-center text-[22px] font-mono font-bold text-[#1D4ED8] tabular-nums select-none"
             >
               {d}
             </div>
           ))}
         </div>
-        <p className="text-[11.5px] text-[#465B54] mb-5">
+        <p className="text-[11.5px] text-[#6B7280] mb-5">
           Only you can see this PIN. View it anytime under Claimed Items.
         </p>
 
         <button
           type="button"
           onClick={handleCopy}
-          className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold py-2.5 rounded-lg transition-colors mb-2.5 text-[14px]"
+          className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg transition-colors mb-2.5 text-[13.5px]"
         >
           {copied ? (
             <>
@@ -176,14 +176,14 @@ export function OwnerVerifyModal({ listing, onVerified, onClose }) {
                   if (error) setError(null);
                 }}
                 placeholder="000000"
-                className="w-full text-center font-mono text-3xl font-bold tracking-[0.35em] bg-[#F6F7F4] border-2 border-[#DCE3DF] focus:border-[#0B4F3F] rounded-xl px-4 py-3.5 focus:outline-none text-[#10201B] tabular-nums"
+                className="w-full text-center font-mono text-3xl font-bold tracking-[0.35em] bg-[#F9FAFB] border-2 border-[#E5E7EB] focus:border-[#2563EB] rounded-xl px-4 py-3.5 focus:outline-none text-[#111827] tabular-nums"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading || locked || pinInput.length < 6}
-              className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#DCE3DF] disabled:text-[#465B54] disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-[14px] transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-[#E5E7EB] disabled:text-[#6B7280] disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-[13.5px] transition-colors"
             >
               {loading ? (
                 <>
@@ -216,18 +216,18 @@ export function CertificateModal({ listing, onClose }) {
   return (
     <Modal open onClose={onClose} labelledBy="cert-title" className="w-full max-w-lg">
       <div className="bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl overflow-hidden">
-        <div className="bg-[#0B4F3F] px-7 py-7 text-white">
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-2.5">
-              <BrandLogo size={28} className="ring-1 ring-white/20 rounded-[8px]" />
-              <span className="font-display font-bold text-[15px]">Eqovely Transfer Record</span>
+        <div className="bg-[#111827] px-6 py-6 text-white">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <BrandLogo size={26} />
+              <span className="font-display font-bold text-[14.5px]">Eqovely Transfer Record</span>
             </div>
-            <IconAward className="w-5 h-5 text-[#FCD34D]" />
+            <IconAward className="w-5 h-5 text-blue-400" />
           </div>
-          <h1 id="cert-title" className="text-2xl font-bold">
+          <h1 id="cert-title" className="text-xl font-bold">
             Resource Transfer Verified
           </h1>
-          <p className="text-[#CDE3DB] text-[13px] mt-1">{date}</p>
+          <p className="text-gray-400 text-[12.5px] mt-0.5">{date}</p>
         </div>
 
         <div className="px-7 py-6">
@@ -254,7 +254,7 @@ export function CertificateModal({ listing, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+            className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
           >
             Close Record
           </button>

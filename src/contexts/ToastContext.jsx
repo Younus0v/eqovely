@@ -36,12 +36,12 @@ export function ToastProvider({ children }) {
             key={t.id}
             role={t.type === 'error' ? 'alert' : 'status'}
             aria-live={t.type === 'error' ? 'assertive' : 'polite'}
-            className={`flex items-center gap-2 px-5 py-3 rounded-xl shadow-2xl text-white text-[13px] font-semibold animate-toast-in pointer-events-auto max-w-md text-center ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl shadow-2xl text-white text-[13px] font-semibold animate-toast-in pointer-events-auto max-w-md text-center ${
               t.type === 'success'
-                ? 'bg-[#0B4F3F]'
+                ? 'bg-[#111827]'
                 : t.type === 'error'
-                ? 'bg-rose-700'
-                : 'bg-[#10201B]'
+                ? 'bg-red-600'
+                : 'bg-[#1F2937]'
             }`}
           >
             <span aria-hidden="true">

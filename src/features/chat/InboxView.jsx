@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
   fetchProfilesByIds,
   markMessagesAsRead,
   sendChatMessage,
 } from '../../lib/api';
-import { IconLoader, IconMsg, IconSend } from '../../components/Icons';
-import { timeAgo } from '../../lib/format';
+import { IconBox, IconLoader, IconMsg, IconSearch, IconSend } from '../../components/Icons';
+import { parseListingImages, timeAgo } from '../../lib/format';
 import { toSafeImageUrl } from '../../lib/security';
+import { STATUS_BADGE, STATUS_LABEL } from '../../lib/constants';
 import { useToast } from '../../contexts/ToastContext';
 
 function Avatar({ name, url, size = 'w-9 h-9' }) {
@@ -19,12 +20,12 @@ function Avatar({ name, url, size = 'w-9 h-9' }) {
       <img
         src={safeUrl}
         alt={name || 'User'}
-        className={`${size} rounded-lg object-cover border border-[#DDE2E7] shrink-0`}
+        className={`${size} rounded-full object-cover border border-[#E5E7EB] shrink-0`}
       />
     );
   }
   return (
-    <div className={`${size} rounded-lg bg-[#0B4F3F] text-white font-display font-bold text-[12px] flex items-center justify-center shrink-0`}>
+    <div className={`${size} rounded-full bg-[#111827] text-white font-semibold text-[12px] flex items-center justify-center shrink-0`}>
       {initials}
     </div>
   );
@@ -39,6 +40,7 @@ export default function InboxView({
 }) {
   const [threads, setThreads] = useState([]);
   const [loadingThreads, setLoadingThreads] = useState(true);
+  const [threadSearch, setThreadSearch] = useState('');
   const [activeThread, setActiveThread] = useState(null);
   const [messages, setMessages] = useState([]);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
@@ -47,7 +49,6 @@ export default function InboxView({
   const bottomRef = useRef(null);
   const showToast = useToast();
 
-  // Keep sidebar unread count synchronized whenever threads update (including after reading)
   useEffect(() => {
     const unreadCount = threads.filter((t) => t.hasUnread).length;
     onUnreadCountChange?.(unreadCount);
@@ -92,7 +93,7 @@ export default function InboxView({
       const [profilesMap, fetchedListingsRes] = await Promise.all([
         fetchProfilesByIds([...otherIds]),
         missingListingIds.length > 0
-          ? supabase.from('listings').select('id,title').in('id', missingListingIds)
+          ? supabase.from('listings').select('id,title,status,images,image_url').in('id', missingListingIds)
           : Promise.resolve({ data: [] }),
       ]);
 
@@ -114,6 +115,8 @@ export default function InboxView({
           key: g.key,
           listing_id: g.listing_id,
           listingTitle: listing?.title || 'Listing Conversation',
+          listingStatus: listing?.status || null,
+          listingImage: listing ? parseListingImages(listing)[0] || null : null,
           otherId: g.otherId,
           otherName:
             profile?.org_name ||
@@ -150,6 +153,8 @@ export default function InboxView({
       key: `${autoOpenListing.id}::${otherId}`,
       listing_id: autoOpenListing.id,
       listingTitle: autoOpenListing.title,
+      listingStatus: autoOpenListing.status || null,
+      listingImage: parseListingImages(autoOpenListing)[0] || null,
       otherId,
       otherName:
         autoOpenListing.owner_id === user.id
@@ -167,7 +172,6 @@ export default function InboxView({
   const activeListingId = activeThread?.listing_id || null;
   const activeOtherId = activeThread?.otherId || null;
 
-  // Load messages + subscribe via Supabase Realtime keyed on primitive thread identifiers
   useEffect(() => {
     if (!activeKey || !activeListingId || !activeOtherId || !user?.id) return;
     let active = true;
@@ -251,6 +255,17 @@ export default function InboxView({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
+  const filteredThreads = useMemo(() => {
+    const q = threadSearch.trim().toLowerCase();
+    if (!q) return threads;
+    return threads.filter(
+      (t) =>
+        (t.otherName || '').toLowerCase().includes(q) ||
+        (t.listingTitle || '').toLowerCase().includes(q) ||
+        (t.last?.message_text || '').toLowerCase().includes(q)
+    );
+  }, [threads, threadSearch]);
+
   const handleSend = async (e) => {
     e?.preventDefault();
     const text = input.trim();
@@ -275,65 +290,82 @@ export default function InboxView({
   };
 
   return (
-    <div className="bg-white border border-[#DDE2E7] rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-10rem)] min-h-[480px]">
-      {/* Thread list */}
+    <div className="w-full h-full bg-white grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+      {/* Full-height thread sidebar */}
       <aside
-        className={`md:col-span-4 border-r border-[#DDE2E7] flex flex-col overflow-hidden ${
+        className={`md:col-span-4 lg:col-span-3 border-r border-[#E5E7EB] flex flex-col min-h-0 bg-white ${
           activeThread ? 'hidden md:flex' : 'flex'
         }`}
       >
-        <div className="px-4 py-3.5 border-b border-[#DDE2E7] flex items-center justify-between">
-          <h2 className="font-display text-[16px] font-bold text-[#141619]">Messages</h2>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#15803D]">
-            <span className="w-2 h-2 bg-[#15803D] rounded-full" aria-hidden="true" />
-            Live
-          </span>
+        <div className="px-4 py-3 border-b border-[#E5E7EB] space-y-2.5 shrink-0">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-[15px] font-bold text-[#111827]">Conversations</h2>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+              <span className="w-2 h-2 bg-emerald-500 rounded-full" aria-hidden="true" />
+              Live
+            </span>
+          </div>
+          <div className="relative">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]">
+              <IconSearch className="w-3.5 h-3.5" />
+            </span>
+            <input
+              type="search"
+              value={threadSearch}
+              onChange={(e) => setThreadSearch(e.target.value)}
+              placeholder="Search messages…"
+              aria-label="Search conversations"
+              className="w-full h-8 pl-8 pr-3 bg-[#F3F4F6] focus:bg-white border border-transparent focus:border-[#2563EB] rounded-lg text-[12.5px] text-[#111827] placeholder-[#6B7280] focus:outline-none"
+            />
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto min-h-0">
           {loadingThreads ? (
-            <div className="flex justify-center py-12 text-[#596470]">
+            <div className="flex justify-center py-12 text-[#6B7280]">
               <IconLoader />
             </div>
-          ) : threads.length === 0 ? (
+          ) : filteredThreads.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full px-6 text-center py-12">
-              <div className="w-11 h-11 bg-[#EEF1F4] rounded-xl flex items-center justify-center text-[#596470] mb-3">
+              <div className="w-11 h-11 bg-[#F3F4F6] rounded-xl flex items-center justify-center text-[#6B7280] mb-3">
                 <IconMsg className="w-5 h-5" />
               </div>
-              <p className="text-[14px] font-semibold text-[#141619]">No conversations yet</p>
-              <p className="text-[12.5px] text-[#596470] mt-1">
-                Open any listing and select Message Donor to coordinate pickup.
+              <p className="text-[13.5px] font-semibold text-[#111827]">
+                {threadSearch ? 'No matching chats' : 'No conversations yet'}
+              </p>
+              <p className="text-[12px] text-[#6B7280] mt-1">
+                Open any listing and click Message Donor to coordinate pickup.
               </p>
             </div>
           ) : (
-            threads.map((t) => {
+            filteredThreads.map((t) => {
               const selected = activeThread?.key === t.key;
               return (
                 <button
                   key={t.key}
                   type="button"
                   onClick={() => setActiveThread(t)}
-                  className={`w-full flex items-center gap-3 px-4 py-3.5 text-left border-b border-[#EEF1F4] transition-colors ${
-                    selected ? 'bg-[#EEF1F4]' : 'hover:bg-[#F8F9FA]'
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left border-b border-[#F3F4F6] transition-colors ${
+                    selected ? 'bg-[#EFF6FF]' : 'hover:bg-[#F9FAFB]'
                   }`}
                 >
                   <Avatar name={t.otherName} url={t.otherAvatar} size="w-9 h-9" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={`text-[13.5px] truncate ${t.hasUnread ? 'font-bold text-[#141619]' : 'font-semibold text-[#374151]'}`}>
+                      <p className={`text-[13px] truncate ${t.hasUnread ? 'font-bold text-[#111827]' : 'font-semibold text-[#374151]'}`}>
                         {t.otherName}
                       </p>
-                      <span className="text-[10.5px] text-[#596470] shrink-0">
+                      <span className="text-[10.5px] text-[#9CA3AF] shrink-0">
                         {timeAgo(t.last?.created_at)}
                       </span>
                     </div>
-                    <p className={`text-[12px] truncate ${t.hasUnread ? 'font-semibold text-[#141619]' : 'text-[#596470]'}`}>
+                    <p className={`text-[12px] truncate ${t.hasUnread ? 'font-semibold text-[#111827]' : 'text-[#6B7280]'}`}>
                       {t.last?.sender_id === user.id ? 'You: ' : ''}
                       {t.last?.message_text}
                     </p>
-                    <p className="text-[10.5px] text-[#596470] truncate mt-0.5">{t.listingTitle}</p>
+                    <p className="text-[10.5px] text-[#2563EB] font-medium truncate mt-0.5">{t.listingTitle}</p>
                   </div>
-                  {t.hasUnread && <span className="w-2.5 h-2.5 bg-[#F59E0B] rounded-full shrink-0" />}
+                  {t.hasUnread && <span className="w-2.5 h-2.5 bg-[#2563EB] rounded-full shrink-0" />}
                 </button>
               );
             })
@@ -341,47 +373,70 @@ export default function InboxView({
         </div>
       </aside>
 
-      {/* Active conversation */}
+      {/* Full-height active chat pane */}
       <section
-        className={`md:col-span-8 flex flex-col overflow-hidden bg-[#F8F9FA] ${
+        className={`md:col-span-8 lg:col-span-9 flex flex-col min-h-0 bg-[#F7F8F9] ${
           activeThread ? 'flex' : 'hidden md:flex'
         }`}
       >
         {!activeThread ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-            <div className="w-12 h-12 bg-white border border-[#DDE2E7] rounded-xl flex items-center justify-center text-[#596470] mb-3">
+            <div className="w-12 h-12 bg-white border border-[#E5E7EB] rounded-2xl flex items-center justify-center text-[#6B7280] mb-3 shadow-xs">
               <IconMsg className="w-5 h-5" />
             </div>
-            <p className="text-[15px] font-semibold text-[#141619]">Select a conversation</p>
-            <p className="text-[12.5px] text-[#596470] mt-1">
-              Messages sync in real time with read receipts.
+            <p className="text-[15px] font-semibold text-[#111827]">Select a conversation</p>
+            <p className="text-[12.5px] text-[#6B7280] mt-1 max-w-xs">
+              Your messages sync in real time with read receipts so you can coordinate smooth local handoffs.
             </p>
           </div>
         ) : (
           <>
-            <div className="bg-white border-b border-[#DDE2E7] px-4 py-3 flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveThread(null)}
-                aria-label="Back to conversations"
-                className="md:hidden px-2.5 py-1 text-[#141619] hover:bg-[#EEF1F4] rounded-lg text-[13px] font-semibold"
-              >
-                Back
-              </button>
-              <Avatar name={activeThread.otherName} url={activeThread.otherAvatar} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold text-[#141619] truncate">{activeThread.otherName}</p>
-                <p className="text-[11.5px] text-[#596470] truncate">{activeThread.listingTitle}</p>
+            {/* Conversation header with item context */}
+            <div className="bg-white border-b border-[#E5E7EB] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveThread(null)}
+                  aria-label="Back to conversations"
+                  className="md:hidden px-2.5 py-1 text-[#111827] hover:bg-[#F3F4F6] border border-[#E5E7EB] rounded-lg text-[12.5px] font-semibold shrink-0"
+                >
+                  ← Back
+                </button>
+                <Avatar name={activeThread.otherName} url={activeThread.otherAvatar} />
+                <div className="min-w-0">
+                  <p className="text-[14px] font-bold text-[#111827] truncate">{activeThread.otherName}</p>
+                  <div className="flex items-center gap-2 text-[11.5px] text-[#6B7280]">
+                    <span className="truncate font-medium text-[#374151]">{activeThread.listingTitle}</span>
+                    {activeThread.listingStatus && (
+                      <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded shrink-0 ${STATUS_BADGE[activeThread.listingStatus] || 'bg-gray-100 text-gray-600'}`}>
+                        {STATUS_LABEL[activeThread.listingStatus] || activeThread.listingStatus}
+                      </span>
+                    )}
+                  </div>
+                </div>
               </div>
+
+              {activeThread.listingImage ? (
+                <img
+                  src={activeThread.listingImage}
+                  alt={activeThread.listingTitle}
+                  className="w-10 h-10 rounded-lg object-cover border border-[#E5E7EB] shrink-0 hidden sm:block"
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] hidden sm:flex items-center justify-center text-[#9CA3AF] shrink-0">
+                  <IconBox className="w-4 h-4" />
+                </div>
+              )}
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2.5">
+            {/* Full-bleed messages scroll stream */}
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-2.5 min-h-0">
               {loadingMsgs ? (
-                <div className="flex justify-center py-10 text-[#596470]">
+                <div className="flex justify-center py-10 text-[#6B7280]">
                   <IconLoader />
                 </div>
               ) : messages.length === 0 ? (
-                <p className="text-[13px] text-[#596470] text-center py-12">
+                <p className="text-[13px] text-[#6B7280] text-center py-12">
                   No messages yet. Say hello to coordinate pickup.
                 </p>
               ) : (
@@ -397,14 +452,14 @@ export default function InboxView({
                       className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`max-w-[78%] px-3.5 py-2.5 rounded-xl text-[13.5px] leading-relaxed ${
+                        className={`max-w-[78%] sm:max-w-[65%] px-3.5 py-2.5 rounded-2xl text-[13.5px] leading-relaxed ${
                           isMe
-                            ? 'bg-[#0B4F3F] text-white rounded-br-sm'
-                            : 'bg-white border border-[#DCE3DF] text-[#10201B] rounded-bl-sm'
+                            ? 'bg-[#2563EB] text-white rounded-br-sm'
+                            : 'bg-white border border-[#E5E7EB] text-[#111827] rounded-bl-sm'
                         }`}
                       >
                         <p className="break-words whitespace-pre-wrap">{msg.message_text}</p>
-                        <div className={`flex items-center gap-1 mt-1 text-[10px] ${isMe ? 'justify-end text-zinc-400' : 'text-[#596470]'}`}>
+                        <div className={`flex items-center gap-1.5 mt-1 text-[10px] ${isMe ? 'justify-end text-blue-100' : 'text-[#9CA3AF]'}`}>
                           <span>
                             {new Date(msg.created_at).toLocaleTimeString([], {
                               hour: '2-digit',
@@ -413,7 +468,7 @@ export default function InboxView({
                           </span>
                           {isMe && (
                             <span title={seenByOther ? 'Seen' : 'Sent'}>
-                              {seenByOther ? 'Seen' : 'Sent'}
+                              · {seenByOther ? 'Seen' : 'Sent'}
                             </span>
                           )}
                         </div>
@@ -425,7 +480,8 @@ export default function InboxView({
               <div ref={bottomRef} />
             </div>
 
-            <form onSubmit={handleSend} className="bg-white border-t border-[#DDE2E7] p-3 flex items-end gap-2 shrink-0">
+            {/* Sticky full-width composer */}
+            <form onSubmit={handleSend} className="bg-white border-t border-[#E5E7EB] px-4 py-3 flex items-end gap-2.5 shrink-0">
               <label htmlFor="chat-input" className="sr-only">
                 Type a message
               </label>
@@ -442,13 +498,13 @@ export default function InboxView({
                 rows={1}
                 maxLength={2000}
                 placeholder="Write a message… (Enter to send)"
-                className="flex-1 text-[14px] bg-[#F8F9FA] border border-[#DDE2E7] focus:border-[#141619] rounded-lg px-3.5 py-2.5 resize-none focus:outline-none text-[#141619] max-h-32"
+                className="flex-1 text-[13.5px] bg-[#F3F4F6] focus:bg-white border border-[#E5E7EB] focus:border-[#2563EB] rounded-xl px-3.5 py-2.5 resize-none focus:outline-none text-[#111827] max-h-32"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || sending}
                 aria-label="Send message"
-                className="w-10 h-10 flex items-center justify-center bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#DCE3DF] disabled:text-[#8FA59D] text-white rounded-lg transition-colors shrink-0"
+                className="w-10 h-10 flex items-center justify-center bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-white rounded-xl transition-colors shrink-0"
               >
                 {sending ? <IconLoader /> : <IconSend />}
               </button>
