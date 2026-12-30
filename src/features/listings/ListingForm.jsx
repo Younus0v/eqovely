@@ -111,7 +111,6 @@ export default function ListingForm({ user, onSuccess }) {
         description: cleanText(form.description, 300) || null,
         quantity: form.quantity ? parseInt(form.quantity, 10) : null,
         location: cleanText(form.city_zip, 120) || null,
-        city_zip: cleanText(form.city_zip, 120) || null,
         country: form.country,
         region_country:
           form.region_country ||
@@ -154,15 +153,15 @@ export default function ListingForm({ user, onSuccess }) {
   };
 
   const inp =
-    'w-full bg-white border border-[#D1D5DB] rounded-lg px-3 py-2 text-[14px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB] transition-colors';
+    'w-full bg-white border border-[#D1D5DB] rounded-lg px-3 py-2 text-[14px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#111827] transition-colors';
   const lbl = 'block text-[12px] font-semibold text-[#111827] mb-1';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
       <div className="lg:col-span-3">
-        <div className="bg-white border border-[#DDE2E7] rounded-xl p-6 sm:p-7">
-          <p className="text-[13px] text-[#596470] mb-6">
-            Publishing as <span className="font-semibold text-[#141619]">{user?.username || user?.org_name}</span> ·{' '}
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-7">
+          <p className="text-[13px] text-[#6B7280] mb-6">
+            Publishing as <span className="font-semibold text-[#111827]">{user?.username || user?.org_name}</span> ·{' '}
             {user?.account_type}
           </p>
 
@@ -175,10 +174,10 @@ export default function ListingForm({ user, onSuccess }) {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="listing-title" className="text-[12px] font-semibold text-[#141619]">
+                <label htmlFor="listing-title" className="text-[12px] font-semibold text-[#111827]">
                   Item title *
                 </label>
-                <span className="text-[11.5px] font-mono text-[#596470] tabular-nums">{form.title.length}/100</span>
+                <span className="text-[11.5px] font-mono text-[#6B7280] tabular-nums">{form.title.length}/100</span>
               </div>
               <input
                 id="listing-title"
@@ -349,10 +348,10 @@ export default function ListingForm({ user, onSuccess }) {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="listing-desc" className="text-[12px] font-semibold text-[#141619]">
+                <label htmlFor="listing-desc" className="text-[12px] font-semibold text-[#111827]">
                   Description
                 </label>
-                <span className="text-[11.5px] font-mono text-[#596470] tabular-nums">
+                <span className="text-[11.5px] font-mono text-[#6B7280] tabular-nums">
                   {300 - form.description.length} left
                 </span>
               </div>
@@ -370,7 +369,7 @@ export default function ListingForm({ user, onSuccess }) {
 
             <div>
               <span className={lbl}>
-                Photos <span className="text-[#596470] font-normal">(up to {MAX_PHOTOS})</span>
+                Photos <span className="text-[#6B7280] font-normal">(up to {MAX_PHOTOS})</span>
               </span>
               <PhotoUploader
                 key={uploaderKey}
@@ -379,14 +378,14 @@ export default function ListingForm({ user, onSuccess }) {
               />
             </div>
 
-            <div className={`rounded-xl border p-3.5 transition-colors ${agreed ? 'bg-[#EFF6FF] border-[#BFDBFE]' : 'bg-[#F9FAFB] border-[#E5E7EB]'}`}>
+            <div className={`rounded-xl border p-3.5 transition-colors ${agreed ? 'bg-[#F3F4F6] border-[#111827]' : 'bg-[#F9FAFB] border-[#E5E7EB]'}`}>
               <div className="flex items-start gap-3">
                 <input
                   id="listing-safety-agree"
                   type="checkbox"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-[#2563EB] shrink-0 cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-[#111827] shrink-0 cursor-pointer"
                 />
                 <label htmlFor="listing-safety-agree" className="cursor-pointer">
                   <p className="text-[12.5px] font-semibold text-[#111827]">
@@ -404,7 +403,7 @@ export default function ListingForm({ user, onSuccess }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[14px]"
+              className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[14px]"
             >
               {submitting ? (
                 <>
@@ -421,11 +420,11 @@ export default function ListingForm({ user, onSuccess }) {
       </div>
 
       <aside className="lg:col-span-2 space-y-4">
-        <div className="bg-white border border-[#DDE2E7] rounded-xl p-6">
-          <h2 className="font-display text-[15px] font-bold text-[#141619] mb-3">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-6">
+          <h2 className="font-display text-[15px] font-bold text-[#111827] mb-3">
             Tips for faster claims
           </h2>
-          <ul className="space-y-2 text-[13px] text-[#596470] leading-relaxed list-disc pl-4">
+          <ul className="space-y-2 text-[13px] text-[#6B7280] leading-relaxed list-disc pl-4">
             <li>Clear daylight photos build trust immediately.</li>
             <li>Note exact counts, model numbers, and whether chargers or cables are included.</li>
             <li>Factory-reset laptops, tablets, or phones before handoff.</li>

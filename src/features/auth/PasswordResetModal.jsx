@@ -58,7 +58,7 @@ export default function PasswordResetModal({ onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+              className="w-full bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
             >
               Continue
             </button>
@@ -133,7 +133,7 @@ export default function PasswordResetModal({ onClose }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
               >
                 {loading ? (
                   <>

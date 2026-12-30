@@ -17,7 +17,7 @@ export default function Navbar({
   const navLink =
     'text-[13px] font-medium text-[#4B5563] hover:text-[#111827] transition-colors whitespace-nowrap';
   const mobileLink =
-    'text-[14px] font-medium text-[#111827] hover:text-[#2563EB] transition-colors py-2.5 border-b border-[#F3F4F6] text-left';
+    'text-[14px] font-medium text-[#111827] hover:text-[#4B5563] transition-colors py-2.5 border-b border-[#F3F4F6] text-left';
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -25,7 +25,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-[#E5E7EB]">
       <nav
         aria-label="Primary navigation"
         className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4"
@@ -57,7 +57,7 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* Real marketplace header search bar */}
+        {/* Marketplace header search bar */}
         {onSearchChange && (
           <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-md relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] pointer-events-none">
@@ -69,7 +69,7 @@ export default function Navbar({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search laptops, desks, books, cities…"
               aria-label="Search marketplace items"
-              className="w-full h-9 pl-9 pr-8 bg-[#F3F4F6] hover:bg-[#ECEEF2] focus:bg-white border border-transparent focus:border-[#2563EB] rounded-lg text-[13px] text-[#111827] placeholder-[#6B7280] focus:outline-none transition-colors"
+              className="w-full h-9 pl-9 pr-8 bg-[#F3F4F6] hover:bg-[#ECEEF2] focus:bg-white border border-transparent focus:border-[#111827] rounded-lg text-[13px] text-[#111827] placeholder-[#6B7280] focus:outline-none transition-colors"
             />
             {searchQuery && (
               <button
@@ -95,7 +95,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={onAuth}
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors"
+            className="bg-[#111827] hover:bg-[#1F2937] text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors"
           >
             Post item free
           </button>
@@ -131,7 +131,7 @@ export default function Navbar({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search items or cities…"
                 aria-label="Search marketplace items"
-                className="w-full h-9 pl-9 pr-3 bg-[#F3F4F6] border border-[#E5E7EB] rounded-lg text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                className="w-full h-9 pl-9 pr-3 bg-[#F3F4F6] border border-[#E5E7EB] rounded-lg text-[13px] text-[#111827] focus:outline-none focus:border-[#111827]"
               />
             </div>
           )}
@@ -153,7 +153,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => { onAuth(); setMenuOpen(false); }}
-            className="mt-3 w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+            className="mt-3 w-full bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
           >
             Sign in or join free
           </button>

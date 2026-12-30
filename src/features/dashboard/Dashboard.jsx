@@ -15,6 +15,7 @@ import Modal from '../../components/Modal';
 import BrandLogo from '../../components/BrandLogo';
 import {
   IconBox,
+  IconCheck,
   IconEmail,
   IconGlobe,
   IconLoader,
@@ -30,7 +31,6 @@ export default function Dashboard({
   user,
   isAdmin,
   isDonor,
-  isRecipient,
   dashView,
   setDashView,
   onSignOut,
@@ -121,9 +121,11 @@ export default function Dashboard({
     ...(isDonor
       ? [{ id: 'mylistings', label: 'My Listings', icon: <IconBox className="w-[17px] h-[17px]" /> }]
       : []),
-    ...(isRecipient
-      ? [{ id: 'claimed', label: 'Claimed', icon: <IconBox className="w-[17px] h-[17px]" /> }]
-      : []),
+    {
+      id: 'claimed',
+      label: 'Claimed',
+      icon: <IconCheck className="w-[17px] h-[17px]" />,
+    },
     {
       id: 'messages',
       label: 'Messages',
@@ -183,14 +185,20 @@ export default function Dashboard({
               aria-current={dashView === item.id ? 'page' : undefined}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors ${
                 dashView === item.id
-                  ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                  ? 'bg-[#111827] text-white font-semibold'
                   : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] font-medium'
               }`}
             >
               {item.icon}
               <span>{item.label}</span>
               {item.badge && (
-                <span className="ml-auto min-w-5 h-5 px-1 bg-[#2563EB] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                <span
+                  className={`ml-auto min-w-5 h-5 px-1 text-[10px] font-bold rounded-full flex items-center justify-center ${
+                    dashView === item.id
+                      ? 'bg-white text-[#111827]'
+                      : 'bg-[#111827] text-white'
+                  }`}
+                >
                   {item.badge > 9 ? '9+' : item.badge}
                 </span>
               )}
@@ -203,7 +211,7 @@ export default function Dashboard({
             <button
               type="button"
               onClick={() => setDashView('post')}
-              className="w-full flex items-center justify-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2 rounded-lg text-[12.5px] transition-colors"
+              className="w-full flex items-center justify-center gap-1.5 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2 rounded-lg text-[12.5px] transition-colors"
             >
               <IconPlus className="w-3.5 h-3.5" /> Post Item Free
             </button>
@@ -252,7 +260,7 @@ export default function Dashboard({
           isMessagesView ? 'h-[100dvh] overflow-hidden' : 'min-h-screen pb-16 md:pb-6'
         }`}
       >
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E5E7EB] px-4 sm:px-6 h-14 flex items-center justify-between gap-3 shrink-0">
+        <header className="sticky top-0 z-20 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 h-14 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 md:hidden">
             <BrandLogo size={24} />
             <span className="font-display font-bold text-[#111827] text-[15px]">Eqovely</span>
@@ -278,7 +286,7 @@ export default function Dashboard({
               <button
                 type="button"
                 onClick={() => setDashView('post')}
-                className="flex items-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12.5px] font-semibold px-3 py-1.5 rounded-lg"
+                className="flex items-center gap-1.5 bg-[#111827] hover:bg-[#1F2937] text-white text-[12.5px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
               >
                 <IconPlus className="w-3.5 h-3.5" /> Post
               </button>
@@ -379,7 +387,7 @@ export default function Dashboard({
               <span>Eqovely Free Surplus Marketplace</span>
               <span>
                 Feedback? Email{' '}
-                <a href="mailto:eqovely@gmail.com?subject=Eqovely%20Feedback" className="font-semibold text-[#2563EB] hover:underline">
+                <a href="mailto:eqovely@gmail.com?subject=Eqovely%20Feedback" className="font-semibold text-[#111827] hover:underline">
                   eqovely@gmail.com
                 </a>
               </span>
@@ -399,14 +407,14 @@ export default function Dashboard({
             type="button"
             onClick={() => setDashView(item.id)}
             aria-current={dashView === item.id ? 'page' : undefined}
-            className={`relative flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg min-w-[54px] transition-colors ${
-              dashView === item.id ? 'text-[#2563EB] font-semibold' : 'text-[#6B7280]'
+            className={`relative flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg min-w-[48px] transition-colors ${
+              dashView === item.id ? 'text-[#111827] font-semibold' : 'text-[#6B7280]'
             }`}
           >
             {item.icon}
-            <span className="text-[10px] truncate max-w-[60px]">{item.label}</span>
+            <span className="text-[10px] truncate max-w-[58px]">{item.label}</span>
             {item.badge && (
-              <span className="absolute top-0 right-1.5 w-3.5 h-3.5 bg-[#2563EB] text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute top-0 right-1 w-3.5 h-3.5 bg-[#111827] text-white text-[8px] font-bold rounded-full flex items-center justify-center">
                 {item.badge}
               </span>
             )}
@@ -417,11 +425,11 @@ export default function Dashboard({
       {/* Public Site Preview Overlay */}
       {showPublicPreview && (
         <div className="fixed inset-0 z-[150] bg-[#F7F8F9] overflow-y-auto">
-          <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-[#E5E7EB] flex items-center justify-between px-5 h-14">
+          <div className="sticky top-0 z-10 bg-white border-b border-[#E5E7EB] flex items-center justify-between px-5 h-14">
             <div className="flex items-center gap-2">
               <BrandLogo size={24} />
               <span className="font-display text-[15.5px] font-bold text-[#111827]">Eqovely</span>
-              <span className="text-[11px] text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded font-medium">
+              <span className="text-[11px] text-[#374151] bg-[#F3F4F6] border border-[#E5E7EB] px-2 py-0.5 rounded font-medium">
                 Public View
               </span>
             </div>

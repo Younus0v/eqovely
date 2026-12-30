@@ -11,9 +11,9 @@
   --color-muted: #6B7280;
   --color-rule: #E5E7EB;
   --color-subtle: #F3F4F6;
-  --color-brand: #2563EB;
-  --color-brand-dark: #1D4ED8;
-  --color-brand-soft: #EFF6FF;
+  --color-brand: #111827;
+  --color-brand-dark: #030712;
+  --color-brand-soft: #F3F4F6;
 }
 
 @layer base {
@@ -23,8 +23,8 @@
     font-size: 15px;
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    accent-color: #2563EB;
-    caret-color: #2563EB;
+    accent-color: #111827;
+    caret-color: #111827;
   }
 
   * {
@@ -37,7 +37,7 @@
   }
 
   ::selection {
-    background-color: #2563EB;
+    background-color: #111827;
     color: #FFFFFF;
   }
 
@@ -50,7 +50,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgba(37, 99, 235, 0.5);
+    outline: 2px solid rgba(17, 24, 39, 0.35);
     outline-offset: 2px;
   }
 
@@ -70,7 +70,7 @@
   }
 
   dialog::backdrop {
-    background: rgba(17, 24, 39, 0.52);
+    background: rgba(17, 24, 39, 0.5);
     backdrop-filter: blur(4px);
     overflow: hidden;
     overscroll-behavior: contain;

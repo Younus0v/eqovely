@@ -72,12 +72,11 @@ Deno.serve(async (req: Request) => {
       await admin.from("listing_claims").delete().eq("claimer_id", userId);
     }
 
-    // 3. Delete user notifications, likes, bookmarks, flags, messages, listings, profiles
+    // 3. Delete user notifications, bookmarks, flags, messages, listings, profiles
     await admin.from("notifications").delete().eq("recipient_id", userId);
     if (userEmail) {
       await admin.from("notifications").delete().eq("recipient_email", userEmail);
     }
-    await admin.from("listing_likes").delete().eq("user_id", userId);
     await admin.from("saved_listings").delete().eq("user_id", userId);
     await admin.from("listing_flags").delete().eq("user_id", userId);
     await admin

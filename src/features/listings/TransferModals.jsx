@@ -45,7 +45,7 @@ export function RecipientPinModal({ pin, listing, onClose }) {
           {digits.map((d, i) => (
             <div
               key={i}
-              className="w-10 h-12 bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg flex items-center justify-center text-[22px] font-mono font-bold text-[#1D4ED8] tabular-nums select-none"
+              className="w-10 h-12 bg-[#F9FAFB] border border-[#D1D5DB] rounded-lg flex items-center justify-center text-[22px] font-mono font-bold text-[#111827] tabular-nums select-none"
             >
               {d}
             </div>
@@ -58,7 +58,7 @@ export function RecipientPinModal({ pin, listing, onClose }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg transition-colors mb-2.5 text-[13.5px]"
+          className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2.5 rounded-lg transition-colors mb-2.5 text-[13.5px]"
         >
           {copied ? (
             <>
@@ -176,14 +176,14 @@ export function OwnerVerifyModal({ listing, onVerified, onClose }) {
                   if (error) setError(null);
                 }}
                 placeholder="000000"
-                className="w-full text-center font-mono text-3xl font-bold tracking-[0.35em] bg-[#F9FAFB] border-2 border-[#E5E7EB] focus:border-[#2563EB] rounded-xl px-4 py-3.5 focus:outline-none text-[#111827] tabular-nums"
+                className="w-full text-center font-mono text-3xl font-bold tracking-[0.35em] bg-[#F9FAFB] border-2 border-[#E5E7EB] focus:border-[#111827] rounded-xl px-4 py-3.5 focus:outline-none text-[#111827] tabular-nums"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading || locked || pinInput.length < 6}
-              className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-[#E5E7EB] disabled:text-[#6B7280] disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-[13.5px] transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#6B7280] disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-[13.5px] transition-colors"
             >
               {loading ? (
                 <>
@@ -219,10 +219,10 @@ export function CertificateModal({ listing, onClose }) {
         <div className="bg-[#111827] px-6 py-6 text-white">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <BrandLogo size={26} />
+              <BrandLogo size={26} className="ring-1 ring-white/25 rounded-[7px]" />
               <span className="font-display font-bold text-[14.5px]">Eqovely Transfer Record</span>
             </div>
-            <IconAward className="w-5 h-5 text-blue-400" />
+            <IconAward className="w-5 h-5 text-gray-300" />
           </div>
           <h1 id="cert-title" className="text-xl font-bold">
             Resource Transfer Verified
@@ -254,7 +254,7 @@ export function CertificateModal({ listing, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+            className="w-full bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
           >
             Close Record
           </button>

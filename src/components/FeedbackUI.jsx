@@ -36,7 +36,7 @@ export function SkipLink() {
   return (
     <a
       href="#main-content"
-      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:bg-[#2563EB] focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:text-[13px] focus:font-semibold"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:bg-[#111827] focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:text-[13px] focus:font-semibold"
     >
       Skip to main content
     </a>
@@ -84,7 +84,7 @@ export function EmptyState({ icon, title, body, action, onAction }) {
         <button
           type="button"
           onClick={onAction}
-          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-4 py-2 rounded-lg text-[13px] transition-colors"
+          className="bg-[#111827] hover:bg-[#1F2937] text-white font-semibold px-4 py-2 rounded-lg text-[13px] transition-colors"
         >
           {action}
         </button>

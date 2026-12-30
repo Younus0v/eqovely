@@ -294,7 +294,7 @@ export default function AuthModal({ onClose, onSuccess }) {
   const inputClass = (field) => {
     const hasErr = fieldErrors[field] || (field === 'username' && isUsernameTaken);
     return `w-full bg-[#F9FAFB] border rounded-lg px-3 py-2 text-[14px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none transition-colors ${
-      hasErr ? 'border-red-500 bg-red-50/40' : 'border-[#D1D5DB] focus:border-[#2563EB] focus:bg-white'
+      hasErr ? 'border-red-500 bg-red-50/40' : 'border-[#D1D5DB] focus:border-[#111827] focus:bg-white'
     }`;
   };
   const labelClass = 'block text-[12px] font-semibold text-[#111827] mb-1';
@@ -354,7 +354,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                     setMode('login');
                     setError(null);
                   }}
-                  className="w-full py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold rounded-lg text-[13.5px]"
+                  className="w-full py-2.5 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold rounded-lg text-[13.5px]"
                 >
                   Back to Sign In
                 </button>
@@ -394,7 +394,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+                    className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
                   >
                     {forgotLoading ? (
                       <>
@@ -410,7 +410,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                       setMode('login');
                       setError(null);
                     }}
-                    className="w-full text-[13px] text-[#465B54] hover:text-[#0B4F3F] py-1.5 font-medium"
+                    className="w-full text-[13px] text-[#6B7280] hover:text-[#111827] py-1.5 font-medium"
                   >
                     ← Back to Sign In
                   </button>
@@ -420,9 +420,9 @@ export default function AuthModal({ onClose, onSuccess }) {
 
             {(mode === 'login' || mode === 'signup') && (
               <>
-                <p className="text-[13px] text-[#465B54] mb-4">
+                <p className="text-[13px] text-[#6B7280] mb-4">
                   {mode === 'login'
-                    ? 'Sign in to browse, like, bookmark, or coordinate surplus.'
+                    ? 'Sign in to browse, bookmark, claim, or coordinate surplus.'
                     : signupStep === 1
                     ? 'Step 1 of 2 — Choose your role and login details.'
                     : 'Step 2 of 2 — Complete your profile and safety agreements.'}
@@ -454,8 +454,8 @@ export default function AuthModal({ onClose, onSuccess }) {
 
                 {mode === 'signup' && (
                   <div className="flex items-center gap-2 mb-4" aria-label={`Sign up step ${signupStep} of 2`}>
-                    <div className={`h-1.5 flex-1 rounded-full ${signupStep >= 1 ? 'bg-[#2563EB]' : 'bg-[#E5E7EB]'}`} />
-                    <div className={`h-1.5 flex-1 rounded-full ${signupStep >= 2 ? 'bg-[#2563EB]' : 'bg-[#E5E7EB]'}`} />
+                    <div className={`h-1.5 flex-1 rounded-full ${signupStep >= 1 ? 'bg-[#111827]' : 'bg-[#E5E7EB]'}`} />
+                    <div className={`h-1.5 flex-1 rounded-full ${signupStep >= 2 ? 'bg-[#111827]' : 'bg-[#E5E7EB]'}`} />
                   </div>
                 )}
 
@@ -574,7 +574,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                                 setForgotEmail(form.email);
                                 setError(null);
                               }}
-                              className="text-[11.5px] text-[#2563EB] hover:underline font-semibold"
+                              className="text-[11.5px] text-[#111827] hover:underline font-semibold"
                             >
                               Forgot password?
                             </button>
@@ -678,7 +678,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                             name="dialCode"
                             value={form.dialCode}
                             onChange={handleFieldChange}
-                            className="bg-[#F6F7F4] border border-[#DCE3DF] focus:border-[#0B4F3F] focus:bg-white rounded-lg px-2 py-2.5 text-[13px] w-26 shrink-0 focus:outline-none text-[#10201B]"
+                            className="bg-[#F9FAFB] border border-[#D1D5DB] focus:border-[#111827] focus:bg-white rounded-lg px-2 py-2.5 text-[13px] w-26 shrink-0 focus:outline-none text-[#111827]"
                           >
                             {COUNTRY_CODES.map((c) => (
                               <option key={`${c.code}-${c.country}`} value={c.code}>
@@ -704,8 +704,8 @@ export default function AuthModal({ onClose, onSuccess }) {
                       </div>
 
                       {isInstitutionalRecipient && (
-                        <div className="bg-[#EFF6FF] border border-[#DBEAFE] rounded-xl p-3.5 space-y-3">
-                          <p className="text-[12px] font-bold text-[#1D4ED8]">
+                        <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-3.5 space-y-3">
+                          <p className="text-[12px] font-bold text-[#111827]">
                             Institutional Verification Details
                           </p>
                           <div>
@@ -759,7 +759,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                             type="checkbox"
                             checked={termsAgreed}
                             onChange={(e) => setTermsAgreed(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 accent-[#0B4F3F] rounded shrink-0 cursor-pointer"
+                            className="mt-0.5 w-4 h-4 accent-[#111827] rounded shrink-0 cursor-pointer"
                           />
                           <span className="text-[12px] text-[#465B54] leading-snug">
                             <label htmlFor="agree-terms" className="cursor-pointer">
@@ -769,7 +769,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                             <button
                               type="button"
                               onClick={() => setShowTerms(true)}
-                              className="text-[#0B4F3F] font-semibold underline"
+                              className="text-[#111827] font-semibold underline"
                             >
                               read
                             </button>
@@ -783,7 +783,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                             type="checkbox"
                             checked={privacyAgreed}
                             onChange={(e) => setPrivacyAgreed(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 accent-[#0B4F3F] rounded shrink-0 cursor-pointer"
+                            className="mt-0.5 w-4 h-4 accent-[#111827] rounded shrink-0 cursor-pointer"
                           />
                           <span className="text-[12px] text-[#465B54] leading-snug">
                             <label htmlFor="agree-privacy" className="cursor-pointer">
@@ -793,7 +793,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                             <button
                               type="button"
                               onClick={() => setShowPrivacy(true)}
-                              className="text-[#0B4F3F] font-semibold underline"
+                              className="text-[#111827] font-semibold underline"
                             >
                               read
                             </button>
@@ -808,7 +808,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                               type="checkbox"
                               checked={ageConfirmed}
                               onChange={(e) => setAgeConfirmed(e.target.checked)}
-                              className="mt-0.5 w-4 h-4 accent-[#0B4F3F] rounded shrink-0 cursor-pointer"
+                              className="mt-0.5 w-4 h-4 accent-[#111827] rounded shrink-0 cursor-pointer"
                             />
                             <label htmlFor="confirm-age" className="text-[12px] text-[#465B54] leading-snug cursor-pointer">
                               I confirm I am 13 years of age or older
@@ -822,7 +822,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                   {mode === 'signup' && signupStep === 1 ? (
                     <button
                       type="submit"
-                      className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
+                      className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
                     >
                       Continue <IconArrow className="w-4 h-4" />
                     </button>
@@ -841,7 +841,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                       <button
                         type="submit"
                         disabled={loading}
-                        className="flex-1 flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
+                        className="flex-1 flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
                       >
                         {loading ? (
                           <>
@@ -858,7 +858,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
+                      className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[13.5px]"
                     >
                       {loading ? (
                         <>

@@ -9,7 +9,7 @@ export default function Footer({ onPrivacy, onTerms, onSafety, onContact }) {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
           <div className="md:col-span-5 max-w-sm">
             <div className="flex items-center gap-2 mb-2.5">
-              <BrandLogo size={26} />
+              <BrandLogo size={26} className="ring-1 ring-white/25 rounded-[7px]" />
               <span className="font-display text-[16px] font-bold tracking-tight">Eqovely</span>
             </div>
             <p className="text-gray-400 text-[13px] leading-relaxed mb-2">
@@ -55,9 +55,9 @@ export default function Footer({ onPrivacy, onTerms, onSafety, onContact }) {
             </p>
             <a
               href="mailto:eqovely@gmail.com"
-              className="inline-flex items-center gap-2 text-white hover:text-blue-400 transition-colors text-[13px] font-medium"
+              className="inline-flex items-center gap-2 text-white hover:text-gray-300 transition-colors text-[13px] font-medium"
             >
-              <IconEmail className="w-4 h-4 text-blue-400" />
+              <IconEmail className="w-4 h-4 text-gray-400" />
               eqovely@gmail.com
             </a>
             <p className="text-[11.5px] text-gray-500 mt-2.5 leading-relaxed">
@@ -74,7 +74,7 @@ export default function Footer({ onPrivacy, onTerms, onSafety, onContact }) {
           </p>
           <a
             href="mailto:eqovely@gmail.com?subject=Eqovely%20Feedback"
-            className="inline-flex items-center justify-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12.5px] font-semibold px-3.5 py-2 rounded-lg transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-gray-100 text-[#111827] text-[12.5px] font-semibold px-3.5 py-2 rounded-lg transition-colors shrink-0"
           >
             <IconEmail className="w-3.5 h-3.5" />
             Send feedback

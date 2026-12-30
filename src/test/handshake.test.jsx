@@ -185,9 +185,9 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
     expect(screen.getByRole('button', { name: /publish listing/i })).toBeInTheDocument();
   });
 
-  it('renders live like count and triggers onToggleLike in ListingDetailModal', async () => {
+  it('renders donor trust info without Likes UI in ListingDetailModal and submits ListingForm without dropped city_zip', async () => {
     const user = userEvent.setup();
-    const onToggleLike = vi.fn();
+    createListingMock.mockResolvedValueOnce({ id: 'new-1' });
 
     render(
       <ListingDetailModal
@@ -198,22 +198,51 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
           condition: 'Good',
           pickup_method: 'Local Pickup',
           quantity: 12,
-          likes_count: 5,
           owner_id: 'donor-1',
+          owner_org_name: 'Acme Lab',
+          owner_transfers_completed: 4,
           status: 'available',
         }}
         user={{ id: 'recipient-1', account_type: 'School/Non-Profit Recipient' }}
-        isLikedByMe={false}
-        onToggleLike={onToggleLike}
         onClose={vi.fn()}
       />
     );
 
-    expect(screen.getByText(/5 likes/i)).toBeInTheDocument();
-    const likeBtn = screen.getByRole('button', { name: /^like$/i });
-    expect(likeBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Acme Lab')).toBeInTheDocument();
+    expect(screen.getByText(/4 verified handoffs/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^like$/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/likes/i)).not.toBeInTheDocument();
 
-    await user.click(likeBtn);
-    expect(onToggleLike).toHaveBeenCalledWith('l-42');
+    const onSuccess = vi.fn();
+    render(
+      <ToastProvider>
+        <ListingForm
+          user={{
+            id: 'u-donor',
+            username: 'acme_lab',
+            org_name: 'Acme Lab',
+            account_type: 'Corporate/Lab Donor',
+            region: 'North America',
+          }}
+          onSuccess={onSuccess}
+        />
+      </ToastProvider>
+    );
+
+    await user.type(screen.getByLabelText(/item title/i), 'Used Whiteboard');
+    await user.selectOptions(screen.getByLabelText(/category/i), 'Office Supplies');
+    await user.selectOptions(screen.getByLabelText(/condition/i), 'Bad');
+    await user.selectOptions(screen.getByLabelText(/country/i), 'United States');
+    await user.type(screen.getByLabelText(/city or area/i), 'Boston');
+    await user.click(screen.getByLabelText(/safety, prohibited items/i));
+    await user.click(screen.getByRole('button', { name: /publish listing/i }));
+
+    await waitFor(() => expect(createListingMock).toHaveBeenCalledTimes(1));
+    const [payload] = createListingMock.mock.calls[0];
+    expect(payload.condition).toBe('Bad');
+    expect(payload.location).toBe('Boston');
+    expect(payload).not.toHaveProperty('city_zip');
+    expect(payload).not.toHaveProperty('likes_count');
+    expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 });

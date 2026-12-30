@@ -27,9 +27,9 @@ export function PrivacyPolicyModal({ onClose }) {
 
         <div className="overflow-y-auto px-5 py-4 text-[13px] text-[#374151] leading-relaxed space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="bg-[#EFF6FF] border border-[#DBEAFE] rounded-xl p-3">
-              <p className="text-[12px] font-bold text-[#1D4ED8] mb-0.5">Zero ad tracking</p>
-              <p className="text-[12px] text-[#374151]">
+            <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-3">
+              <p className="text-[12px] font-bold text-[#111827] mb-0.5">Zero ad tracking</p>
+              <p className="text-[12px] text-[#6B7280]">
                 No advertising cookies, no data brokers, and cookieless aggregate performance analytics only.
               </p>
             </div>
@@ -45,24 +45,24 @@ export function PrivacyPolicyModal({ onClose }) {
             <h2 className="text-[13px] font-bold text-[#111827]">1. What we store</h2>
             <p>
               Account info (email, username, role, organization, region, phone, and optional institutional website/tax
-              ID), plus listings, photos, likes, bookmarks, claims, and handoff messages you create.
+              ID), plus listings, photos, bookmarks, claims, and handoff messages you create.
             </p>
           </section>
 
           <section className="space-y-1">
             <h2 className="text-[13px] font-bold text-[#111827]">2. Server-side PIN escrow</h2>
             <p>
-              Every 6-digit handoff PIN is generated and checked strictly on our server with automatic 5-attempt lockout
-              and 7-day reservation expiry.
+              Every 6-digit handoff PIN is generated and checked strictly on our server with automatic 5-attempt lockout.
+              Uncollected holds automatically release back to Available after 7 days without deleting the listing.
             </p>
           </section>
 
           <section className="space-y-1">
             <h2 className="text-[13px] font-bold text-[#111827]">3. Export or delete anytime</h2>
             <p>
-              Download a full JSON archive of your data or permanently erase your account, uploads, messages, likes, and
+              Download a full JSON archive of your data or permanently erase your account, uploads, messages, and
               bookmarks anytime inside <strong>Settings</strong>. Questions? Email{' '}
-              <a href="mailto:eqovely@gmail.com" className="text-[#2563EB] font-semibold underline">
+              <a href="mailto:eqovely@gmail.com" className="text-[#111827] font-semibold underline">
                 eqovely@gmail.com
               </a>
               .
@@ -74,7 +74,7 @@ export function PrivacyPolicyModal({ onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-5 py-2 rounded-lg transition-colors text-[13px]"
+            className="bg-[#111827] hover:bg-[#1F2937] text-white font-semibold px-5 py-2 rounded-lg transition-colors text-[13px]"
           >
             Done
           </button>
@@ -148,7 +148,7 @@ export function TermsModal({ onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-5 py-2 rounded-lg transition-colors text-[13px]"
+            className="bg-[#111827] hover:bg-[#1F2937] text-white font-semibold px-5 py-2 rounded-lg transition-colors text-[13px]"
           >
             I Understand
           </button>
@@ -164,7 +164,7 @@ export function ProhibitedItemsModal({ onClose }) {
       <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl max-h-[84dvh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3.5 bg-[#111827] text-white shrink-0">
           <div className="flex items-center gap-2">
-            <IconShield className="w-4 h-4 text-blue-400" />
+            <IconShield className="w-4 h-4 text-gray-300" />
             <h1 id="prohibited-title" className="font-display text-[15.5px] font-bold">
               Safety &amp; Allowed Items Guide
             </h1>
@@ -188,7 +188,7 @@ export function ProhibitedItemsModal({ onClose }) {
                   key={cat}
                   className="inline-flex items-center gap-1 text-[12px] font-medium bg-[#F3F4F6] text-[#374151] px-2.5 py-1 rounded-md"
                 >
-                  <IconCheck className="w-3 h-3 text-[#2563EB]" /> {cat}
+                  <IconCheck className="w-3 h-3 text-[#111827]" /> {cat}
                 </span>
               ))}
             </div>
@@ -205,7 +205,7 @@ export function ProhibitedItemsModal({ onClose }) {
 
           <p className="text-[12px] text-[#6B7280]">
             See a listing that breaks these rules? Click the report flag icon on the card or email{' '}
-            <a href="mailto:eqovely@gmail.com" className="text-[#2563EB] font-semibold underline">
+            <a href="mailto:eqovely@gmail.com" className="text-[#111827] font-semibold underline">
               eqovely@gmail.com
             </a>
             .
@@ -216,7 +216,7 @@ export function ProhibitedItemsModal({ onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-5 py-2 rounded-lg text-[13px]"
+            className="bg-[#111827] hover:bg-[#1F2937] text-white font-semibold px-5 py-2 rounded-lg text-[13px]"
           >
             Got it
           </button>
@@ -269,7 +269,7 @@ export function ContactModal({ onClose }) {
           </h1>
           <p className="text-[#6B7280] text-[13px] mb-4">
             Email us anytime at{' '}
-            <a href="mailto:eqovely@gmail.com" className="font-semibold text-[#2563EB] underline">
+            <a href="mailto:eqovely@gmail.com" className="font-semibold text-[#111827] underline">
               eqovely@gmail.com
             </a>{' '}
             for feedback, questions, or partnerships.
@@ -280,13 +280,13 @@ export function ContactModal({ onClose }) {
               <a
                 key={opt.title}
                 href={opt.href}
-                className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-[#F9FAFB] hover:bg-[#EFF6FF] border border-[#E5E7EB] hover:border-[#BFDBFE] transition-colors"
+                className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-[#F9FAFB] hover:bg-[#F3F4F6] border border-[#E5E7EB] hover:border-[#9CA3AF] transition-colors"
               >
                 <div>
                   <p className="text-[13px] font-semibold text-[#111827]">{opt.title}</p>
                   <p className="text-[12px] text-[#6B7280] mt-0.5">{opt.desc}</p>
                 </div>
-                <IconEmail className="w-4 h-4 text-[#2563EB] shrink-0" />
+                <IconEmail className="w-4 h-4 text-[#111827] shrink-0" />
               </a>
             ))}
           </div>

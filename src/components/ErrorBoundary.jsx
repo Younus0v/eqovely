@@ -33,7 +33,7 @@ export default class ErrorBoundary extends React.Component {
             <button
               type="button"
               onClick={() => this.setState({ error: null })}
-              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-5 py-2.5 rounded-lg transition-colors text-[13.5px]"
+              className="bg-[#111827] hover:bg-[#1F2937] text-white font-semibold px-5 py-2.5 rounded-lg transition-colors text-[13.5px]"
             >
               Try Again
             </button>

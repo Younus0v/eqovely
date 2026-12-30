@@ -48,7 +48,7 @@ export default function ClaimedItemsView({
   const handleCancel = async (listing) => {
     try {
       await cancelPendingClaim(listing.id);
-      showToast('Claim released.', 'info');
+      showToast('Claim released. The listing is back in the marketplace.', 'info');
       load();
       onRefresh?.();
     } catch (err) {
@@ -59,14 +59,16 @@ export default function ClaimedItemsView({
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-6">
-        <h1 className="font-display text-[22px] font-bold text-[#141619]">Claimed Items</h1>
-        <p className="text-[13px] text-[#596470] mt-0.5">
-          Your private 6-digit pickup codes — share only in person after inspecting the item. Reservations hold for 7 days (up to 3 active claims at once).
+        <h1 className="font-display text-[22px] font-bold text-[#111827]">Claimed Items</h1>
+        <p className="text-[13px] text-[#6B7280] mt-0.5 leading-relaxed">
+          Your private 6-digit pickup codes — share only in person after inspecting the item. If pickup isn&apos;t
+          confirmed within 7 days, the hold simply releases back to Available so items don&apos;t get stuck (listings are
+          never deleted).
         </p>
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-xl border border-[#DDE2E7] overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
           {[1, 2, 3].map((i) => (
             <SkeletonRow key={i} />
           ))}
@@ -88,9 +90,9 @@ export default function ClaimedItemsView({
             const isTransferred = l.status === 'transferred';
 
             return (
-              <div key={l.id} className="bg-white border border-[#DDE2E7] rounded-xl p-5">
+              <div key={l.id} className="bg-white border border-[#E5E7EB] rounded-xl p-5">
                 <div className="flex items-start gap-4">
-                  <div className="w-16 h-16 rounded-lg bg-[#EEF1F4] overflow-hidden shrink-0 flex items-center justify-center text-[#94A3B8]">
+                  <div className="w-16 h-16 rounded-lg bg-[#F3F4F6] overflow-hidden shrink-0 flex items-center justify-center text-[#9CA3AF]">
                     {img ? (
                       <img src={img} alt={l.title} className="w-full h-full object-cover" />
                     ) : (
@@ -99,44 +101,44 @@ export default function ClaimedItemsView({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <h2 className="font-display text-[16px] font-bold text-[#141619]">{l.title}</h2>
-                      <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded ${STATUS_BADGE[l.status] || 'bg-[#EEF1F4] text-[#596470]'}`}>
+                      <h2 className="font-display text-[16px] font-bold text-[#111827]">{l.title}</h2>
+                      <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded ${STATUS_BADGE[l.status] || 'bg-[#F3F4F6] text-[#6B7280]'}`}>
                         {STATUS_LABEL[l.status] || l.status}
                       </span>
                     </div>
-                    <p className="text-[12px] text-[#596470] mt-0.5">
+                    <p className="text-[12px] text-[#6B7280] mt-0.5">
                       {l.category} · {l.pickup_method || 'Local Pickup'} · {[l.location, l.country].filter(Boolean).join(', ') || 'See details'} · {timeAgo(l.created_at)}
                     </p>
                     {(l.owner_org_name || l.owner_username) && (
-                      <p className="text-[12px] text-[#596470] mt-0.5">
-                        Donor: <span className="text-[#141619] font-medium">{l.owner_org_name || l.owner_username}</span>
+                      <p className="text-[12px] text-[#6B7280] mt-0.5">
+                        Donor: <span className="text-[#111827] font-medium">{l.owner_org_name || l.owner_username}</span>
                       </p>
                     )}
                   </div>
                 </div>
 
                 {isPending && pin && (
-                  <div className="mt-4 bg-[#EFF6FF] border border-[#DBEAFE] rounded-xl p-4">
+                  <div className="mt-4 bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-4">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <p className="text-[11.5px] font-semibold text-[#1D4ED8]">
+                      <p className="text-[11.5px] font-semibold text-[#111827] uppercase tracking-wider">
                         Private Pickup PIN
                       </p>
                       {l.claim?.expires_at && (
-                        <span className="text-[11px] font-mono text-[#596470]">
+                        <span className="text-[11px] font-mono text-[#6B7280]">
                           {(() => {
                             const daysLeft = Math.max(
                               0,
                               Math.ceil((new Date(l.claim.expires_at).getTime() - Date.now()) / 86_400_000)
                             );
                             return daysLeft === 0
-                              ? 'Expires today'
-                              : `Expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
+                              ? 'Hold releases today'
+                              : `Hold releases in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
                           })()}
                         </span>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-mono text-[26px] font-bold text-[#1D4ED8] tracking-[0.25em] tabular-nums">
+                      <span className="font-mono text-[26px] font-bold text-[#111827] tracking-[0.25em] tabular-nums">
                         {pin}
                       </span>
                       <button
@@ -145,14 +147,14 @@ export default function ClaimedItemsView({
                           navigator.clipboard?.writeText(String(pin));
                           showToast('PIN copied.', 'success');
                         }}
-                        className="flex items-center gap-1.5 text-[12px] font-semibold text-[#141619] bg-white border border-[#DDE2E7] px-3 py-1.5 rounded-lg hover:bg-[#EEF1F4]"
+                        className="flex items-center gap-1.5 text-[12px] font-semibold text-[#111827] bg-white border border-[#D1D5DB] px-3 py-1.5 rounded-lg hover:bg-[#F3F4F6]"
                       >
                         <IconCopy className="w-3.5 h-3.5" /> Copy PIN
                       </button>
                       <button
                         type="button"
                         onClick={() => onOpenChat?.(l)}
-                        className="flex items-center gap-1.5 text-[12px] font-semibold text-[#141619] bg-white border border-[#DDE2E7] px-3 py-1.5 rounded-lg hover:bg-[#EEF1F4]"
+                        className="flex items-center gap-1.5 text-[12px] font-semibold text-[#111827] bg-white border border-[#D1D5DB] px-3 py-1.5 rounded-lg hover:bg-[#F3F4F6]"
                       >
                         <IconMsg className="w-3.5 h-3.5" /> Message Donor
                       </button>

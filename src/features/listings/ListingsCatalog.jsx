@@ -8,7 +8,6 @@ import {
   IconBookmark,
   IconGlobe,
   IconGrid,
-  IconHeart,
   IconList,
   IconLoader,
   IconSearch,
@@ -25,13 +24,14 @@ import {
   claimListing,
   fetchListings,
   fetchMyFlaggedIds,
-  fetchMyLikedIds,
   fetchSavedListingIds,
-  toggleListingLike,
   toggleSavedListing,
 } from '../../lib/api';
 import { trackEvent } from '../../lib/analytics';
 import { useToast } from '../../contexts/ToastContext';
+
+// Instant stale-while-revalidate cache so switching tabs renders in 0ms without skeleton flashes
+const catalogCache = new Map();
 
 export default function ListingsCatalog({
   user,
@@ -44,16 +44,19 @@ export default function ListingsCatalog({
   onRefresh,
   onPostItem,
 }) {
-  const [listings, setListings] = useState([]);
-  const [flaggedIds, setFlaggedIds] = useState(() => new Set());
-  const [savedIds, setSavedIds] = useState(() => new Set());
-  const [likedIds, setLikedIds] = useState(() => new Set());
-  const [loading, setLoading] = useState(true);
+  const cacheKey = user?.id || 'guest';
+  const cached = catalogCache.get(cacheKey);
+
+  const [listings, setListings] = useState(() => cached?.listings || []);
+  const [flaggedIds, setFlaggedIds] = useState(() => cached?.flaggedIds || new Set());
+  const [savedIds, setSavedIds] = useState(() => cached?.savedIds || new Set());
+  const [loading, setLoading] = useState(() => !cached);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(12);
 
-  // Filters & view state
-  const [quickTab, setQuickTab] = useState('all'); // all | available | saved | liked
+  // Filters & view state — default browse shows Available items only (claimed items leave the open feed)
+  const [quickTab, setQuickTab] = useState('available'); // available | saved
   const [catFilter, setCatFilter] = useState('All');
   const [conditionFilter, setConditionFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All Regions');
@@ -68,35 +71,60 @@ export default function ListingsCatalog({
   const [selectedListingId, setSelectedListingId] = useState(null);
   const [pinModalData, setPinModalData] = useState(null);
 
+  const searchInputRef = useRef(null);
   const searchTimer = useRef(null);
   const locTimer = useRef(null);
   const showToast = useToast();
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [rows, myFlags, mySaved, myLiked] = await Promise.all([
-        fetchListings(),
-        user ? fetchMyFlaggedIds(user.id) : Promise.resolve(new Set()),
-        user ? fetchSavedListingIds(user.id) : Promise.resolve(new Set()),
-        user ? fetchMyLikedIds(user.id) : Promise.resolve(new Set()),
-      ]);
-      setListings(rows);
-      setFlaggedIds(myFlags);
-      setSavedIds(mySaved);
-      setLikedIds(myLiked);
-      onListingsLoaded?.(rows);
-    } catch (err) {
-      setError(err.message || 'Unable to load listings.');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, onListingsLoaded]);
+  // Keyboard "/" shortcut to focus search (like Linear / GitHub)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) {
+        return;
+      }
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const loadData = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent && !catalogCache.has(cacheKey)) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+      setError(null);
+      try {
+        const [rows, myFlags, mySaved] = await Promise.all([
+          fetchListings(),
+          user ? fetchMyFlaggedIds(user.id) : Promise.resolve(new Set()),
+          user ? fetchSavedListingIds(user.id) : Promise.resolve(new Set()),
+        ]);
+        catalogCache.set(cacheKey, { listings: rows, flaggedIds: myFlags, savedIds: mySaved });
+        setListings(rows);
+        setFlaggedIds(myFlags);
+        setSavedIds(mySaved);
+        onListingsLoaded?.(rows);
+      } catch (err) {
+        if (!catalogCache.has(cacheKey)) {
+          setError(err.message || 'Unable to load listings.');
+        }
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [cacheKey, user, onListingsLoaded]
+  );
 
   useEffect(() => {
-    loadData();
-  }, [loadData, refreshTrigger]);
+    loadData({ silent: catalogCache.has(cacheKey) });
+  }, [loadData, refreshTrigger, cacheKey]);
 
   useEffect(() => {
     if (!deepLinkListingId || listings.length === 0) return;
@@ -116,19 +144,22 @@ export default function ListingsCatalog({
       try {
         const res = await claimListing(listing.id);
         trackEvent('listing_claimed', { category: listing.category || 'Other' });
-        setListings((prev) =>
-          prev.map((l) =>
+        setListings((prev) => {
+          const updated = prev.map((l) =>
             l.id === listing.id ? { ...l, status: 'pending', claimer_id: user?.id } : l
-          )
-        );
+          );
+          const entry = catalogCache.get(cacheKey);
+          if (entry) catalogCache.set(cacheKey, { ...entry, listings: updated });
+          return updated;
+        });
         setPinModalData({ pin: res.pin, listing });
-        showToast('Item claimed! Share your 6-digit PIN at pickup.', 'success');
+        showToast('Item claimed! View your 6-digit PIN anytime under Claimed.', 'success');
         onRefresh?.();
       } catch (err) {
         showToast(err.message || 'Could not claim this listing.', 'error');
       }
     },
-    [user?.id, showToast, onRefresh]
+    [cacheKey, user?.id, showToast, onRefresh]
   );
 
   const handleToggleSave = useCallback(
@@ -139,6 +170,8 @@ export default function ListingsCatalog({
         const next = new Set(prev);
         if (wasSaved) next.delete(listingId);
         else next.add(listingId);
+        const entry = catalogCache.get(cacheKey);
+        if (entry) catalogCache.set(cacheKey, { ...entry, savedIds: next });
         return next;
       });
       try {
@@ -155,50 +188,7 @@ export default function ListingsCatalog({
         showToast(err.message || 'Could not update bookmark.', 'error');
       }
     },
-    [user?.id, savedIds, showToast]
-  );
-
-  const handleToggleLike = useCallback(
-    async (listingId) => {
-      if (!user?.id) return;
-      const wasLiked = likedIds.has(listingId);
-      const delta = wasLiked ? -1 : 1;
-
-      setLikedIds((prev) => {
-        const next = new Set(prev);
-        if (wasLiked) next.delete(listingId);
-        else next.add(listingId);
-        return next;
-      });
-      setListings((prev) =>
-        prev.map((l) =>
-          l.id === listingId
-            ? { ...l, likes_count: Math.max(0, (l.likes_count || 0) + delta) }
-            : l
-        )
-      );
-
-      try {
-        const nowLiked = await toggleListingLike(listingId, user.id, wasLiked);
-        if (nowLiked) trackEvent('listing_liked');
-      } catch (err) {
-        setLikedIds((prev) => {
-          const next = new Set(prev);
-          if (wasLiked) next.add(listingId);
-          else next.delete(listingId);
-          return next;
-        });
-        setListings((prev) =>
-          prev.map((l) =>
-            l.id === listingId
-              ? { ...l, likes_count: Math.max(0, (l.likes_count || 0) - delta) }
-              : l
-          )
-        );
-        showToast(err.message || 'Could not update like.', 'error');
-      }
-    },
-    [user?.id, likedIds, showToast]
+    [cacheKey, user?.id, savedIds, showToast]
   );
 
   const activeListings = useMemo(
@@ -206,15 +196,18 @@ export default function ListingsCatalog({
     [listings]
   );
 
+  const availableListings = useMemo(
+    () => activeListings.filter((l) => l.status === 'available'),
+    [activeListings]
+  );
+
+  const baseForTab = useMemo(
+    () => (quickTab === 'saved' ? activeListings.filter((l) => savedIds.has(l.id)) : availableListings),
+    [quickTab, activeListings, availableListings, savedIds]
+  );
+
   const filtered = useMemo(() => {
-    let f = activeListings;
-    if (quickTab === 'available') {
-      f = f.filter((l) => l.status === 'available');
-    } else if (quickTab === 'saved') {
-      f = f.filter((l) => savedIds.has(l.id));
-    } else if (quickTab === 'liked') {
-      f = f.filter((l) => likedIds.has(l.id));
-    }
+    let f = baseForTab;
     if (catFilter !== 'All') {
       f = f.filter((l) => l.category === catFilter);
     }
@@ -258,9 +251,6 @@ export default function ListingsCatalog({
           (l.organization || l.owner_org_name || l.owner_username || '').toLowerCase().includes(sq)
       );
     }
-    if (sortBy === 'liked') {
-      return [...f].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
-    }
     if (sortBy === 'quantity') {
       return [...f].sort((a, b) => (b.quantity || 0) - (a.quantity || 0));
     }
@@ -271,10 +261,7 @@ export default function ListingsCatalog({
     }
     return f;
   }, [
-    activeListings,
-    quickTab,
-    savedIds,
-    likedIds,
+    baseForTab,
     catFilter,
     conditionFilter,
     pickupFilter,
@@ -285,25 +272,20 @@ export default function ListingsCatalog({
   ]);
 
   const categoryCounts = useMemo(() => {
-    const counts = { All: activeListings.length };
-    for (const l of activeListings) {
+    const counts = { All: baseForTab.length };
+    for (const l of baseForTab) {
       if (l.category) counts[l.category] = (counts[l.category] || 0) + 1;
     }
     return counts;
-  }, [activeListings]);
-
-  const availableCount = useMemo(
-    () => activeListings.filter((l) => l.status === 'available').length,
-    [activeListings]
-  );
+  }, [baseForTab]);
 
   const activeChips = useMemo(() => {
     const chips = [];
-    if (quickTab !== 'all') {
+    if (quickTab === 'saved') {
       chips.push({
         key: 'quickTab',
-        label: quickTab === 'available' ? 'Available only' : quickTab === 'saved' ? 'Saved' : 'Liked',
-        clear: () => setQuickTab('all'),
+        label: 'Saved',
+        clear: () => setQuickTab('available'),
       });
     }
     if (catFilter !== 'All') chips.push({ key: 'cat', label: catFilter, clear: () => setCatFilter('All') });
@@ -334,7 +316,7 @@ export default function ListingsCatalog({
   }, [quickTab, catFilter, conditionFilter, regionFilter, pickupFilter, locationQuery, searchQuery]);
 
   const clearFilters = () => {
-    setQuickTab('all');
+    setQuickTab('available');
     setCatFilter('All');
     setConditionFilter('All');
     setPickupFilter('All');
@@ -350,7 +332,7 @@ export default function ListingsCatalog({
 
   return (
     <div>
-      {/* Top marketplace header + quick tabs */}
+      {/* Top marketplace header + view toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="font-display text-[20px] font-bold text-[#111827]">
@@ -359,7 +341,7 @@ export default function ListingsCatalog({
           <p className="text-[12.5px] text-[#6B7280]">
             {loading
               ? 'Loading items…'
-              : `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'} shown · ${availableCount} available now`}
+              : `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'} ${quickTab === 'saved' ? 'saved' : 'available now'}`}
           </p>
         </div>
 
@@ -391,11 +373,11 @@ export default function ListingsCatalog({
 
           <button
             type="button"
-            onClick={loadData}
-            disabled={loading}
+            onClick={() => loadData({ silent: true })}
+            disabled={loading || refreshing}
             className="h-8 text-[12px] font-semibold text-[#374151] hover:bg-[#F3F4F6] bg-white border border-[#E5E7EB] px-3 rounded-lg flex items-center gap-1.5"
           >
-            {loading && <IconLoader className="w-3.5 h-3.5" />} Refresh
+            {(loading || refreshing) && <IconLoader className="w-3.5 h-3.5" />} Refresh
           </button>
         </div>
       </div>
@@ -409,19 +391,20 @@ export default function ListingsCatalog({
               <IconSearch className="w-4 h-4" />
             </span>
             <input
+              ref={searchInputRef}
               type="search"
               value={searchInput}
               onChange={(e) => {
                 const v = e.target.value;
                 setSearchInput(v);
                 clearTimeout(searchTimer.current);
-                searchTimer.current = setTimeout(() => setSearchQuery(v), 200);
+                searchTimer.current = setTimeout(() => setSearchQuery(v), 150);
               }}
-              placeholder="Search items, categories, cities, or donors…"
+              placeholder="Search items, categories, cities, or donors…  (press /)"
               aria-label="Search listings"
               autoCorrect="off"
               spellCheck={false}
-              className="w-full h-9 pl-9 pr-9 text-[13px] bg-[#F7F8F9] focus:bg-white border border-[#E5E7EB] focus:border-[#2563EB] rounded-lg focus:outline-none text-[#111827]"
+              className="w-full h-9 pl-9 pr-9 text-[13px] bg-[#F7F8F9] focus:bg-white border border-[#E5E7EB] focus:border-[#111827] rounded-lg focus:outline-none text-[#111827]"
             />
             {searchInput && (
               <button
@@ -440,10 +423,8 @@ export default function ListingsCatalog({
 
           <div className="flex items-center gap-1.5 overflow-x-auto">
             {[
-              { id: 'all', label: `All (${activeListings.length})` },
-              { id: 'available', label: `Available (${availableCount})` },
+              { id: 'available', label: `Available (${availableListings.length})` },
               { id: 'saved', label: `Saved (${savedIds.size})`, icon: <IconBookmark filled={quickTab === 'saved'} className="w-3 h-3" /> },
-              { id: 'liked', label: `Liked (${likedIds.size})`, icon: <IconHeart filled={quickTab === 'liked'} className="w-3 h-3" /> },
             ].map((t) => (
               <button
                 key={t.id}
@@ -452,7 +433,7 @@ export default function ListingsCatalog({
                 aria-pressed={quickTab === t.id}
                 className={`h-9 px-3 rounded-lg text-[12px] font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${
                   quickTab === t.id
-                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                    ? 'bg-[#111827] text-white border-[#111827]'
                     : 'bg-white text-[#374151] border-[#E5E7EB] hover:bg-[#F3F4F6]'
                 }`}
               >
@@ -501,7 +482,7 @@ export default function ListingsCatalog({
             aria-label="Filter by condition"
             value={conditionFilter}
             onChange={(e) => setConditionFilter(e.target.value)}
-            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
+            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
           >
             <option value="All">Condition: All</option>
             {ITEM_CONDITIONS.map((c) => (
@@ -515,7 +496,7 @@ export default function ListingsCatalog({
             aria-label="Filter by region"
             value={regionFilter}
             onChange={(e) => setRegionFilter(e.target.value)}
-            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
+            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
           >
             {REGIONS.map((r) => (
               <option key={r} value={r}>
@@ -528,7 +509,7 @@ export default function ListingsCatalog({
             aria-label="Filter by pickup method"
             value={pickupFilter}
             onChange={(e) => setPickupFilter(e.target.value)}
-            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
+            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
           >
             <option value="All">Pickup: All</option>
             {PICKUP_METHODS.map((pm) => (
@@ -546,20 +527,19 @@ export default function ListingsCatalog({
               const v = e.target.value;
               setLocationInput(v);
               clearTimeout(locTimer.current);
-              locTimer.current = setTimeout(() => setLocationQuery(v), 200);
+              locTimer.current = setTimeout(() => setLocationQuery(v), 150);
             }}
             placeholder="City or country…"
-            className="h-8 text-[12px] border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
+            className="h-8 text-[12px] border border-[#E5E7EB] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
           />
 
           <select
             aria-label="Sort listings"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827] col-span-2 sm:col-span-1"
+            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827] col-span-2 sm:col-span-1"
           >
             <option value="newest">Sort: Newest</option>
-            <option value="liked">Sort: Most liked</option>
             <option value="quantity">Sort: Highest qty</option>
             <option value="trusted">Sort: Verified donors</option>
           </select>
@@ -571,14 +551,14 @@ export default function ListingsCatalog({
             {activeChips.map((chip) => (
               <span
                 key={chip.key}
-                className="inline-flex items-center gap-1 text-[11.5px] font-medium bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE] px-2 py-0.5 rounded-md"
+                className="inline-flex items-center gap-1 text-[11.5px] font-medium bg-[#F3F4F6] text-[#111827] border border-[#E5E7EB] px-2 py-0.5 rounded-md"
               >
                 {chip.label}
                 <button
                   type="button"
                   onClick={chip.clear}
                   aria-label={`Remove filter ${chip.label}`}
-                  className="hover:text-[#1D4ED8]"
+                  className="text-[#6B7280] hover:text-[#111827]"
                 >
                   <IconX className="w-3 h-3" />
                 </button>
@@ -605,7 +585,7 @@ export default function ListingsCatalog({
       ) : error ? (
         <div className="bg-white border border-red-200 rounded-xl p-10 text-center">
           <p className="text-red-700 text-[13.5px] font-medium mb-3">{error}</p>
-          <button type="button" onClick={loadData} className="text-[#2563EB] text-[13px] font-semibold underline">
+          <button type="button" onClick={() => loadData()} className="text-[#111827] text-[13px] font-semibold underline">
             Try again
           </button>
         </div>
@@ -615,8 +595,6 @@ export default function ListingsCatalog({
           title={
             quickTab === 'saved'
               ? 'No saved listings yet'
-              : quickTab === 'liked'
-              ? 'No liked listings yet'
               : searchQuery
               ? `No results for "${searchQuery}"`
               : 'No matching listings'
@@ -624,12 +602,10 @@ export default function ListingsCatalog({
           body={
             quickTab === 'saved'
               ? 'Click the bookmark icon on any listing to save it here.'
-              : quickTab === 'liked'
-              ? 'Click the heart icon on any listing to like it.'
               : activeChips.length > 0
               ? 'Try removing one of your active filters to see more surplus items.'
               : isDonor
-              ? 'Publish the first surplus lot for schools or community recipients.'
+              ? 'Publish a surplus lot for schools, nonprofits, or community recipients.'
               : 'Check back soon as donors add new surplus items.'
           }
           action={activeChips.length > 0 ? 'Clear Filters' : isDonor ? 'Post an Item' : null}
@@ -655,15 +631,18 @@ export default function ListingsCatalog({
                 viewMode={viewMode}
                 isFlaggedByMe={flaggedIds.has(listing.id)}
                 isSavedByMe={savedIds.has(listing.id)}
-                isLikedByMe={likedIds.has(listing.id)}
                 onToggleSave={handleToggleSave}
-                onToggleLike={handleToggleLike}
                 onClaimRequest={handleClaimRequest}
-                onDelete={(id) => setListings((p) => p.filter((x) => x.id !== id))}
+                onDelete={(id) =>
+                  setListings((p) => {
+                    const next = p.filter((x) => x.id !== id);
+                    const entry = catalogCache.get(cacheKey);
+                    if (entry) catalogCache.set(cacheKey, { ...entry, listings: next });
+                    return next;
+                  })
+                }
                 onTransferred={(id) => {
-                  setListings((p) =>
-                    p.map((x) => (x.id === id ? { ...x, status: 'transferred' } : x))
-                  );
+                  setListings((p) => p.map((x) => (x.id === id ? { ...x, status: 'transferred' } : x)));
                   onRefresh?.();
                 }}
                 onUpdate={(updated) =>
@@ -706,9 +685,7 @@ export default function ListingsCatalog({
             listing={activeDetail}
             user={user}
             isSavedByMe={savedIds.has(activeDetail.id)}
-            isLikedByMe={likedIds.has(activeDetail.id)}
             onToggleSave={handleToggleSave}
-            onToggleLike={handleToggleLike}
             onClose={() => setSelectedListingId(null)}
             onClaimRequest={handleClaimRequest}
             onOpenChat={onOpenChat}

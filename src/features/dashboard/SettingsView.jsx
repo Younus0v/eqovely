@@ -110,7 +110,7 @@ function ChangePasswordModal({ onClose }) {
           <button
             type="submit"
             disabled={saving}
-            className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+            className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
           >
             {saving ? <><IconLoader /> Updating…</> : <><IconCheck /> Update Password</>}
           </button>
@@ -359,7 +359,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
         <button
           type="submit"
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+          className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
         >
           {saving ? <><IconLoader /> Saving…</> : <><IconCheck /> Save Changes</>}
         </button>
@@ -380,8 +380,8 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
       {/* Data & Privacy */}
       <div className="bg-white border border-[#DDE2E7] rounded-xl p-6">
         <h2 className="font-display text-[15px] font-bold text-[#141619] mb-1">Data &amp; Privacy (GDPR)</h2>
-        <p className="text-[12.5px] text-[#465B54] mb-4">
-          Download a complete JSON export of your profile, listings, likes, bookmarks, claims, messages, and notifications.
+        <p className="text-[12.5px] text-[#6B7280] mb-4">
+          Download a complete JSON export of your profile, listings, bookmarks, claims, messages, and notifications.
         </p>
         <button
           type="button"

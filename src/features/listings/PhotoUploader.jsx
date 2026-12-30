@@ -82,8 +82,8 @@ export default function PhotoUploader({ userId, onChange }) {
         }}
         className={`relative border-2 border-dashed rounded-xl p-5 text-center transition-colors ${
           isDragging
-            ? 'border-[#2563EB] bg-[#EFF6FF]'
-            : 'border-[#D1D5DB] hover:border-[#2563EB] hover:bg-[#F9FAFB]'
+            ? 'border-[#111827] bg-[#F3F4F6]'
+            : 'border-[#D1D5DB] hover:border-[#111827] hover:bg-[#F9FAFB]'
         }`}
       >
         <input
@@ -110,7 +110,7 @@ export default function PhotoUploader({ userId, onChange }) {
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="text-[13px] font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
+                className="text-[13px] font-semibold text-[#111827] hover:text-[#374151]"
               >
                 Drop photos here or <span className="underline">browse</span>
               </button>
@@ -142,7 +142,7 @@ export default function PhotoUploader({ userId, onChange }) {
                 <IconX className="w-3 h-3" />
               </button>
               {i === 0 && (
-                <span className="absolute bottom-1.5 left-1.5 bg-[#2563EB] text-white text-[9.5px] font-semibold px-1.5 py-0.5 rounded">
+                <span className="absolute bottom-1.5 left-1.5 bg-[#111827] text-white text-[9.5px] font-semibold px-1.5 py-0.5 rounded">
                   Cover
                 </span>
               )}

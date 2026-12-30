@@ -34,7 +34,7 @@ function PageLoader() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-[#F7F8F9] gap-3 text-[#6B7280]">
       <BrandLogo size={38} />
-      <IconLoader className="w-5 h-5 text-[#2563EB]" />
+      <IconLoader className="w-5 h-5 text-[#111827]" />
     </div>
   );
 }
@@ -45,7 +45,6 @@ function AppShell() {
     loading,
     isAdmin,
     isDonor,
-    isRecipient,
     isPasswordRecovery,
     clearPasswordRecovery,
     updateLocalUser,
@@ -148,7 +147,6 @@ function AppShell() {
             user={user}
             isAdmin={isAdmin}
             isDonor={isDonor}
-            isRecipient={isRecipient}
             dashView={dashView}
             setDashView={setDashView}
             onSignOut={signOut}
