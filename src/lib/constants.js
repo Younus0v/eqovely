@@ -13,11 +13,18 @@ export const CATEGORIES = [
 ];
 
 export const ITEM_CONDITIONS = [
-  'New / Sealed',
-  'Like New',
+  'New',
   'Good',
-  'Fair / Functional',
+  'Fair',
+  'Bad',
 ];
+
+export const CONDITION_BADGE = {
+  New: 'bg-blue-50 text-blue-700 border-blue-200',
+  Good: 'bg-gray-100 text-gray-700 border-gray-200',
+  Fair: 'bg-amber-50 text-amber-800 border-amber-200',
+  Bad: 'bg-red-50 text-red-700 border-red-200',
+};
 
 export const PICKUP_METHODS = [
   'Local Pickup',
@@ -47,6 +54,66 @@ export const REGIONS = [
   'Other',
 ];
 
+export const COUNTRY_TO_REGION = {
+  Algeria: 'Africa',
+  Argentina: 'South America',
+  Australia: 'Asia Pacific',
+  Austria: 'Europe',
+  Bahrain: 'Middle East',
+  Bangladesh: 'South Asia',
+  Belgium: 'Europe',
+  Brazil: 'South America',
+  Canada: 'North America',
+  Chile: 'South America',
+  China: 'Asia Pacific',
+  Colombia: 'South America',
+  Denmark: 'Europe',
+  Egypt: 'Middle East',
+  Ethiopia: 'Africa',
+  Finland: 'Europe',
+  France: 'Europe',
+  Germany: 'Europe',
+  Ghana: 'Africa',
+  Greece: 'Europe',
+  India: 'South Asia',
+  Indonesia: 'Asia Pacific',
+  Ireland: 'Europe',
+  Italy: 'Europe',
+  Japan: 'Asia Pacific',
+  Jordan: 'Middle East',
+  Kenya: 'Africa',
+  'South Korea': 'Asia Pacific',
+  Kuwait: 'Middle East',
+  Malaysia: 'Asia Pacific',
+  Mexico: 'North America',
+  Morocco: 'Africa',
+  Netherlands: 'Europe',
+  'New Zealand': 'Asia Pacific',
+  Nigeria: 'Africa',
+  Norway: 'Europe',
+  Oman: 'Middle East',
+  Pakistan: 'South Asia',
+  Philippines: 'Asia Pacific',
+  Portugal: 'Europe',
+  Qatar: 'Middle East',
+  Russia: 'Europe',
+  'Saudi Arabia': 'Middle East',
+  Singapore: 'Asia Pacific',
+  'South Africa': 'Africa',
+  Spain: 'Europe',
+  Sweden: 'Europe',
+  Switzerland: 'Europe',
+  Turkey: 'Middle East',
+  'United Arab Emirates': 'Middle East',
+  'United Kingdom': 'Europe',
+  'United States': 'North America',
+};
+
+export function inferRegionFromCountry(country) {
+  if (!country) return '';
+  return COUNTRY_TO_REGION[country] || '';
+}
+
 export const ACCOUNT_TYPES = [
   'Individual Donor',
   'Corporate/Lab Donor',
@@ -58,21 +125,23 @@ export const DONOR_ACCOUNT_TYPES = ['Individual Donor', 'Corporate/Lab Donor'];
 export const RECIPIENT_ACCOUNT_TYPES = ['School/Non-Profit Recipient', 'Individual Recipient'];
 export const ORG_ACCOUNT_TYPES = ['Corporate/Lab Donor', 'School/Non-Profit Recipient'];
 
+// Clean, restrained top-company neutral category pill style (no rainbow clutter)
+const NEUTRAL_CAT = 'bg-gray-100 text-gray-700 border-gray-200';
 export const CATEGORY_COLORS = {
-  Technology: 'bg-sky-50 text-sky-900 border-sky-200',
-  Furniture: 'bg-amber-50 text-amber-900 border-amber-200',
-  'Office Supplies': 'bg-teal-50 text-teal-900 border-teal-200',
-  'Educational Materials': 'bg-emerald-50 text-emerald-900 border-emerald-200',
-  'Books & Media': 'bg-indigo-50 text-indigo-900 border-indigo-200',
-  'Clothing & Textiles': 'bg-rose-50 text-rose-900 border-rose-200',
-  'Tools & Hardware': 'bg-orange-50 text-orange-900 border-orange-200',
-  Other: 'bg-stone-100 text-stone-800 border-stone-200',
+  Technology: NEUTRAL_CAT,
+  Furniture: NEUTRAL_CAT,
+  'Office Supplies': NEUTRAL_CAT,
+  'Educational Materials': NEUTRAL_CAT,
+  'Books & Media': NEUTRAL_CAT,
+  'Clothing & Textiles': NEUTRAL_CAT,
+  'Tools & Hardware': NEUTRAL_CAT,
+  Other: NEUTRAL_CAT,
 };
 
 export const OWNER_TYPE_BADGE = {
-  'Corporate/Lab Donor': { label: 'Org Donor', cls: 'bg-[#0B4F3F] text-white' },
-  'Individual Donor': { label: 'Individual Donor', cls: 'bg-[#EBF3F0] text-[#0B4F3F]' },
-  'School/Non-Profit Recipient': { label: 'Verified Org', cls: 'bg-amber-100 text-amber-900' },
+  'Corporate/Lab Donor': { label: 'Org Donor', cls: 'bg-gray-900 text-white' },
+  'Individual Donor': { label: 'Donor', cls: 'bg-gray-100 text-gray-700' },
+  'School/Non-Profit Recipient': { label: 'Verified Org', cls: 'bg-blue-50 text-blue-700' },
 };
 
 export const EWASTE_WEIGHTS = {
@@ -87,23 +156,23 @@ export const EWASTE_WEIGHTS = {
 };
 
 export const STATUS_BADGE = {
-  available: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+  available: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
   pending: 'bg-amber-50 text-amber-800 border border-amber-200',
   claimed: 'bg-amber-50 text-amber-800 border border-amber-200',
-  transferred: 'bg-zinc-100 text-zinc-700 border border-zinc-200',
+  transferred: 'bg-gray-100 text-gray-600 border border-gray-200',
   removed: 'bg-red-50 text-red-700 border border-red-200',
 };
 
 export const STATUS_LABEL = {
   available: 'Available',
-  pending: 'Pending Handoff',
+  pending: 'Pending Pickup',
   claimed: 'Claimed',
   transferred: 'Transferred',
   removed: 'Removed',
 };
 
 export const MAX_PHOTOS = 6;
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB (matches Supabase Storage bucket limit)
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg',
   'image/png',

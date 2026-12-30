@@ -11,6 +11,7 @@ import {
   PROHIBITED_ITEMS,
   RECIPIENT_ACCOUNT_TYPES,
   REGIONS,
+  inferRegionFromCountry,
 } from '../../lib/constants';
 import { createListing } from '../../lib/api';
 import { trackEvent } from '../../lib/analytics';
@@ -56,7 +57,14 @@ export default function ListingForm({ user, onSuccess }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [name]: value };
+      if (name === 'country') {
+        const inferred = inferRegionFromCountry(value);
+        if (inferred) next.region_country = inferred;
+      }
+      return next;
+    });
     if (error) setError(null);
   };
 
@@ -105,7 +113,10 @@ export default function ListingForm({ user, onSuccess }) {
         location: cleanText(form.city_zip, 120) || null,
         city_zip: cleanText(form.city_zip, 120) || null,
         country: form.country,
-        region_country: form.region_country || user.region || null,
+        region_country:
+          form.region_country ||
+          inferRegionFromCountry(form.country) ||
+          (REGIONS.includes(user.region) ? user.region : null),
         images: form.images,
         image_url: form.images.length > 0 ? JSON.stringify(form.images) : null,
         owner_id: user.id,
@@ -143,8 +154,8 @@ export default function ListingForm({ user, onSuccess }) {
   };
 
   const inp =
-    'w-full bg-white border border-[#DCE3DF] rounded-lg px-3.5 py-2.5 text-[15px] sm:text-[14px] text-[#10201B] placeholder-[#899C95] focus:outline-none focus:border-[#0B4F3F] transition-colors';
-  const lbl = 'block text-[12px] font-semibold text-[#10201B] mb-1.5';
+    'w-full bg-white border border-[#D1D5DB] rounded-lg px-3 py-2 text-[14px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB] transition-colors';
+  const lbl = 'block text-[12px] font-semibold text-[#111827] mb-1';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
@@ -368,20 +379,20 @@ export default function ListingForm({ user, onSuccess }) {
               />
             </div>
 
-            <div className={`rounded-xl border p-4 transition-colors ${agreed ? 'bg-emerald-50 border-emerald-200' : 'bg-[#F8F9FA] border-[#DDE2E7]'}`}>
+            <div className={`rounded-xl border p-3.5 transition-colors ${agreed ? 'bg-[#EFF6FF] border-[#BFDBFE]' : 'bg-[#F9FAFB] border-[#E5E7EB]'}`}>
               <div className="flex items-start gap-3">
                 <input
                   id="listing-safety-agree"
                   type="checkbox"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-[#141619] shrink-0 cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-[#2563EB] shrink-0 cursor-pointer"
                 />
                 <label htmlFor="listing-safety-agree" className="cursor-pointer">
-                  <p className="text-[13px] font-semibold text-[#141619]">
+                  <p className="text-[12.5px] font-semibold text-[#111827]">
                     Safety, Prohibited Items &amp; As-Is Agreement
                   </p>
-                  <p className="text-[12px] text-[#596470] mt-0.5 leading-relaxed">
+                  <p className="text-[11.5px] text-[#6B7280] mt-0.5 leading-relaxed">
                     I confirm this item is <strong>safe, lawful, non-hazardous</strong>, contains no medical
                     supplies, food, pharmaceuticals, live animals, recalled goods, or unwiped personal data, and is
                     offered strictly <strong>as-is</strong> directly to the recipient.
@@ -393,7 +404,7 @@ export default function ListingForm({ user, onSuccess }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-3 rounded-lg transition-colors text-[14.5px]"
+              className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-[14px]"
             >
               {submitting ? (
                 <>

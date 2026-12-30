@@ -4,13 +4,23 @@ import ListingDetailModal from './ListingDetailModal';
 import { RecipientPinModal } from './TransferModals';
 import { EmptyState, SkeletonCard } from '../../components/FeedbackUI';
 import {
+  CategoryIcon,
   IconBookmark,
   IconGlobe,
+  IconGrid,
+  IconHeart,
+  IconList,
   IconLoader,
   IconSearch,
   IconX,
 } from '../../components/Icons';
-import { CATEGORIES, PICKUP_METHODS, REGIONS } from '../../lib/constants';
+import {
+  CATEGORIES,
+  ITEM_CONDITIONS,
+  PICKUP_METHODS,
+  REGIONS,
+  inferRegionFromCountry,
+} from '../../lib/constants';
 import {
   claimListing,
   fetchListings,
@@ -40,16 +50,21 @@ export default function ListingsCatalog({
   const [likedIds, setLikedIds] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [visibleCount, setVisibleCount] = useState(9);
+  const [visibleCount, setVisibleCount] = useState(12);
+
+  // Filters & view state
+  const [quickTab, setQuickTab] = useState('all'); // all | available | saved | liked
   const [catFilter, setCatFilter] = useState('All');
-  const [savedOnly, setSavedOnly] = useState(false);
+  const [conditionFilter, setConditionFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All Regions');
   const [pickupFilter, setPickupFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
+  const [viewMode, setViewMode] = useState('grid'); // grid | list
   const [locationInput, setLocationInput] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+
   const [selectedListingId, setSelectedListingId] = useState(null);
   const [pinModalData, setPinModalData] = useState(null);
 
@@ -93,8 +108,8 @@ export default function ListingsCatalog({
   }, [deepLinkListingId, listings, onClearDeepLink]);
 
   useEffect(() => {
-    setVisibleCount(9);
-  }, [catFilter, savedOnly, regionFilter, pickupFilter, sortBy, locationQuery, searchQuery]);
+    setVisibleCount(12);
+  }, [quickTab, catFilter, conditionFilter, regionFilter, pickupFilter, sortBy, locationQuery, searchQuery]);
 
   const handleClaimRequest = useCallback(
     async (listing) => {
@@ -131,7 +146,6 @@ export default function ListingsCatalog({
         if (nowSaved) trackEvent('listing_bookmarked');
         showToast(nowSaved ? 'Saved to bookmarks.' : 'Removed from bookmarks.', 'info');
       } catch (err) {
-        // Roll back optimistic state on error
         setSavedIds((prev) => {
           const next = new Set(prev);
           if (wasSaved) next.add(listingId);
@@ -168,7 +182,6 @@ export default function ListingsCatalog({
         const nowLiked = await toggleListingLike(listingId, user.id, wasLiked);
         if (nowLiked) trackEvent('listing_liked');
       } catch (err) {
-        // Roll back optimistic state on error
         setLikedIds((prev) => {
           const next = new Set(prev);
           if (wasLiked) next.add(listingId);
@@ -195,39 +208,54 @@ export default function ListingsCatalog({
 
   const filtered = useMemo(() => {
     let f = activeListings;
-    if (savedOnly) {
+    if (quickTab === 'available') {
+      f = f.filter((l) => l.status === 'available');
+    } else if (quickTab === 'saved') {
       f = f.filter((l) => savedIds.has(l.id));
+    } else if (quickTab === 'liked') {
+      f = f.filter((l) => likedIds.has(l.id));
     }
     if (catFilter !== 'All') {
       f = f.filter((l) => l.category === catFilter);
+    }
+    if (conditionFilter !== 'All') {
+      f = f.filter((l) => (l.condition || 'Good') === conditionFilter);
     }
     if (pickupFilter !== 'All') {
       f = f.filter((l) => (l.pickup_method || 'Local Pickup') === pickupFilter);
     }
     if (regionFilter !== 'All Regions') {
       const rLower = regionFilter.toLowerCase();
-      f = f.filter(
-        (l) =>
+      f = f.filter((l) => {
+        const inferred = inferRegionFromCountry(l.country);
+        return (
           (l.region_country || '') === regionFilter ||
           (l.owner_region || '') === regionFilter ||
-          (l.location || '').toLowerCase().includes(rLower)
-      );
+          inferred === regionFilter ||
+          (l.location || '').toLowerCase().includes(rLower) ||
+          (l.country || '').toLowerCase().includes(rLower)
+        );
+      });
     }
     if (locationQuery.trim()) {
-      const lq = locationQuery.toLowerCase();
+      const lq = locationQuery.trim().toLowerCase();
       f = f.filter(
         (l) =>
           (l.location || '').toLowerCase().includes(lq) ||
-          (l.country || '').toLowerCase().includes(lq)
+          (l.country || '').toLowerCase().includes(lq) ||
+          (l.region_country || '').toLowerCase().includes(lq)
       );
     }
     if (searchQuery.trim()) {
-      const sq = searchQuery.toLowerCase();
+      const sq = searchQuery.trim().toLowerCase();
       f = f.filter(
         (l) =>
           (l.title || '').toLowerCase().includes(sq) ||
           (l.description || '').toLowerCase().includes(sq) ||
-          (l.organization || l.owner_org_name || '').toLowerCase().includes(sq)
+          (l.category || '').toLowerCase().includes(sq) ||
+          (l.location || '').toLowerCase().includes(sq) ||
+          (l.country || '').toLowerCase().includes(sq) ||
+          (l.organization || l.owner_org_name || l.owner_username || '').toLowerCase().includes(sq)
       );
     }
     if (sortBy === 'liked') {
@@ -244,9 +272,11 @@ export default function ListingsCatalog({
     return f;
   }, [
     activeListings,
-    savedOnly,
+    quickTab,
     savedIds,
+    likedIds,
     catFilter,
+    conditionFilter,
     pickupFilter,
     regionFilter,
     locationQuery,
@@ -255,27 +285,58 @@ export default function ListingsCatalog({
   ]);
 
   const categoryCounts = useMemo(() => {
-    const counts = { All: 0 };
+    const counts = { All: activeListings.length };
     for (const l of activeListings) {
-      if (l.status === 'available') {
-        counts.All += 1;
-        counts[l.category] = (counts[l.category] || 0) + 1;
-      }
+      if (l.category) counts[l.category] = (counts[l.category] || 0) + 1;
     }
     return counts;
   }, [activeListings]);
 
-  const hasActiveFilters =
-    savedOnly ||
-    catFilter !== 'All' ||
-    pickupFilter !== 'All' ||
-    regionFilter !== 'All Regions' ||
-    Boolean(locationQuery) ||
-    Boolean(searchQuery);
+  const availableCount = useMemo(
+    () => activeListings.filter((l) => l.status === 'available').length,
+    [activeListings]
+  );
+
+  const activeChips = useMemo(() => {
+    const chips = [];
+    if (quickTab !== 'all') {
+      chips.push({
+        key: 'quickTab',
+        label: quickTab === 'available' ? 'Available only' : quickTab === 'saved' ? 'Saved' : 'Liked',
+        clear: () => setQuickTab('all'),
+      });
+    }
+    if (catFilter !== 'All') chips.push({ key: 'cat', label: catFilter, clear: () => setCatFilter('All') });
+    if (conditionFilter !== 'All') chips.push({ key: 'cond', label: `Condition: ${conditionFilter}`, clear: () => setConditionFilter('All') });
+    if (regionFilter !== 'All Regions') chips.push({ key: 'reg', label: regionFilter, clear: () => setRegionFilter('All Regions') });
+    if (pickupFilter !== 'All') chips.push({ key: 'pick', label: pickupFilter, clear: () => setPickupFilter('All') });
+    if (locationQuery.trim()) {
+      chips.push({
+        key: 'loc',
+        label: `Location: ${locationQuery.trim()}`,
+        clear: () => {
+          setLocationInput('');
+          setLocationQuery('');
+        },
+      });
+    }
+    if (searchQuery.trim()) {
+      chips.push({
+        key: 'q',
+        label: `"${searchQuery.trim()}"`,
+        clear: () => {
+          setSearchInput('');
+          setSearchQuery('');
+        },
+      });
+    }
+    return chips;
+  }, [quickTab, catFilter, conditionFilter, regionFilter, pickupFilter, locationQuery, searchQuery]);
 
   const clearFilters = () => {
-    setSavedOnly(false);
+    setQuickTab('all');
     setCatFilter('All');
+    setConditionFilter('All');
     setPickupFilter('All');
     setRegionFilter('All Regions');
     setLocationInput('');
@@ -289,78 +350,121 @@ export default function ListingsCatalog({
 
   return (
     <div>
-      {/* Marketplace header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      {/* Top marketplace header + quick tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="font-display text-[22px] font-bold text-[#10201B]">
-            Browse Surplus
+          <h1 className="font-display text-[20px] font-bold text-[#111827]">
+            Marketplace
           </h1>
-          <p className="text-[13px] text-[#465B54] mt-0.5">
-            Filter available equipment, furniture, books, and supplies by category, region, or pickup method.
+          <p className="text-[12.5px] text-[#6B7280]">
+            {loading
+              ? 'Loading items…'
+              : `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'} shown · ${availableCount} available now`}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="text-[12.5px] font-semibold text-[#0B4F3F] hover:bg-[#EBF3F0] bg-white border border-[#DCE3DF] px-3.5 py-2 rounded-lg flex items-center gap-1.5"
-        >
-          {loading && <IconLoader />} Refresh
-        </button>
-      </div>
-
-      {/* Search & filters */}
-      <search aria-label="Filter surplus listings" className="space-y-3 mb-6">
-        <div className="relative">
-          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#596470]">
-            <IconSearch />
-          </div>
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => {
-              const v = e.target.value;
-              setSearchInput(v);
-              clearTimeout(searchTimer.current);
-              searchTimer.current = setTimeout(() => setSearchQuery(v), 250);
-            }}
-            placeholder="Search by title, description, or organization…"
-            aria-label="Search listings"
-            autoCorrect="off"
-            spellCheck={false}
-            className="w-full pl-10 pr-10 py-2.5 text-[14px] bg-white border border-[#DCE3DF] focus:border-[#0B4F3F] rounded-xl focus:outline-none text-[#10201B]"
-          />
-          {searchInput && (
+        <div className="flex items-center gap-2">
+          <div className="inline-flex items-center bg-white border border-[#E5E7EB] rounded-lg p-0.5">
             <button
               type="button"
-              onClick={() => {
-                setSearchInput('');
-                setSearchQuery('');
-              }}
-              aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#596470] hover:text-[#141619] p-1"
+              onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+              aria-pressed={viewMode === 'grid'}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewMode === 'grid' ? 'bg-[#111827] text-white' : 'text-[#6B7280] hover:text-[#111827]'
+              }`}
             >
-              <IconX />
+              <IconGrid className="w-3.5 h-3.5" />
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              aria-label="List view"
+              aria-pressed={viewMode === 'list'}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewMode === 'list' ? 'bg-[#111827] text-white' : 'text-[#6B7280] hover:text-[#111827]'
+              }`}
+            >
+              <IconList className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
           <button
             type="button"
-            onClick={() => setSavedOnly((v) => !v)}
-            aria-pressed={savedOnly}
-            className={`text-[12px] font-semibold px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap flex items-center gap-1.5 ${
-              savedOnly
-                ? 'bg-[#F59E0B] text-[#10201B] border-[#F59E0B]'
-                : 'bg-white text-[#10201B] border-[#DCE3DF] hover:border-[#0B4F3F]'
-            }`}
+            onClick={loadData}
+            disabled={loading}
+            className="h-8 text-[12px] font-semibold text-[#374151] hover:bg-[#F3F4F6] bg-white border border-[#E5E7EB] px-3 rounded-lg flex items-center gap-1.5"
           >
-            <IconBookmark filled={savedOnly} className="w-3 h-3" />
-            Saved ({savedIds.size})
+            {loading && <IconLoader className="w-3.5 h-3.5" />} Refresh
           </button>
+        </div>
+      </div>
 
+      {/* Search & filter controls */}
+      <search aria-label="Filter surplus listings" className="bg-white border border-[#E5E7EB] rounded-xl p-3.5 mb-5 space-y-3">
+        {/* Search row + quick views */}
+        <div className="flex flex-col lg:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]">
+              <IconSearch className="w-4 h-4" />
+            </span>
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => {
+                const v = e.target.value;
+                setSearchInput(v);
+                clearTimeout(searchTimer.current);
+                searchTimer.current = setTimeout(() => setSearchQuery(v), 200);
+              }}
+              placeholder="Search items, categories, cities, or donors…"
+              aria-label="Search listings"
+              autoCorrect="off"
+              spellCheck={false}
+              className="w-full h-9 pl-9 pr-9 text-[13px] bg-[#F7F8F9] focus:bg-white border border-[#E5E7EB] focus:border-[#2563EB] rounded-lg focus:outline-none text-[#111827]"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  setSearchQuery('');
+                }}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#111827] p-0.5"
+              >
+                <IconX className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            {[
+              { id: 'all', label: `All (${activeListings.length})` },
+              { id: 'available', label: `Available (${availableCount})` },
+              { id: 'saved', label: `Saved (${savedIds.size})`, icon: <IconBookmark filled={quickTab === 'saved'} className="w-3 h-3" /> },
+              { id: 'liked', label: `Liked (${likedIds.size})`, icon: <IconHeart filled={quickTab === 'liked'} className="w-3 h-3" /> },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setQuickTab(t.id)}
+                aria-pressed={quickTab === t.id}
+                className={`h-9 px-3 rounded-lg text-[12px] font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${
+                  quickTab === t.id
+                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                    : 'bg-white text-[#374151] border-[#E5E7EB] hover:bg-[#F3F4F6]'
+                }`}
+              >
+                {t.icon}
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Category strip */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
           {['All', ...CATEGORIES].map((cat) => {
             const count = categoryCounts[cat] || 0;
             const active = catFilter === cat;
@@ -369,17 +473,18 @@ export default function ListingsCatalog({
                 key={cat}
                 type="button"
                 onClick={() => setCatFilter(cat)}
-                className={`text-[12px] font-medium px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+                className={`text-[12px] font-medium px-2.5 py-1 rounded-lg border transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
                   active
-                    ? 'bg-[#0B4F3F] text-white border-[#0B4F3F]'
-                    : 'bg-white text-[#465B54] border-[#DCE3DF] hover:border-[#0B4F3F] hover:text-[#0B4F3F]'
+                    ? 'bg-[#111827] text-white border-[#111827]'
+                    : 'bg-[#F9FAFB] text-[#4B5563] border-[#E5E7EB] hover:border-[#9CA3AF] hover:text-[#111827]'
                 }`}
               >
+                {cat !== 'All' && <CategoryIcon category={cat} className="w-3 h-3 opacity-80" />}
                 {cat}
                 {count > 0 && (
                   <span
-                    className={`font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-[#EDF2EF] text-[#465B54]'
+                    className={`font-mono text-[10px] px-1 rounded tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#E5E7EB] text-[#4B5563]'
                     }`}
                   >
                     {count}
@@ -390,12 +495,27 @@ export default function ListingsCatalog({
           })}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {/* Detailed filters row */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          <select
+            aria-label="Filter by condition"
+            value={conditionFilter}
+            onChange={(e) => setConditionFilter(e.target.value)}
+            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
+          >
+            <option value="All">Condition: All</option>
+            {ITEM_CONDITIONS.map((c) => (
+              <option key={c} value={c}>
+                Condition: {c}
+              </option>
+            ))}
+          </select>
+
           <select
             aria-label="Filter by region"
             value={regionFilter}
             onChange={(e) => setRegionFilter(e.target.value)}
-            className="text-[12.5px] font-medium border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
+            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
           >
             {REGIONS.map((r) => (
               <option key={r} value={r}>
@@ -408,9 +528,9 @@ export default function ListingsCatalog({
             aria-label="Filter by pickup method"
             value={pickupFilter}
             onChange={(e) => setPickupFilter(e.target.value)}
-            className="text-[12.5px] font-medium border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
+            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
           >
-            <option value="All">All pickup methods</option>
+            <option value="All">Pickup: All</option>
             {PICKUP_METHODS.map((pm) => (
               <option key={pm} value={pm}>
                 {pm}
@@ -426,73 +546,113 @@ export default function ListingsCatalog({
               const v = e.target.value;
               setLocationInput(v);
               clearTimeout(locTimer.current);
-              locTimer.current = setTimeout(() => setLocationQuery(v), 250);
+              locTimer.current = setTimeout(() => setLocationQuery(v), 200);
             }}
             placeholder="City or country…"
-            className="text-[12.5px] border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
+            className="h-8 text-[12px] border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
           />
 
           <select
             aria-label="Sort listings"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="text-[12.5px] font-medium border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
+            className="h-8 text-[12px] font-medium border border-[#E5E7EB] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827] col-span-2 sm:col-span-1"
           >
-            <option value="newest">Sort: Newest first</option>
+            <option value="newest">Sort: Newest</option>
             <option value="liked">Sort: Most liked</option>
-            <option value="quantity">Sort: Highest quantity</option>
-            <option value="trusted">Sort: Most verified donors</option>
+            <option value="quantity">Sort: Highest qty</option>
+            <option value="trusted">Sort: Verified donors</option>
           </select>
         </div>
+
+        {/* Active filter chips */}
+        {activeChips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F3F4F6]">
+            {activeChips.map((chip) => (
+              <span
+                key={chip.key}
+                className="inline-flex items-center gap-1 text-[11.5px] font-medium bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE] px-2 py-0.5 rounded-md"
+              >
+                {chip.label}
+                <button
+                  type="button"
+                  onClick={chip.clear}
+                  aria-label={`Remove filter ${chip.label}`}
+                  className="hover:text-[#1D4ED8]"
+                >
+                  <IconX className="w-3 h-3" />
+                </button>
+              </span>
+            ))}
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="text-[11.5px] font-semibold text-[#6B7280] hover:text-[#111827] ml-1 underline"
+            >
+              Clear all
+            </button>
+          </div>
+        )}
       </search>
 
-      {/* Results grid */}
+      {/* Results */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
             <SkeletonCard key={i} />
           ))}
         </div>
       ) : error ? (
         <div className="bg-white border border-red-200 rounded-xl p-10 text-center">
-          <p className="text-red-700 text-[14px] font-medium mb-3">{error}</p>
-          <button type="button" onClick={loadData} className="text-[#141619] text-[13px] font-semibold underline">
+          <p className="text-red-700 text-[13.5px] font-medium mb-3">{error}</p>
+          <button type="button" onClick={loadData} className="text-[#2563EB] text-[13px] font-semibold underline">
             Try again
           </button>
         </div>
       ) : paginated.length === 0 ? (
         <EmptyState
-          icon={<IconGlobe className="w-7 h-7" />}
+          icon={<IconGlobe className="w-6 h-6" />}
           title={
-            savedOnly
+            quickTab === 'saved'
               ? 'No saved listings yet'
+              : quickTab === 'liked'
+              ? 'No liked listings yet'
               : searchQuery
               ? `No results for "${searchQuery}"`
               : 'No matching listings'
           }
           body={
-            savedOnly
-              ? 'Click the bookmark icon on any listing to save it here for quick access.'
-              : hasActiveFilters
-              ? 'Try clearing or broadening your search filters.'
+            quickTab === 'saved'
+              ? 'Click the bookmark icon on any listing to save it here.'
+              : quickTab === 'liked'
+              ? 'Click the heart icon on any listing to like it.'
+              : activeChips.length > 0
+              ? 'Try removing one of your active filters to see more surplus items.'
               : isDonor
               ? 'Publish the first surplus lot for schools or community recipients.'
               : 'Check back soon as donors add new surplus items.'
           }
-          action={hasActiveFilters ? 'Clear Filters' : isDonor ? 'Post an Item' : null}
+          action={activeChips.length > 0 ? 'Clear Filters' : isDonor ? 'Post an Item' : null}
           onAction={() => {
-            if (hasActiveFilters) clearFilters();
+            if (activeChips.length > 0) clearFilters();
             else onPostItem?.();
           }}
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div
+            className={
+              viewMode === 'list'
+                ? 'space-y-3'
+                : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'
+            }
+          >
             {paginated.map((listing) => (
               <ListingCard
                 key={listing.id}
                 listing={listing}
                 user={user}
+                viewMode={viewMode}
                 isFlaggedByMe={flaggedIds.has(listing.id)}
                 isSavedByMe={savedIds.has(listing.id)}
                 isLikedByMe={likedIds.has(listing.id)}
@@ -525,11 +685,11 @@ export default function ListingsCatalog({
           </div>
 
           {hasMore && (
-            <div className="flex justify-center mt-8">
+            <div className="flex justify-center mt-6">
               <button
                 type="button"
-                onClick={() => setVisibleCount((c) => c + 9)}
-                className="bg-white border border-[#DDE2E7] hover:border-[#141619] text-[#141619] font-semibold px-7 py-2.5 rounded-lg transition-colors text-[13.5px]"
+                onClick={() => setVisibleCount((c) => c + 12)}
+                className="bg-white border border-[#D1D5DB] hover:border-[#111827] text-[#111827] font-semibold px-6 py-2 rounded-lg transition-colors text-[13px]"
               >
                 Load more ({filtered.length - visibleCount} remaining)
               </button>

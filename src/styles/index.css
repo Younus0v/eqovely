@@ -1,32 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-paper: #F6F7F4;
-  --color-sage: #EBF3F0;
+  --color-canvas: #F7F8F9;
   --color-surface: #FFFFFF;
-  --color-ink: #10201B;
-  --color-moss: #465B54;
-  --color-rule: #DCE3DF;
-  --color-subtle: #EDF2EF;
-  --color-forest: #0B4F3F;
-  --color-forest-dark: #083A2E;
-  --color-mint: #34D399;
-  --color-amber: #D97706;
-  --color-rose: #E11D48;
+  --color-ink: #111827;
+  --color-muted: #6B7280;
+  --color-rule: #E5E7EB;
+  --color-subtle: #F3F4F6;
+  --color-brand: #2563EB;
+  --color-brand-dark: #1D4ED8;
+  --color-brand-soft: #EFF6FF;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: var(--color-paper);
+    font-size: 15px;
+    background-color: var(--color-canvas);
     color: var(--color-ink);
-    accent-color: #0B4F3F;
-    caret-color: #0B4F3F;
+    accent-color: #2563EB;
+    caret-color: #2563EB;
   }
 
   * {
@@ -35,11 +33,11 @@
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    text-wrap: balance;
+    letter-spacing: -0.02em;
   }
 
   ::selection {
-    background-color: #0B4F3F;
+    background-color: #2563EB;
     color: #FFFFFF;
   }
 
@@ -47,17 +45,15 @@
     text-underline-offset: 3px;
   }
 
-  /* Refined keyboard-only focus ring (never shows harsh boxes on mouse/tap clicks) */
   :focus:not(:focus-visible) {
     outline: none;
   }
 
   :focus-visible {
-    outline: 2px solid rgba(11, 79, 63, 0.55);
+    outline: 2px solid rgba(37, 99, 235, 0.5);
     outline-offset: 2px;
   }
 
-  /* Native <dialog> defaults inside @layer base so Tailwind max-w-* utilities win cleanly */
   dialog:modal {
     overscroll-behavior: contain;
     margin: auto;
@@ -74,7 +70,7 @@
   }
 
   dialog::backdrop {
-    background: rgba(10, 31, 26, 0.58);
+    background: rgba(17, 24, 39, 0.52);
     backdrop-filter: blur(4px);
     overflow: hidden;
     overscroll-behavior: contain;
@@ -85,23 +81,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Scrollbar styling aligned with Evergreen & Warm Stone palette */
+/* Clean subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #EDF2EF;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #B9C8C1;
-  border-radius: 4px;
+  background: #D1D5DB;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #465B54;
+  background: #9CA3AF;
 }
 
 @keyframes eq-toast-in {
@@ -116,7 +112,7 @@
 }
 
 .animate-toast-in {
-  animation: eq-toast-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: eq-toast-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

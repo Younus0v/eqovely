@@ -115,7 +115,7 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
           id: 'l-99',
           title: 'Office Desks (Set of 6)',
           category: 'Furniture',
-          condition: 'Like New',
+          condition: 'Good',
           pickup_method: 'Local Pickup',
           quantity: 6,
           location: 'Riyadh',
@@ -129,8 +129,9 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
     );
 
     expect(screen.getByText('Office Desks (Set of 6)')).toBeInTheDocument();
-    expect(screen.getByText('Like New')).toBeInTheDocument();
+    expect(screen.getByText('Good')).toBeInTheDocument();
     expect(screen.getByText('Local Pickup')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /whatsapp/i })).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole('button', { name: /sign in free to claim or message donor/i })
@@ -173,6 +174,11 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
 
     expect(screen.getByLabelText(/item title/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/condition/i)).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^New$/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Good$/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Fair$/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Bad$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /like new/i })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/pickup \/ delivery option/i)).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /medical/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /food/i })).not.toBeInTheDocument();

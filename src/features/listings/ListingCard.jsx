@@ -3,6 +3,7 @@ import Modal from '../../components/Modal';
 import PhotoLightbox from '../../components/PhotoLightbox';
 import { CertificateModal, OwnerVerifyModal } from './TransferModals';
 import {
+  CategoryIcon,
   IconArrow,
   IconAward,
   IconBookmark,
@@ -17,13 +18,11 @@ import {
   IconMsg,
   IconShield,
   IconTrash,
-  IconWhatsApp,
   IconX,
 } from '../../components/Icons';
 import {
-  CATEGORY_COLORS,
+  CONDITION_BADGE,
   ITEM_CONDITIONS,
-  OWNER_TYPE_BADGE,
   PICKUP_METHODS,
 } from '../../lib/constants';
 import { parseListingImages, timeAgo } from '../../lib/format';
@@ -36,6 +35,7 @@ import {
 export default function ListingCard({
   listing,
   user,
+  viewMode = 'grid', // 'grid' | 'list'
   isFlaggedByMe = false,
   isSavedByMe = false,
   isLikedByMe = false,
@@ -58,7 +58,7 @@ export default function ListingCard({
     title: listing.title || '',
     description: listing.description || '',
     quantity: listing.quantity || '',
-    condition: listing.condition || 'Good',
+    condition: ITEM_CONDITIONS.includes(listing.condition) ? listing.condition : 'Good',
     pickup_method: listing.pickup_method || 'Local Pickup',
   });
   const [editSaving, setEditSaving] = useState(false);
@@ -68,15 +68,13 @@ export default function ListingCard({
   const [imgIdx, setImgIdx] = useState(0);
   const [imgError, setImgError] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState(null);
-  const [descExpanded, setDescExpanded] = useState(false);
 
   const images = parseListingImages(listing);
   const isOwner = Boolean(user && listing.owner_id === user.id);
   const isPending = listing.status === 'pending' || listing.status === 'claimed';
   const isTransferred = listing.status === 'transferred';
   const claimedByMe = Boolean(user && listing.claimer_id === user.id);
-  const categoryStyle = CATEGORY_COLORS[listing.category] || CATEGORY_COLORS.Other;
-  const ownerBadge = OWNER_TYPE_BADGE[listing.owner_type];
+  const condCls = CONDITION_BADGE[listing.condition] || CONDITION_BADGE.Good;
 
   const handleClaimClick = async () => {
     if (!user || isOwner || isPending || isTransferred) return;
@@ -143,192 +141,189 @@ export default function ListingCard({
     }
   };
 
-  const desc = listing.description || '';
-  const isLongDesc = desc.length > 115;
+  const isList = viewMode === 'list';
 
   return (
     <>
       <article
         onClick={onCardClick || undefined}
-        className={`group bg-white border rounded-2xl overflow-hidden flex flex-col transition-all ${
+        className={`group bg-white border rounded-xl overflow-hidden flex transition-all ${
+          isList ? 'flex-col sm:flex-row' : 'flex-col'
+        } ${
           isTransferred
-            ? 'opacity-70 border-[#EDF2EF]'
-            : 'border-[#DCE3DF] hover:border-[#0B4F3F] hover:shadow-sm'
+            ? 'opacity-70 border-[#F3F4F6]'
+            : 'border-[#E5E7EB] hover:border-[#9CA3AF] hover:shadow-sm'
         } ${onCardClick ? 'cursor-pointer' : ''}`}
       >
-        {images.length > 0 && !imgError && (
-          <div className="relative w-full h-44 bg-[#EEF1F4] overflow-hidden">
-            <img
-              src={images[imgIdx]}
-              alt={listing.title}
-              loading="lazy"
-              decoding="async"
-              onError={() => setImgError(true)}
-              onClick={(e) => {
-                e.stopPropagation();
-                setLightboxIdx(imgIdx);
-              }}
-              className="w-full h-full object-cover cursor-zoom-in"
-            />
-            {images.length > 1 && (
-              <div
-                className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {images.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-label={`View photo ${i + 1}`}
-                    onClick={() => setImgIdx(i)}
-                    className={`w-2 h-2 rounded-full transition-all ${
-                      i === imgIdx ? 'bg-white scale-125' : 'bg-white/55'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        {/* Photo / Clean Placeholder */}
+        <div
+          className={`relative bg-[#F3F4F6] overflow-hidden shrink-0 ${
+            isList ? 'w-full sm:w-44 aspect-[4/3] sm:aspect-auto sm:min-h-[140px]' : 'w-full aspect-[4/3]'
+          }`}
+        >
+          {images.length > 0 && !imgError ? (
+            <>
+              <img
+                src={images[imgIdx]}
+                alt={listing.title}
+                loading="lazy"
+                decoding="async"
+                onError={() => setImgError(true)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx(imgIdx);
+                }}
+                className="w-full h-full object-cover cursor-zoom-in group-hover:scale-[1.02] transition-transform duration-300"
+              />
+              {images.length > 1 && (
+                <div
+                  className="absolute bottom-2 left-0 right-0 flex justify-center gap-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {images.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={`View photo ${i + 1}`}
+                      onClick={() => setImgIdx(i)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        i === imgIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/60'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center text-[#9CA3AF] gap-1">
+              <CategoryIcon category={listing.category} className="w-7 h-7" />
+              <span className="text-[11px] font-medium">{listing.category || 'Surplus'}</span>
+            </div>
+          )}
 
-        <div className="p-4 sm:p-5 flex flex-col gap-3 flex-1">
+          <span className="absolute top-2 left-2 bg-white/95 text-[#111827] text-[10px] font-bold px-2 py-0.5 rounded border border-[#E5E7EB]">
+            FREE
+          </span>
+
+          {isPending && (
+            <span className="absolute top-2 right-2 bg-amber-50/95 text-amber-800 border border-amber-200 text-[10px] font-semibold px-2 py-0.5 rounded">
+              {claimedByMe ? 'Claimed by You' : 'Reserved'}
+            </span>
+          )}
+          {isTransferred && (
+            <span className="absolute top-2 right-2 bg-emerald-50/95 text-emerald-700 border border-emerald-200 text-[10px] font-semibold px-2 py-0.5 rounded">
+              Transferred
+            </span>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="p-3.5 flex flex-col gap-2 flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h3
-                className={`font-display font-bold text-[15.5px] leading-snug truncate ${
-                  isTransferred ? 'text-[#465B54]' : 'text-[#10201B] group-hover:text-[#0B4F3F]'
+                className={`font-semibold text-[14px] leading-snug truncate ${
+                  isTransferred ? 'text-[#6B7280]' : 'text-[#111827] group-hover:text-[#2563EB]'
                 }`}
               >
                 {listing.title || 'Untitled'}
               </h3>
               {(listing.organization || listing.owner_org_name || listing.owner_username) && (
-                <p className="text-[12px] text-[#465B54] mt-0.5 truncate">
+                <p className="text-[11.5px] text-[#6B7280] mt-0.5 truncate">
                   {listing.organization || listing.owner_org_name || listing.owner_username}
+                  {(listing.owner_transfers_completed || 0) >= 3 && (
+                    <span className="ml-1.5 text-[#2563EB] font-semibold">· Trusted</span>
+                  )}
                 </p>
               )}
             </div>
-            <div className="flex flex-col items-end gap-1 shrink-0">
-              {listing.category && (
-                <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded border ${categoryStyle}`}>
-                  {listing.category}
-                </span>
-              )}
-              {listing.created_at && (
-                <span className="text-[10.5px] text-[#596470]">{timeAgo(listing.created_at)}</span>
-              )}
-            </div>
+            {listing.created_at && (
+              <span className="text-[10.5px] text-[#9CA3AF] shrink-0 mt-0.5">
+                {timeAgo(listing.created_at)}
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {ownerBadge && (
-              <span className={`text-[10.5px] font-semibold px-2 py-0.5 rounded ${ownerBadge.cls}`}>
-                {ownerBadge.label}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {listing.category && (
+              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded bg-[#F3F4F6] text-[#374151]">
+                {listing.category}
               </span>
             )}
             {listing.condition && (
-              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded bg-[#F8F9FA] border border-[#DDE2E7] text-[#374151]">
+              <span className={`text-[10.5px] font-medium px-2 py-0.5 rounded border ${condCls}`}>
                 {listing.condition}
               </span>
             )}
             {listing.pickup_method && (
-              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded bg-[#F8F9FA] border border-[#DDE2E7] text-[#374151]">
+              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded bg-white border border-[#E5E7EB] text-[#4B5563]">
                 {listing.pickup_method}
               </span>
             )}
-            {(listing.owner_transfers_completed || 0) >= 3 && (
-              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
-                Trusted Donor
-              </span>
-            )}
-            {isPending && (
-              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900">
-                {claimedByMe ? 'Claimed by You' : 'Pending Handoff'}
-              </span>
-            )}
-            {isTransferred && (
-              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
-                Transferred
-              </span>
-            )}
           </div>
 
-          {desc && (
-            <div onClick={(e) => e.stopPropagation()}>
-              <p className="text-[13px] text-[#596470] leading-relaxed">
-                {isLongDesc && !descExpanded ? `${desc.slice(0, 115)}…` : desc}
-              </p>
-              {isLongDesc && (
-                <button
-                  type="button"
-                  onClick={() => setDescExpanded((p) => !p)}
-                  className="text-[12px] text-[#0B4F3F] hover:underline font-semibold mt-0.5"
-                >
-                  {descExpanded ? 'Show less' : 'Show more'}
-                </button>
-              )}
-            </div>
+          {listing.description && (
+            <p className="text-[12.5px] text-[#6B7280] leading-relaxed line-clamp-2">
+              {listing.description}
+            </p>
           )}
 
-          <div className="flex items-center gap-3 text-[12px] text-[#596470] flex-wrap">
-            {listing.quantity && (
-              <span className="flex items-center gap-1 font-mono text-[11.5px] text-[#141619] tabular-nums">
-                <IconBox className="w-3.5 h-3.5 text-[#596470]" /> {listing.quantity} units
-              </span>
-            )}
-            {(listing.country || listing.location) && (
-              <span className="flex items-center gap-1 truncate">
-                <IconMapPin />{' '}
-                {[listing.location, listing.country].filter(Boolean).join(', ')}
-              </span>
-            )}
+          <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#6B7280]">
+            <span className="flex items-center gap-1 truncate">
+              <IconMapPin className="w-3 h-3 shrink-0" />
+              {[listing.location, listing.country].filter(Boolean).join(', ') || 'See details'}
+            </span>
+            <span className="flex items-center gap-1 font-mono text-[11px] font-semibold text-[#111827] tabular-nums shrink-0">
+              <IconBox className="w-3 h-3 text-[#6B7280]" /> {listing.quantity || 1}
+            </span>
           </div>
 
+          {/* Action bar */}
           <div
-            className="flex items-center justify-between pt-3 border-t border-[#EEF1F4] gap-2 flex-wrap mt-auto"
+            className="flex items-center justify-between pt-2.5 border-t border-[#F3F4F6] gap-2 flex-wrap mt-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {isOwner ? (
               <div className="flex items-center justify-between gap-2 flex-wrap w-full">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   {isPending && (
                     <button
                       type="button"
                       onClick={() => setShowOwnerVerify(true)}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#0B4F3F] hover:bg-[#083A2E] rounded-lg px-3 py-1.5 transition-colors"
+                      className="flex items-center gap-1 text-[11.5px] font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg px-2.5 py-1.5 transition-colors"
                     >
-                      <IconShield /> Verify PIN
+                      <IconShield className="w-3.5 h-3.5" /> Verify PIN
                     </button>
                   )}
                   {isTransferred && (
                     <button
                       type="button"
                       onClick={() => setShowCertificate(true)}
-                      className="flex items-center gap-1 text-[12px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-2.5 py-1"
+                      className="flex items-center gap-1 text-[11.5px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-2.5 py-1"
                     >
                       <IconAward className="w-3.5 h-3.5" /> Record
                     </button>
                   )}
                   {!isPending && !isTransferred && (
-                    <span className="text-[11.5px] text-[#596470] font-medium">Awaiting claim</span>
+                    <span className="text-[11px] text-[#6B7280] font-medium">Your listing</span>
                   )}
                 </div>
 
                 {!isTransferred && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     {user && onToggleLike && (
                       <button
                         type="button"
                         onClick={() => onToggleLike(listing.id)}
                         aria-pressed={isLikedByMe}
                         aria-label={isLikedByMe ? 'Unlike listing' : 'Like listing'}
-                        title={isLikedByMe ? 'Unlike' : 'Like'}
-                        className={`inline-flex items-center gap-1 text-[11.5px] font-semibold px-2 py-1 rounded-lg border transition-colors ${
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg border transition-colors ${
                           isLikedByMe
                             ? 'text-rose-600 bg-rose-50 border-rose-200'
-                            : 'text-[#465B54] hover:text-rose-600 border-[#DCE3DF] hover:bg-rose-50/50'
+                            : 'text-[#6B7280] hover:text-rose-600 border-[#E5E7EB]'
                         }`}
                       >
-                        <IconHeart filled={isLikedByMe} className="w-3.5 h-3.5" />
+                        <IconHeart filled={isLikedByMe} className="w-3 h-3" />
                         <span className="tabular-nums">{listing.likes_count || 0}</span>
                       </button>
                     )}
@@ -339,80 +334,80 @@ export default function ListingCard({
                           title: listing.title || '',
                           description: listing.description || '',
                           quantity: listing.quantity || '',
-                          condition: listing.condition || 'Good',
+                          condition: ITEM_CONDITIONS.includes(listing.condition) ? listing.condition : 'Good',
                           pickup_method: listing.pickup_method || 'Local Pickup',
                         });
                         setEditError(null);
                         setShowEditModal(true);
                       }}
-                      className="flex items-center gap-1 text-[12px] font-medium text-[#10201B] hover:bg-[#EDF2EF] border border-[#DCE3DF] rounded-lg px-2.5 py-1"
+                      aria-label={`Edit ${listing.title}`}
+                      className="p-1.5 text-[#374151] hover:bg-[#F3F4F6] border border-[#E5E7EB] rounded-lg"
                     >
-                      <IconEdit /> Edit
+                      <IconEdit />
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowDeleteConfirm(true)}
                       disabled={deleting}
-                      className="flex items-center gap-1 text-[12px] font-medium text-red-700 hover:bg-red-50 border border-red-200 rounded-lg px-2.5 py-1"
+                      aria-label={`Delete ${listing.title}`}
+                      className="p-1.5 text-red-600 hover:bg-red-50 border border-red-200 rounded-lg"
                     >
-                      <IconTrash /> Delete
+                      <IconTrash />
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 flex-wrap w-full">
+              <div className="flex items-center justify-between gap-1.5 flex-wrap w-full">
                 <div>
                   {isTransferred ? (
                     claimedByMe ? (
                       <button
                         type="button"
                         onClick={() => setShowCertificate(true)}
-                        className="flex items-center gap-1 text-[12px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1"
+                        className="flex items-center gap-1 text-[11.5px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1"
                       >
                         <IconAward className="w-3.5 h-3.5" /> Record
                       </button>
                     ) : (
-                      <span className="text-[12px] text-[#596470]">Completed</span>
+                      <span className="text-[11.5px] text-[#6B7280]">Completed</span>
                     )
                   ) : claimedByMe ? (
-                    <span className="text-[12px] font-semibold text-amber-800">
-                      PIN Issued · Check Claimed
+                    <span className="text-[11.5px] font-semibold text-amber-700">
+                      PIN Issued · Claimed
                     </span>
                   ) : isPending ? (
-                    <span className="text-[12px] text-[#596470] font-medium">
-                      Reserved
-                    </span>
+                    <span className="text-[11.5px] text-[#6B7280] font-medium">Reserved</span>
                   ) : (
                     <button
                       type="button"
                       onClick={handleClaimClick}
                       disabled={claiming || !user}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold px-3.5 py-1.5 rounded-lg bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#EDF2EF] disabled:text-[#8FA59D] text-white transition-colors"
+                      className="flex items-center gap-1 text-[12px] font-semibold px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-white transition-colors"
                     >
                       {claiming ? (
-                        <IconLoader />
+                        <IconLoader className="w-3.5 h-3.5" />
                       ) : (
                         <>
-                          Claim Item <IconArrow className="w-3.5 h-3.5" />
+                          Claim <IconArrow className="w-3 h-3" />
                         </>
                       )}
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5">
                   {user && onToggleLike && (
                     <button
                       type="button"
                       onClick={() => onToggleLike(listing.id)}
                       aria-pressed={isLikedByMe}
                       aria-label={isLikedByMe ? 'Unlike listing' : 'Like listing'}
-                      title={isLikedByMe ? 'Liked' : 'Like this item'}
-                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-semibold transition-colors ${
+                      title={isLikedByMe ? 'Liked' : 'Like'}
+                      className={`inline-flex items-center gap-1 px-1.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
                         isLikedByMe
                           ? 'text-rose-600 bg-rose-50'
-                          : 'text-[#465B54] hover:text-rose-600 hover:bg-rose-50/70'
+                          : 'text-[#6B7280] hover:text-rose-600 hover:bg-rose-50'
                       }`}
                     >
                       <IconHeart filled={isLikedByMe} className="w-3.5 h-3.5" />
@@ -427,11 +422,11 @@ export default function ListingCard({
                       onClick={() => onToggleSave(listing.id)}
                       aria-pressed={isSavedByMe}
                       aria-label={isSavedByMe ? 'Remove bookmark' : 'Save listing'}
-                      title={isSavedByMe ? 'Saved' : 'Save for later'}
+                      title={isSavedByMe ? 'Saved' : 'Save'}
                       className={`p-1.5 rounded-lg transition-colors ${
                         isSavedByMe
-                          ? 'text-[#0B4F3F] bg-[#EBF3F0]'
-                          : 'text-[#465B54] hover:text-[#0B4F3F] hover:bg-[#EDF2EF]'
+                          ? 'text-[#2563EB] bg-[#EFF6FF]'
+                          : 'text-[#6B7280] hover:text-[#111827] hover:bg-[#F3F4F6]'
                       }`}
                     >
                       <IconBookmark filled={isSavedByMe} />
@@ -443,9 +438,9 @@ export default function ListingCard({
                       onClick={() => onOpenChat(listing)}
                       aria-label="Message donor"
                       title="Message donor"
-                      className="p-1.5 text-[#596470] hover:text-[#141619] rounded-lg hover:bg-[#EEF1F4] transition-colors"
+                      className="p-1.5 text-[#6B7280] hover:text-[#2563EB] rounded-lg hover:bg-[#EFF6FF] transition-colors"
                     >
-                      <IconMsg />
+                      <IconMsg className="w-3.5 h-3.5" />
                     </button>
                   )}
                   <button
@@ -455,35 +450,21 @@ export default function ListingCard({
                       onToast?.('Listing link copied.', 'success');
                     }}
                     aria-label="Copy listing link"
-                    title="Copy listing link"
-                    className="p-1.5 text-[#596470] hover:text-[#141619] rounded-lg hover:bg-[#EEF1F4] transition-colors"
+                    title="Copy link"
+                    className="p-1.5 text-[#6B7280] hover:text-[#111827] rounded-lg hover:bg-[#F3F4F6] transition-colors"
                   >
                     <IconCopy className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const text = encodeURIComponent(
-                        `Check out "${listing.title}" on Eqovely: ${window.location.origin}?listing=${listing.id}`
-                      );
-                      window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
-                    }}
-                    aria-label="Share on WhatsApp"
-                    title="Share on WhatsApp"
-                    className="p-1.5 text-[#596470] hover:text-emerald-700 rounded-lg hover:bg-emerald-50 transition-colors"
-                  >
-                    <IconWhatsApp />
                   </button>
                   {user && (
                     <button
                       type="button"
                       onClick={handleFlagToggle}
                       aria-label={isFlaggedByMe ? 'Remove report' : 'Report listing'}
-                      title={isFlaggedByMe ? 'Click to undo report' : 'Report listing'}
+                      title={isFlaggedByMe ? 'Remove report' : 'Report'}
                       className={`p-1.5 rounded-lg transition-colors ${
                         isFlaggedByMe
-                          ? 'text-red-700 bg-red-50'
-                          : 'text-[#596470] hover:text-red-700 hover:bg-red-50'
+                          ? 'text-red-600 bg-red-50'
+                          : 'text-[#6B7280] hover:text-red-600 hover:bg-red-50'
                       }`}
                     >
                       <IconFlag />
@@ -498,21 +479,21 @@ export default function ListingCard({
 
       {showDeleteConfirm && (
         <Modal open onClose={() => setShowDeleteConfirm(false)} labelledBy={`del-${listing.id}`} className="w-full max-w-sm">
-          <div className="bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-6 text-center">
-            <div className="w-11 h-11 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center mx-auto mb-4 text-red-700">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl p-6 text-center">
+            <div className="w-10 h-10 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center mx-auto mb-3.5 text-red-600">
               <IconTrash className="w-5 h-5" />
             </div>
-            <h1 id={`del-${listing.id}`} className="text-[17px] font-bold text-[#141619] mb-2">
+            <h1 id={`del-${listing.id}`} className="text-[16px] font-bold text-[#111827] mb-1.5">
               Delete listing?
             </h1>
-            <p className="text-[13px] text-[#596470] mb-6">
+            <p className="text-[13px] text-[#6B7280] mb-5">
               This permanently removes <strong>&ldquo;{listing.title}&rdquo;</strong> and its uploaded photos.
             </p>
             <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 py-2.5 text-[13.5px] font-semibold text-[#10201B] border border-[#DCE3DF] rounded-lg hover:bg-[#F6F7F4]"
+                className="flex-1 py-2 text-[13px] font-semibold text-[#111827] border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6]"
               >
                 Cancel
               </button>
@@ -520,7 +501,7 @@ export default function ListingCard({
                 type="button"
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
-                className="flex-1 py-2.5 text-[13.5px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg disabled:bg-[#94A3B8]"
+                className="flex-1 py-2 text-[13px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:bg-gray-300"
               >
                 {deleting ? 'Deleting…' : 'Delete'}
               </button>
@@ -531,26 +512,26 @@ export default function ListingCard({
 
       {showEditModal && (
         <Modal open onClose={() => setShowEditModal(false)} labelledBy={`edit-${listing.id}`} className="w-full max-w-md">
-          <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-6">
+          <div className="relative bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl p-6">
             <button
               type="button"
               onClick={() => setShowEditModal(false)}
               aria-label="Close edit dialog"
-              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
+              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#F3F4F6]"
             >
               <IconX />
             </button>
-            <h1 id={`edit-${listing.id}`} className="text-lg font-bold text-[#141619] mb-5">
+            <h1 id={`edit-${listing.id}`} className="text-[17px] font-bold text-[#111827] mb-4">
               Edit Listing
             </h1>
             {editError && (
-              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 text-[13px] text-red-800">
+              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5 text-[12.5px] text-red-700">
                 {editError}
               </div>
             )}
-            <form onSubmit={handleSaveEdit} className="space-y-4">
+            <form onSubmit={handleSaveEdit} className="space-y-3.5">
               <div>
-                <label htmlFor={`edit-title-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                <label htmlFor={`edit-title-${listing.id}`} className="block text-[12px] font-semibold text-[#111827] mb-1">
                   Title *
                 </label>
                 <input
@@ -559,19 +540,19 @@ export default function ListingCard({
                   onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
                   maxLength={100}
                   required
-                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor={`edit-cond-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                  <label htmlFor={`edit-cond-${listing.id}`} className="block text-[12px] font-semibold text-[#111827] mb-1">
                     Condition
                   </label>
                   <select
                     id={`edit-cond-${listing.id}`}
                     value={editForm.condition}
                     onChange={(e) => setEditForm((f) => ({ ...f, condition: e.target.value }))}
-                    className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
+                    className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13px]"
                   >
                     {ITEM_CONDITIONS.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -579,14 +560,14 @@ export default function ListingCard({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor={`edit-pickup-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                  <label htmlFor={`edit-pickup-${listing.id}`} className="block text-[12px] font-semibold text-[#111827] mb-1">
                     Pickup
                   </label>
                   <select
                     id={`edit-pickup-${listing.id}`}
                     value={editForm.pickup_method}
                     onChange={(e) => setEditForm((f) => ({ ...f, pickup_method: e.target.value }))}
-                    className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
+                    className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13px]"
                   >
                     {PICKUP_METHODS.map((pm) => (
                       <option key={pm} value={pm}>{pm}</option>
@@ -595,7 +576,7 @@ export default function ListingCard({
                 </div>
               </div>
               <div>
-                <label htmlFor={`edit-desc-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                <label htmlFor={`edit-desc-${listing.id}`} className="block text-[12px] font-semibold text-[#111827] mb-1">
                   Description
                 </label>
                 <textarea
@@ -604,11 +585,11 @@ export default function ListingCard({
                   value={editForm.description}
                   onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   maxLength={300}
-                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
                 />
               </div>
               <div>
-                <label htmlFor={`edit-qty-${listing.id}`} className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                <label htmlFor={`edit-qty-${listing.id}`} className="block text-[12px] font-semibold text-[#111827] mb-1">
                   Quantity
                 </label>
                 <input
@@ -617,13 +598,13 @@ export default function ListingCard({
                   min="1"
                   value={editForm.quantity}
                   onChange={(e) => setEditForm((f) => ({ ...f, quantity: e.target.value }))}
-                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={editSaving}
-                className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
               >
                 {editSaving ? (
                   <>

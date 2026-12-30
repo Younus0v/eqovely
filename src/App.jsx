@@ -32,9 +32,9 @@ const ListingDetailModal = lazy(() => import('./features/listings/ListingDetailM
 
 function PageLoader() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F6F7F4] gap-3 text-[#465B54]">
-      <BrandLogo size={44} />
-      <IconLoader className="w-5 h-5 text-[#0B4F3F]" />
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F7F8F9] gap-3 text-[#6B7280]">
+      <BrandLogo size={38} />
+      <IconLoader className="w-5 h-5 text-[#2563EB]" />
     </div>
   );
 }
@@ -59,6 +59,7 @@ function AppShell() {
   const [showTerms, setShowTerms] = useState(false);
   const [showSafety, setShowSafety] = useState(false);
   const [showContact, setShowContact] = useState(false);
+  const [publicSearch, setPublicSearch] = useState('');
   const [publicPreviewListing, setPublicPreviewListing] = useState(null);
   const [deepLinkListingId, setDeepLinkListingId] = useState(() => {
     try {
@@ -161,8 +162,10 @@ function AppShell() {
           />
         </Suspense>
       ) : (
-        <div className="font-sans antialiased text-[#10201B] bg-[#F6F7F4]">
+        <div className="font-sans antialiased text-[#111827] bg-[#F7F8F9]">
           <Navbar
+            searchQuery={publicSearch}
+            onSearchChange={setPublicSearch}
             onCatalog={() => scrollToId('catalog-preview')}
             onHowItWorks={() => scrollToId('how-it-works')}
             onMission={() => scrollToId('mission')}
@@ -176,6 +179,8 @@ function AppShell() {
               onDonate={() => setShowAuth(true)}
             />
             <LandingListingPreview
+              searchQuery={publicSearch}
+              onSearchChange={setPublicSearch}
               onAuth={() => setShowAuth(true)}
               onSelectListing={(item) => setPublicPreviewListing(item)}
             />

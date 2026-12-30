@@ -97,7 +97,7 @@ export default function NotificationBell({ user, isDonor = false, onNavigate }) 
       >
         <IconBell />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-[#F59E0B] text-[#10201B] text-[9px] font-bold rounded-full flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-[#2563EB] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -165,7 +165,7 @@ export default function NotificationBell({ user, isDonor = false, onNavigate }) 
                     <p className="text-[12.5px] text-[#374151] leading-relaxed">{n.message}</p>
                     <p className="text-[10.5px] text-[#596470] mt-1">{timeAgo(n.created_at)}</p>
                   </div>
-                  {!n.read && <span className="w-2 h-2 bg-[#0B4F3F] rounded-full shrink-0 mt-1.5" />}
+                  {!n.read && <span className="w-2 h-2 bg-[#2563EB] rounded-full shrink-0 mt-1.5" />}
                 </button>
               ))
             )}

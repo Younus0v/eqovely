@@ -68,7 +68,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
       title: l.title || '',
       description: l.description || '',
       quantity: l.quantity || '',
-      condition: l.condition || 'Good',
+      condition: ITEM_CONDITIONS.includes(l.condition) ? l.condition : 'Good',
       pickup_method: l.pickup_method || 'Local Pickup',
     });
   };
@@ -130,9 +130,9 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
         <button
           type="button"
           onClick={onPostNew}
-          className="flex items-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold px-4 py-2.5 rounded-lg text-[13px] shrink-0"
+          className="flex items-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-3.5 py-2 rounded-lg text-[13px] shrink-0"
         >
-          <IconPlus /> Post New
+          <IconPlus className="w-3.5 h-3.5" /> Post New
         </button>
       </div>
 
@@ -190,7 +190,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       <button
                         type="button"
                         onClick={() => setVerifyListing(l)}
-                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#0B4F3F] hover:bg-[#083A2E] px-3 py-1.5 rounded-lg"
+                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 rounded-lg"
                       >
                         <IconShield /> Verify PIN
                       </button>
@@ -339,7 +339,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
               >
                 {savingEdit ? (
                   <>
