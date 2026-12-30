@@ -5,16 +5,18 @@
   --font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-paper: #F8F9FA;
+  --color-paper: #F6F7F4;
+  --color-sage: #EBF3F0;
   --color-surface: #FFFFFF;
-  --color-ink: #141619;
-  --color-steel: #596470;
-  --color-rule: #DDE2E7;
-  --color-subtle: #EEF1F4;
-  --color-signal: #DC2626;
-  --color-signal-dark: #B91C1C;
-  --color-pine: #15803D;
-  --color-ochre: #B45309;
+  --color-ink: #10201B;
+  --color-moss: #465B54;
+  --color-rule: #DCE3DF;
+  --color-subtle: #EDF2EF;
+  --color-forest: #0B4F3F;
+  --color-forest-dark: #083A2E;
+  --color-mint: #34D399;
+  --color-amber: #D97706;
+  --color-rose: #E11D48;
 }
 
 @layer base {
@@ -23,8 +25,8 @@
     font-family: var(--font-sans);
     background-color: var(--color-paper);
     color: var(--color-ink);
-    accent-color: #141619;
-    caret-color: #DC2626;
+    accent-color: #0B4F3F;
+    caret-color: #0B4F3F;
   }
 
   * {
@@ -37,7 +39,7 @@
   }
 
   ::selection {
-    background-color: #141619;
+    background-color: #0B4F3F;
     color: #FFFFFF;
   }
 
@@ -45,9 +47,37 @@
     text-underline-offset: 3px;
   }
 
+  /* Refined keyboard-only focus ring (never shows harsh boxes on mouse/tap clicks) */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
   :focus-visible {
-    outline: 2px solid #DC2626;
+    outline: 2px solid rgba(11, 79, 63, 0.55);
     outline-offset: 2px;
+  }
+
+  /* Native <dialog> defaults inside @layer base so Tailwind max-w-* utilities win cleanly */
+  dialog:modal {
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    max-height: calc(100dvh - 2rem);
+    overflow: visible;
+    outline: none;
+  }
+
+  dialog:focus {
+    outline: none;
+  }
+
+  dialog::backdrop {
+    background: rgba(10, 31, 26, 0.58);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 }
 
@@ -55,42 +85,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Scrollbar styling aligned with Graphite & Steel palette */
+/* Scrollbar styling aligned with Evergreen & Warm Stone palette */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F1F3F5;
+  background: #EDF2EF;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C2CAD2;
+  background: #B9C8C1;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #596470;
-}
-
-/* Native <dialog> modal scroll containment & backdrop */
-dialog:modal {
-  overscroll-behavior: contain;
-  margin: auto;
-  padding: 0;
-  border: none;
-  background: transparent;
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100dvh - 2rem);
-  overflow: visible;
-}
-
-dialog::backdrop {
-  background: rgba(20, 22, 25, 0.56);
-  backdrop-filter: blur(3px);
-  overflow: hidden;
-  overscroll-behavior: contain;
+  background: #465B54;
 }
 
 @keyframes eq-toast-in {

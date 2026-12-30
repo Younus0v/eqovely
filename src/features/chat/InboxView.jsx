@@ -24,7 +24,7 @@ function Avatar({ name, url, size = 'w-9 h-9' }) {
     );
   }
   return (
-    <div className={`${size} rounded-lg bg-[#141619] text-white font-display font-bold text-[12px] flex items-center justify-center shrink-0`}>
+    <div className={`${size} rounded-lg bg-[#0B4F3F] text-white font-display font-bold text-[12px] flex items-center justify-center shrink-0`}>
       {initials}
     </div>
   );
@@ -333,7 +333,7 @@ export default function InboxView({
                     </p>
                     <p className="text-[10.5px] text-[#596470] truncate mt-0.5">{t.listingTitle}</p>
                   </div>
-                  {t.hasUnread && <span className="w-2.5 h-2.5 bg-[#DC2626] rounded-full shrink-0" />}
+                  {t.hasUnread && <span className="w-2.5 h-2.5 bg-[#F59E0B] rounded-full shrink-0" />}
                 </button>
               );
             })
@@ -399,8 +399,8 @@ export default function InboxView({
                       <div
                         className={`max-w-[78%] px-3.5 py-2.5 rounded-xl text-[13.5px] leading-relaxed ${
                           isMe
-                            ? 'bg-[#141619] text-white rounded-br-sm'
-                            : 'bg-white border border-[#DDE2E7] text-[#141619] rounded-bl-sm'
+                            ? 'bg-[#0B4F3F] text-white rounded-br-sm'
+                            : 'bg-white border border-[#DCE3DF] text-[#10201B] rounded-bl-sm'
                         }`}
                       >
                         <p className="break-words whitespace-pre-wrap">{msg.message_text}</p>
@@ -448,7 +448,7 @@ export default function InboxView({
                 type="submit"
                 disabled={!input.trim() || sending}
                 aria-label="Send message"
-                className="w-10 h-10 flex items-center justify-center bg-[#141619] hover:bg-[#272B30] disabled:bg-[#DDE2E7] disabled:text-[#94A3B8] text-white rounded-lg transition-colors shrink-0"
+                className="w-10 h-10 flex items-center justify-center bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#DCE3DF] disabled:text-[#8FA59D] text-white rounded-lg transition-colors shrink-0"
               >
                 {sending ? <IconLoader /> : <IconSend />}
               </button>

@@ -15,7 +15,9 @@ import {
   claimListing,
   fetchListings,
   fetchMyFlaggedIds,
+  fetchMyLikedIds,
   fetchSavedListingIds,
+  toggleListingLike,
   toggleSavedListing,
 } from '../../lib/api';
 import { trackEvent } from '../../lib/analytics';
@@ -35,6 +37,7 @@ export default function ListingsCatalog({
   const [listings, setListings] = useState([]);
   const [flaggedIds, setFlaggedIds] = useState(() => new Set());
   const [savedIds, setSavedIds] = useState(() => new Set());
+  const [likedIds, setLikedIds] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(9);
@@ -47,7 +50,7 @@ export default function ListingsCatalog({
   const [locationQuery, setLocationQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedListing, setSelectedListing] = useState(null);
+  const [selectedListingId, setSelectedListingId] = useState(null);
   const [pinModalData, setPinModalData] = useState(null);
 
   const searchTimer = useRef(null);
@@ -58,14 +61,16 @@ export default function ListingsCatalog({
     setLoading(true);
     setError(null);
     try {
-      const [rows, myFlags, mySaved] = await Promise.all([
+      const [rows, myFlags, mySaved, myLiked] = await Promise.all([
         fetchListings(),
         user ? fetchMyFlaggedIds(user.id) : Promise.resolve(new Set()),
         user ? fetchSavedListingIds(user.id) : Promise.resolve(new Set()),
+        user ? fetchMyLikedIds(user.id) : Promise.resolve(new Set()),
       ]);
       setListings(rows);
       setFlaggedIds(myFlags);
       setSavedIds(mySaved);
+      setLikedIds(myLiked);
       onListingsLoaded?.(rows);
     } catch (err) {
       setError(err.message || 'Unable to load listings.');
@@ -82,7 +87,7 @@ export default function ListingsCatalog({
     if (!deepLinkListingId || listings.length === 0) return;
     const target = listings.find((l) => String(l.id) === String(deepLinkListingId));
     if (target) {
-      setSelectedListing(target);
+      setSelectedListingId(target.id);
       onClearDeepLink?.();
     }
   }, [deepLinkListingId, listings, onClearDeepLink]);
@@ -139,6 +144,50 @@ export default function ListingsCatalog({
     [user?.id, savedIds, showToast]
   );
 
+  const handleToggleLike = useCallback(
+    async (listingId) => {
+      if (!user?.id) return;
+      const wasLiked = likedIds.has(listingId);
+      const delta = wasLiked ? -1 : 1;
+
+      setLikedIds((prev) => {
+        const next = new Set(prev);
+        if (wasLiked) next.delete(listingId);
+        else next.add(listingId);
+        return next;
+      });
+      setListings((prev) =>
+        prev.map((l) =>
+          l.id === listingId
+            ? { ...l, likes_count: Math.max(0, (l.likes_count || 0) + delta) }
+            : l
+        )
+      );
+
+      try {
+        const nowLiked = await toggleListingLike(listingId, user.id, wasLiked);
+        if (nowLiked) trackEvent('listing_liked');
+      } catch (err) {
+        // Roll back optimistic state on error
+        setLikedIds((prev) => {
+          const next = new Set(prev);
+          if (wasLiked) next.add(listingId);
+          else next.delete(listingId);
+          return next;
+        });
+        setListings((prev) =>
+          prev.map((l) =>
+            l.id === listingId
+              ? { ...l, likes_count: Math.max(0, (l.likes_count || 0) - delta) }
+              : l
+          )
+        );
+        showToast(err.message || 'Could not update like.', 'error');
+      }
+    },
+    [user?.id, likedIds, showToast]
+  );
+
   const activeListings = useMemo(
     () => listings.filter((l) => l.status !== 'transferred'),
     [listings]
@@ -180,6 +229,9 @@ export default function ListingsCatalog({
           (l.description || '').toLowerCase().includes(sq) ||
           (l.organization || l.owner_org_name || '').toLowerCase().includes(sq)
       );
+    }
+    if (sortBy === 'liked') {
+      return [...f].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
     }
     if (sortBy === 'quantity') {
       return [...f].sort((a, b) => (b.quantity || 0) - (a.quantity || 0));
@@ -240,10 +292,10 @@ export default function ListingsCatalog({
       {/* Marketplace header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
-          <h1 className="font-display text-[22px] font-bold text-[#141619]">
+          <h1 className="font-display text-[22px] font-bold text-[#10201B]">
             Browse Surplus
           </h1>
-          <p className="text-[13px] text-[#596470] mt-0.5">
+          <p className="text-[13px] text-[#465B54] mt-0.5">
             Filter available equipment, furniture, books, and supplies by category, region, or pickup method.
           </p>
         </div>
@@ -252,7 +304,7 @@ export default function ListingsCatalog({
           type="button"
           onClick={loadData}
           disabled={loading}
-          className="text-[12.5px] font-medium text-[#141619] hover:bg-[#EEF1F4] bg-white border border-[#DDE2E7] px-3.5 py-2 rounded-lg flex items-center gap-1.5"
+          className="text-[12.5px] font-semibold text-[#0B4F3F] hover:bg-[#EBF3F0] bg-white border border-[#DCE3DF] px-3.5 py-2 rounded-lg flex items-center gap-1.5"
         >
           {loading && <IconLoader />} Refresh
         </button>
@@ -277,7 +329,7 @@ export default function ListingsCatalog({
             aria-label="Search listings"
             autoCorrect="off"
             spellCheck={false}
-            className="w-full pl-10 pr-10 py-2.5 text-[14px] bg-white border border-[#DDE2E7] focus:border-[#141619] rounded-xl focus:outline-none text-[#141619]"
+            className="w-full pl-10 pr-10 py-2.5 text-[14px] bg-white border border-[#DCE3DF] focus:border-[#0B4F3F] rounded-xl focus:outline-none text-[#10201B]"
           />
           {searchInput && (
             <button
@@ -301,8 +353,8 @@ export default function ListingsCatalog({
             aria-pressed={savedOnly}
             className={`text-[12px] font-semibold px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap flex items-center gap-1.5 ${
               savedOnly
-                ? 'bg-[#DC2626] text-white border-[#DC2626]'
-                : 'bg-white text-[#141619] border-[#DDE2E7] hover:border-[#141619]'
+                ? 'bg-[#F59E0B] text-[#10201B] border-[#F59E0B]'
+                : 'bg-white text-[#10201B] border-[#DCE3DF] hover:border-[#0B4F3F]'
             }`}
           >
             <IconBookmark filled={savedOnly} className="w-3 h-3" />
@@ -319,15 +371,15 @@ export default function ListingsCatalog({
                 onClick={() => setCatFilter(cat)}
                 className={`text-[12px] font-medium px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                   active
-                    ? 'bg-[#141619] text-white border-[#141619]'
-                    : 'bg-white text-[#596470] border-[#DDE2E7] hover:border-[#141619] hover:text-[#141619]'
+                    ? 'bg-[#0B4F3F] text-white border-[#0B4F3F]'
+                    : 'bg-white text-[#465B54] border-[#DCE3DF] hover:border-[#0B4F3F] hover:text-[#0B4F3F]'
                 }`}
               >
                 {cat}
                 {count > 0 && (
                   <span
                     className={`font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded tabular-nums ${
-                      active ? 'bg-white/15 text-white' : 'bg-[#EEF1F4] text-[#596470]'
+                      active ? 'bg-white/20 text-white' : 'bg-[#EDF2EF] text-[#465B54]'
                     }`}
                   >
                     {count}
@@ -387,6 +439,7 @@ export default function ListingsCatalog({
             className="text-[12.5px] font-medium border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2 bg-white text-[#141619]"
           >
             <option value="newest">Sort: Newest first</option>
+            <option value="liked">Sort: Most liked</option>
             <option value="quantity">Sort: Highest quantity</option>
             <option value="trusted">Sort: Most verified donors</option>
           </select>
@@ -442,7 +495,9 @@ export default function ListingsCatalog({
                 user={user}
                 isFlaggedByMe={flaggedIds.has(listing.id)}
                 isSavedByMe={savedIds.has(listing.id)}
+                isLikedByMe={likedIds.has(listing.id)}
                 onToggleSave={handleToggleSave}
+                onToggleLike={handleToggleLike}
                 onClaimRequest={handleClaimRequest}
                 onDelete={(id) => setListings((p) => p.filter((x) => x.id !== id))}
                 onTransferred={(id) => {
@@ -463,7 +518,7 @@ export default function ListingsCatalog({
                   })
                 }
                 onOpenChat={onOpenChat}
-                onCardClick={() => setSelectedListing(listing)}
+                onCardClick={() => setSelectedListingId(listing.id)}
                 onToast={showToast}
               />
             ))}
@@ -483,18 +538,24 @@ export default function ListingsCatalog({
         </>
       )}
 
-      {selectedListing && (
-        <ListingDetailModal
-          listing={selectedListing}
-          user={user}
-          isSavedByMe={savedIds.has(selectedListing.id)}
-          onToggleSave={handleToggleSave}
-          onClose={() => setSelectedListing(null)}
-          onClaimRequest={handleClaimRequest}
-          onOpenChat={onOpenChat}
-          onToast={showToast}
-        />
-      )}
+      {selectedListingId && (() => {
+        const activeDetail = listings.find((l) => l.id === selectedListingId);
+        if (!activeDetail) return null;
+        return (
+          <ListingDetailModal
+            listing={activeDetail}
+            user={user}
+            isSavedByMe={savedIds.has(activeDetail.id)}
+            isLikedByMe={likedIds.has(activeDetail.id)}
+            onToggleSave={handleToggleSave}
+            onToggleLike={handleToggleLike}
+            onClose={() => setSelectedListingId(null)}
+            onClaimRequest={handleClaimRequest}
+            onOpenChat={onOpenChat}
+            onToast={showToast}
+          />
+        );
+      })()}
 
       {pinModalData && (
         <RecipientPinModal

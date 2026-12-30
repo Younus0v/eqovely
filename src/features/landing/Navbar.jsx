@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BrandLogo from '../../components/BrandLogo';
 import { IconX } from '../../components/Icons';
 
 export default function Navbar({ onCatalog, onHowItWorks, onMission, onSafety, onContact, onAuth }) {
@@ -6,28 +7,39 @@ export default function Navbar({ onCatalog, onHowItWorks, onMission, onSafety, o
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const navLink =
-    'text-[13.5px] font-medium text-[#596470] hover:text-[#141619] transition-colors';
+  const lightMode = scrolled || menuOpen;
+
+  const navLink = lightMode
+    ? 'text-[13.5px] font-medium text-[#465B54] hover:text-[#0B4F3F] transition-colors'
+    : 'text-[13.5px] font-medium text-[#D3E5DE] hover:text-white transition-colors';
+
   const mobileLink =
-    'text-[15px] font-medium text-[#141619] hover:text-[#DC2626] transition-colors py-3 border-b border-[#EEF1F4] text-left';
+    'text-[15px] font-medium text-[#10201B] hover:text-[#0B4F3F] transition-colors py-3 border-b border-[#EDF2EF] text-left';
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
-        scrolled || menuOpen
-          ? 'bg-white/95 backdrop-blur-md border-b border-[#DDE2E7]'
-          : 'bg-[#F8F9FA]/90 backdrop-blur-sm border-b border-transparent'
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 ${
+        lightMode
+          ? 'bg-white/95 backdrop-blur-md border-b border-[#DCE3DF] shadow-[0_1px_12px_rgba(16,32,27,0.05)]'
+          : 'bg-[#0B4F3F]/90 backdrop-blur-md border-b border-white/10'
       }`}
     >
-      <nav aria-label="Primary navigation" className="max-w-6xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <a href="#hero" className="flex items-center gap-2.5 rounded-md">
-          <img src="/eqovely.png" alt="Eqovely" className="h-8 w-auto" />
-          <span className="font-display text-[18px] font-extrabold tracking-tight text-[#141619]">
+      <nav
+        aria-label="Primary navigation"
+        className="max-w-6xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-4"
+      >
+        <a href="#hero" className="flex items-center gap-2.5 rounded-xl">
+          <BrandLogo size={34} className={lightMode ? '' : 'ring-1 ring-white/20 rounded-[9px]'} />
+          <span
+            className={`font-display text-[19px] font-extrabold tracking-tight transition-colors ${
+              lightMode ? 'text-[#10201B]' : 'text-white'
+            }`}
+          >
             Eqovely
           </span>
         </a>
@@ -54,14 +66,22 @@ export default function Navbar({ onCatalog, onHowItWorks, onMission, onSafety, o
           <button
             type="button"
             onClick={onAuth}
-            className="hidden sm:inline-flex text-[13.5px] font-semibold text-[#141619] hover:text-[#DC2626] px-3 py-2 transition-colors"
+            className={`hidden sm:inline-flex text-[13.5px] font-semibold px-3 py-2 rounded-lg transition-colors ${
+              lightMode
+                ? 'text-[#10201B] hover:text-[#0B4F3F] hover:bg-[#EBF3F0]'
+                : 'text-[#E2F1EB] hover:text-white hover:bg-white/10'
+            }`}
           >
             Sign in
           </button>
           <button
             type="button"
             onClick={onAuth}
-            className="bg-[#141619] hover:bg-[#272B30] text-white text-[13.5px] font-semibold px-4 py-2 rounded-lg transition-colors"
+            className={`text-[13.5px] font-semibold px-4 py-2 rounded-lg transition-colors ${
+              lightMode
+                ? 'bg-[#0B4F3F] hover:bg-[#083A2E] text-white'
+                : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#10201B]'
+            }`}
           >
             List surplus
           </button>
@@ -71,7 +91,11 @@ export default function Navbar({ onCatalog, onHowItWorks, onMission, onSafety, o
             onClick={() => setMenuOpen((p) => !p)}
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[#EEF1F4] text-[#141619]"
+            className={`md:hidden w-10 h-10 flex items-center justify-center rounded-lg transition-colors ${
+              lightMode
+                ? 'hover:bg-[#EDF2EF] text-[#10201B]'
+                : 'hover:bg-white/10 text-white'
+            }`}
           >
             {menuOpen ? (
               <IconX className="w-5 h-5" />
@@ -85,7 +109,7 @@ export default function Navbar({ onCatalog, onHowItWorks, onMission, onSafety, o
       </nav>
 
       {menuOpen && (
-        <div className="md:hidden bg-white border-t border-[#DDE2E7] px-6 py-4 flex flex-col">
+        <div className="md:hidden bg-white border-t border-[#DCE3DF] px-6 py-4 flex flex-col shadow-lg">
           <button type="button" onClick={() => { onCatalog(); setMenuOpen(false); }} className={mobileLink}>
             Catalog
           </button>
@@ -104,7 +128,7 @@ export default function Navbar({ onCatalog, onHowItWorks, onMission, onSafety, o
           <button
             type="button"
             onClick={() => { onAuth(); setMenuOpen(false); }}
-            className="mt-4 w-full bg-[#141619] hover:bg-[#272B30] text-white font-semibold py-3 rounded-lg text-[14px]"
+            className="mt-4 w-full bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold py-3 rounded-lg text-[14px]"
           >
             Sign in or join free
           </button>

@@ -29,13 +29,13 @@ function renderAuthModal(props = {}) {
   );
 }
 
-describe('AuthModal institutional signup & sign-in flows', () => {
+describe('AuthModal compact 2-step signup & sign-in flows', () => {
   beforeEach(() => {
     signUpMock.mockReset();
     signInWithPasswordMock.mockReset();
   });
 
-  it('displays Tax ID and Institution Website fields and allows School/Non-Profit Recipient signup', async () => {
+  it('completes 2-step School/Non-Profit Recipient signup with Tax ID and Institution Website', async () => {
     const user = userEvent.setup();
     signUpMock.mockResolvedValue({
       data: { user: { id: 'user-1' }, session: null },
@@ -44,25 +44,34 @@ describe('AuthModal institutional signup & sign-in flows', () => {
 
     renderAuthModal();
 
-    // Switch to Sign Up tab
+    // Switch to Sign Up tab (Step 1 of 2)
     await user.click(screen.getByRole('tab', { name: /sign up/i }));
 
-    // Select School/Non-Profit Recipient
     await user.selectOptions(
       screen.getByLabelText(/account type/i),
       'School/Non-Profit Recipient'
     );
+    await user.type(screen.getByLabelText(/username/i), 'lincoln_high');
+    await user.type(screen.getByLabelText(/^email/i), 'admin@lincoln.edu');
+    await user.type(screen.getByLabelText(/^password/i), 'StrongPass!2026');
 
-    // Regression check: both institutional verification inputs must render and be editable
+    // Wait for debounced username availability check (400ms) to finish
+    await waitFor(
+      () => {
+        expect(screen.getByLabelText(/username available/i)).toBeInTheDocument();
+      },
+      { timeout: 1500 }
+    );
+
+    // Advance to Step 2 of 2
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+
+    // Regression check: both institutional verification inputs must render and be editable on Step 2
     const domainInput = screen.getByLabelText(/institution website/i);
     const taxIdInput = screen.getByLabelText(/ein \/ tax id number/i);
     expect(domainInput).toBeVisible();
     expect(taxIdInput).toBeVisible();
 
-    // Fill out form with valid institutional data
-    await user.type(screen.getByLabelText(/username/i), 'lincoln_high');
-    await user.type(screen.getByLabelText(/^email/i), 'admin@lincoln.edu');
-    await user.type(screen.getByLabelText(/^password/i), 'StrongPass!2026');
     await user.type(screen.getByLabelText(/organization name/i), 'Lincoln High School');
     await user.type(screen.getByLabelText(/region \/ country/i), 'North America');
     await user.type(screen.getByLabelText(/phone number/i), '4155550199');
@@ -72,14 +81,6 @@ describe('AuthModal institutional signup & sign-in flows', () => {
     // Agree to Terms & Privacy
     await user.click(screen.getByLabelText(/terms of service/i));
     await user.click(screen.getByLabelText(/privacy policy/i));
-
-    // Wait for debounced username availability check (400ms) to finish
-    await waitFor(
-      () => {
-        expect(screen.getByLabelText(/username available/i)).toBeInTheDocument();
-      },
-      { timeout: 1500 }
-    );
 
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
@@ -94,7 +95,7 @@ describe('AuthModal institutional signup & sign-in flows', () => {
     expect(callArg.options.data.institution_domain).toBe('lincoln.edu');
   });
 
-  it('rejects consumer email domains for institutional recipients', async () => {
+  it('rejects consumer email domains for institutional recipients on step 1', async () => {
     const user = userEvent.setup();
     renderAuthModal();
 
@@ -104,7 +105,7 @@ describe('AuthModal institutional signup & sign-in flows', () => {
       'School/Non-Profit Recipient'
     );
     await user.type(screen.getByLabelText(/^email/i), 'someone@gmail.com');
-    await user.click(screen.getByRole('button', { name: /create account/i }));
+    await user.click(screen.getByRole('button', { name: /continue/i }));
 
     expect(
       await screen.findByText(/institutional recipients must use an official \.edu, \.org, \.gov/i)

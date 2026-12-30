@@ -1,84 +1,82 @@
 import Modal from './Modal';
-import { IconX } from './Icons';
-import { PROHIBITED_ITEMS } from '../lib/constants';
+import BrandLogo from './BrandLogo';
+import { IconCheck, IconEmail, IconShield, IconX } from './Icons';
+import { CATEGORIES, PROHIBITED_ITEMS } from '../lib/constants';
 
 export function PrivacyPolicyModal({ onClose }) {
   const year = new Date().getFullYear();
   return (
-    <Modal open onClose={onClose} labelledBy="pp-title" className="w-full max-w-2xl">
-      <div className="bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DDE2E7] shrink-0">
-          <h1 id="pp-title" className="text-[17px] font-bold text-[#141619]">
-            Privacy Policy
-          </h1>
+    <Modal open onClose={onClose} labelledBy="pp-title" className="w-full max-w-xl">
+      <div className="bg-white rounded-2xl border border-[#DCE3DF] shadow-2xl max-h-[84dvh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 bg-[#F6F7F4] border-b border-[#DCE3DF] shrink-0">
+          <div>
+            <h1 id="pp-title" className="font-display text-[17px] font-bold text-[#10201B]">
+              Privacy Policy
+            </h1>
+            <p className="text-[11.5px] text-[#465B54]">Updated {year} · Eqovely Nonprofit Platform</p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Privacy Policy"
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4] hover:text-[#141619]"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-[#465B54] hover:bg-[#EBF3F0] hover:text-[#10201B]"
           >
             <IconX />
           </button>
         </div>
 
-        <div className="overflow-y-auto px-6 py-5 text-[13px] text-[#374151] leading-relaxed space-y-4">
-          <p className="text-[12px] text-[#596470]">
-            Last updated: {year} · Eqovely Nonprofit Platform
-          </p>
-          <p>
-            Eqovely (&ldquo;we&rdquo;, &ldquo;our&rdquo;, &ldquo;the platform&rdquo;) is a free nonprofit initiative
-            connecting surplus equipment, furniture, books, and supplies with schools, nonprofits, and communities.
-          </p>
+        <div className="overflow-y-auto px-6 py-5 text-[13px] text-[#2E423B] leading-relaxed space-y-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="bg-[#EBF3F0] border border-[#CBE0D7] rounded-xl p-3.5">
+              <p className="text-[12px] font-bold text-[#0B4F3F] mb-1">Zero ad tracking</p>
+              <p className="text-[12px] text-[#2E423B]">
+                No advertising cookies, no data brokers, and cookieless aggregate performance analytics only.
+              </p>
+            </div>
+            <div className="bg-[#F6F7F4] border border-[#DCE3DF] rounded-xl p-3.5">
+              <p className="text-[12px] font-bold text-[#10201B] mb-1">Row-level privacy</p>
+              <p className="text-[12px] text-[#465B54]">
+                Phone, email, and tax IDs live in isolated tables. Only your active claimer sees handoff details.
+              </p>
+            </div>
+          </div>
 
-          <h2 className="text-[14px] font-bold text-[#141619]">1. Data We Collect</h2>
-          <p>
-            <strong>Account data:</strong> Email address, username, account type, organization name, phone number,
-            region, and (for institutional recipients) institutional website and registration/tax ID.
-          </p>
-          <p>
-            <strong>Listing &amp; messaging data:</strong> Listing details, photos, saved bookmarks, transfer claims,
-            and private messages exchanged to coordinate handoff.
-          </p>
+          <section className="space-y-1">
+            <h2 className="text-[13.5px] font-bold text-[#10201B]">1. What we store</h2>
+            <p>
+              Account info (email, username, role, organization, region, phone, and optional institutional website/tax
+              ID), plus listings, photos, likes, bookmarks, claims, and handoff messages you create.
+            </p>
+          </section>
 
-          <h2 className="text-[14px] font-bold text-[#141619]">2. Access Isolation &amp; Security</h2>
-          <p>
-            Private contact fields (email, phone, tax ID) are stored in isolated database tables governed by
-            PostgreSQL Row Level Security (RLS). Only a listing owner and their active claimer can view handoff
-            contact details. Verification PINs are generated and checked exclusively on the server.
-          </p>
+          <section className="space-y-1">
+            <h2 className="text-[13.5px] font-bold text-[#10201B]">2. Server-side PIN escrow</h2>
+            <p>
+              Every 6-digit handoff PIN is generated and checked strictly on our server with automatic 5-attempt lockout
+              and 7-day reservation expiry.
+            </p>
+          </section>
 
-          <h2 className="text-[14px] font-bold text-[#141619]">3. Cookieless Analytics &amp; Zero Ad Tracking</h2>
-          <p>
-            We do not sell user data, run third-party ad trackers, or set advertising cookies. We use privacy-first,
-            cookieless aggregate page analytics (Vercel Web Analytics) to monitor performance and reliability, and
-            essential browser storage strictly to maintain your authenticated session.
-          </p>
-
-          <h2 className="text-[14px] font-bold text-[#141619]">4. Your Rights (GDPR / CCPA)</h2>
-          <p>
-            You can export a complete JSON copy of your data or permanently delete your account (including your
-            authentication record, listings, messages, bookmarks, notifications, and uploaded photos) at any time from{' '}
-            <strong>Settings</strong>.
-          </p>
-
-          <h2 className="text-[14px] font-bold text-[#141619]">5. Infrastructure &amp; Contact</h2>
-          <p>
-            Eqovely runs on Supabase and Vercel. Questions? Contact{' '}
-            <a href="mailto:eqovely@gmail.com" className="text-[#141619] font-semibold underline">
-              eqovely@gmail.com
-            </a>
-            . Founded by Younus Hassen Abdulkadir.
-          </p>
+          <section className="space-y-1">
+            <h2 className="text-[13.5px] font-bold text-[#10201B]">3. Export or delete anytime</h2>
+            <p>
+              Download a full JSON archive of your data or permanently erase your account, uploads, messages, likes, and
+              bookmarks anytime inside <strong>Settings</strong>. Questions? Email{' '}
+              <a href="mailto:eqovely@gmail.com" className="text-[#0B4F3F] font-semibold underline">
+                eqovely@gmail.com
+              </a>
+              .
+            </p>
+          </section>
         </div>
 
-        <div className="px-6 py-4 border-t border-[#DDE2E7] shrink-0">
+        <div className="px-6 py-3.5 bg-[#F6F7F4] border-t border-[#DCE3DF] flex justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
-            autoFocus
-            className="w-full bg-[#141619] hover:bg-[#272B30] text-white font-semibold py-2.5 rounded-lg transition-colors text-[14px]"
+            className="bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold px-5 py-2 rounded-lg transition-colors text-[13.5px]"
           >
-            Close
+            Done
           </button>
         </div>
       </div>
@@ -89,82 +87,68 @@ export function PrivacyPolicyModal({ onClose }) {
 export function TermsModal({ onClose }) {
   const year = new Date().getFullYear();
   return (
-    <Modal open onClose={onClose} labelledBy="tos-title" className="w-full max-w-2xl">
-      <div className="bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DDE2E7] shrink-0">
-          <h1 id="tos-title" className="text-[17px] font-bold text-[#141619]">
-            Terms of Service &amp; Liability Waiver
-          </h1>
+    <Modal open onClose={onClose} labelledBy="tos-title" className="w-full max-w-xl">
+      <div className="bg-white rounded-2xl border border-[#DCE3DF] shadow-2xl max-h-[84dvh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 bg-[#F6F7F4] border-b border-[#DCE3DF] shrink-0">
+          <div>
+            <h1 id="tos-title" className="font-display text-[17px] font-bold text-[#10201B]">
+              Terms of Service &amp; Waiver
+            </h1>
+            <p className="text-[11.5px] text-[#465B54]">Updated {year} · Please read before listing or claiming</p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Terms of Service"
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4] hover:text-[#141619]"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-[#465B54] hover:bg-[#EBF3F0] hover:text-[#10201B]"
           >
             <IconX />
           </button>
         </div>
 
-        <div className="overflow-y-auto px-6 py-5 text-[13px] text-[#374151] leading-relaxed space-y-4">
-          <p className="text-[12px] text-[#596470]">Last updated: {year}</p>
-          <p>
-            By creating an account or using <strong>Eqovely</strong>, you agree to these Terms of Service and our
-            Prohibited Items Policy.
-          </p>
+        <div className="overflow-y-auto px-6 py-5 text-[13px] text-[#2E423B] leading-relaxed space-y-3.5">
+          <section className="space-y-1">
+            <h2 className="text-[13.5px] font-bold text-[#10201B]">1. Neutral coordination directory</h2>
+            <p>
+              Eqovely is a free nonprofit directory connecting donors directly with recipients. Eqovely does not take
+              custody of, inspect, certify, store, or ship any listed item and is not a party to user transfers.
+            </p>
+          </section>
 
-          <h2 className="text-[14px] font-bold text-[#141619]">1. Neutral Venue — Not a Party to Transfers</h2>
-          <p>
-            Eqovely is a free, non-commercial coordination directory that helps donors connect directly with
-            recipients. Eqovely does not take possession of, inspect, certify, store, ship, or guarantee any listed
-            item and is never a party to any transfer between users.
-          </p>
+          <section className="space-y-1">
+            <h2 className="text-[13.5px] font-bold text-[#10201B]">2. Strictly prohibited items</h2>
+            <p>High-risk or regulated goods are prohibited and removed immediately:</p>
+            <ul className="list-disc pl-5 space-y-1 text-[12.5px] text-[#465B54]">
+              {PROHIBITED_ITEMS.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
 
-          <h2 className="text-[14px] font-bold text-[#141619]">2. Strictly Prohibited Items</h2>
-          <p>
-            To protect all participants, Eqovely strictly prohibits listing, requesting, or transferring any regulated
-            or high-risk goods, including:
-          </p>
-          <ul className="list-disc pl-5 space-y-1 text-[#374151]">
-            {PROHIBITED_ITEMS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <p>
-            Listings violating this policy are removed without notice and may result in permanent account suspension.
-          </p>
+          <section className="space-y-1">
+            <h2 className="text-[13.5px] font-bold text-[#10201B]">3. &ldquo;As-Is&rdquo; handoff &amp; device hygiene</h2>
+            <p>
+              All items are shared strictly <strong>AS IS</strong> without warranties. Donors must wipe personal data
+              from electronics prior to handoff; recipients must inspect items in person before sharing their 6-digit
+              pickup PIN.
+            </p>
+          </section>
 
-          <h2 className="text-[14px] font-bold text-[#141619]">3. &ldquo;As-Is&rdquo; Condition &amp; No Warranties</h2>
-          <p>
-            All surplus items are offered strictly <strong>&ldquo;AS IS&rdquo;</strong> and{' '}
-            <strong>&ldquo;WITH ALL FAULTS&rdquo;</strong> without express or implied warranties of merchantability,
-            safety, fitness for a particular purpose, or non-infringement. Donors must wipe personal data from
-            electronic devices before handoff, and recipients are solely responsible for inspecting any item prior to
-            accepting or using it.
-          </p>
-
-          <h2 className="text-[14px] font-bold text-[#141619]">4. Release of Liability &amp; Indemnification</h2>
-          <p>
-            To the fullest extent permitted by law, Eqovely and its founder, contributors, and volunteers shall not be
-            liable for any direct, indirect, incidental, consequential, or personal injury damages arising out of
-            listed items, user interactions, physical meetups, or transfers. You agree to release, hold harmless, and
-            indemnify Eqovely against claims resulting from your listings, claims, or breach of these Terms.
-          </p>
-
-          <h2 className="text-[14px] font-bold text-[#141619]">5. Eligibility &amp; Non-Commercial Use</h2>
-          <p>
-            Users must be at least 13 years old (or the age of majority where required for physical handoffs).
-            Commercial resale of donated items, misrepresentation of nonprofit or school status, or harassment will
-            result in immediate account removal. Only share your 6-digit pickup PIN in person after inspecting and
-            accepting the item.
-          </p>
+          <section className="space-y-1">
+            <h2 className="text-[13.5px] font-bold text-[#10201B]">4. Release of liability &amp; fair use</h2>
+            <p>
+              To the fullest extent permitted by law, Eqovely and its founder and volunteers are not liable for damages
+              arising from listed goods or in-person meetups. Users must be 13+ and may never resell donated goods for
+              commercial profit.
+            </p>
+          </section>
         </div>
 
-        <div className="px-6 py-4 border-t border-[#DDE2E7] shrink-0">
+        <div className="px-6 py-3.5 bg-[#F6F7F4] border-t border-[#DCE3DF] flex justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
-            autoFocus
-            className="w-full bg-[#141619] hover:bg-[#272B30] text-white font-semibold py-2.5 rounded-lg transition-colors text-[14px]"
+            className="bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold px-5 py-2 rounded-lg transition-colors text-[13.5px]"
           >
             I Understand
           </button>
@@ -177,47 +161,62 @@ export function TermsModal({ onClose }) {
 export function ProhibitedItemsModal({ onClose }) {
   return (
     <Modal open onClose={onClose} labelledBy="prohibited-title" className="w-full max-w-xl">
-      <div className="bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl max-h-[85dvh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DDE2E7] shrink-0">
-          <h1 id="prohibited-title" className="text-[17px] font-bold text-[#141619]">
-            Safety &amp; Prohibited Items Policy
-          </h1>
+      <div className="bg-white rounded-2xl border border-[#DCE3DF] shadow-2xl max-h-[84dvh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 bg-[#0B4F3F] text-white shrink-0">
+          <div className="flex items-center gap-2.5">
+            <IconShield className="w-4 h-4 text-[#A7F3D0]" />
+            <h1 id="prohibited-title" className="font-display text-[16.5px] font-bold">
+              Safety &amp; Allowed Items Guide
+            </h1>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Safety Policy"
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4] hover:text-[#141619]"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
           >
             <IconX />
           </button>
         </div>
 
-        <div className="overflow-y-auto px-6 py-5 text-[13px] text-[#374151] leading-relaxed space-y-4">
-          <p>
-            Eqovely focuses strictly on safe, durable physical goods — technology, furniture, office equipment,
-            educational materials, books, clothing, and hand tools — so schools and communities can share resources
-            with confidence.
-          </p>
-          <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-4">
-            <h2 className="text-[13px] font-bold text-[#991B1B] mb-2">Never permitted on Eqovely</h2>
-            <ul className="space-y-1.5 text-[12.5px] text-[#7F1D1D] list-disc pl-4">
+        <div className="overflow-y-auto px-6 py-5 text-[13px] text-[#2E423B] leading-relaxed space-y-4">
+          <div>
+            <p className="text-[12px] font-bold text-[#0B4F3F] mb-2">Allowed durable categories</p>
+            <div className="flex flex-wrap gap-1.5">
+              {CATEGORIES.map((cat) => (
+                <span
+                  key={cat}
+                  className="inline-flex items-center gap-1 text-[12px] font-medium bg-[#EBF3F0] text-[#0B4F3F] px-2.5 py-1 rounded-md"
+                >
+                  <IconCheck className="w-3 h-3" /> {cat}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-rose-50/80 border border-rose-200 rounded-xl p-4">
+            <h2 className="text-[12.5px] font-bold text-rose-900 mb-2">Never permitted on Eqovely</h2>
+            <ul className="space-y-1.5 text-[12.5px] text-rose-950/85 list-disc pl-4">
               {PROHIBITED_ITEMS.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
-          <p className="text-[12.5px] text-[#596470]">
-            Spot something that violates this policy? Click the flag icon on any listing so our moderation team can
-            review and remove it immediately.
+
+          <p className="text-[12px] text-[#465B54]">
+            See a listing that breaks these rules? Click the report flag icon on the card or email{' '}
+            <a href="mailto:eqovely@gmail.com" className="text-[#0B4F3F] font-semibold underline">
+              eqovely@gmail.com
+            </a>
+            .
           </p>
         </div>
 
-        <div className="px-6 py-4 border-t border-[#DDE2E7] shrink-0">
+        <div className="px-6 py-3.5 bg-[#F6F7F4] border-t border-[#DCE3DF] flex justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
-            autoFocus
-            className="w-full bg-[#141619] hover:bg-[#272B30] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+            className="bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold px-5 py-2 rounded-lg text-[13.5px]"
           >
             Got it
           </button>
@@ -230,70 +229,81 @@ export function ProhibitedItemsModal({ onClose }) {
 export function ContactModal({ onClose }) {
   const options = [
     {
-      title: 'General Inquiry',
-      desc: 'Questions about Eqovely, accounts, or verified handoffs',
-      href: 'mailto:eqovely@gmail.com',
+      title: 'Feedback & Suggestions',
+      desc: 'Tell us what to improve, request a feature, or report a glitch',
+      href: 'mailto:eqovely@gmail.com?subject=Eqovely%20Feedback',
+      badge: 'Feedback',
+      badgeCls: 'bg-amber-50 text-amber-900 border-amber-200',
     },
     {
       title: 'School or Nonprofit Verification',
       desc: 'Institutional onboarding, bulk surplus donations, or partnerships',
       href: 'mailto:eqovely@gmail.com?subject=Institutional%20Partnership',
+      badge: 'Partners',
+      badgeCls: 'bg-emerald-50 text-emerald-900 border-emerald-200',
     },
     {
       title: 'Safety & Security Report',
       desc: 'Prohibited items, abuse reports, or vulnerability disclosures',
       href: 'mailto:eqovely@gmail.com?subject=Safety%20or%20Security%20Report',
+      badge: 'Safety',
+      badgeCls: 'bg-rose-50 text-rose-900 border-rose-200',
     },
   ];
 
   return (
-    <Modal open onClose={onClose} labelledBy="contact-title" className="w-full max-w-2xl">
-      <div className="bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DDE2E7]">
+    <Modal open onClose={onClose} labelledBy="contact-title" className="w-full max-w-lg">
+      <div className="bg-white rounded-2xl border border-[#DCE3DF] shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 bg-[#F6F7F4] border-b border-[#DCE3DF]">
           <div className="flex items-center gap-2.5">
-            <img src="/eqovely.png" alt="Eqovely" className="h-6 w-auto" />
-            <span className="font-display font-bold text-[#141619] text-[15px]">Contact Eqovely</span>
+            <BrandLogo size={26} />
+            <span className="font-display font-bold text-[#10201B] text-[15px]">Contact &amp; Feedback</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close contact dialog"
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-[#465B54] hover:bg-[#EBF3F0]"
           >
             <IconX />
           </button>
         </div>
 
-        <div className="p-6 md:p-7">
-          <h1 id="contact-title" className="text-2xl font-bold text-[#141619] mb-1.5">
-            Get in touch
+        <div className="p-6">
+          <h1 id="contact-title" className="font-display text-[21px] font-bold text-[#10201B] mb-1">
+            We&apos;d love to hear from you
           </h1>
-          <p className="text-[#596470] text-[14px] mb-6">
-            Direct email reaches the founder directly — replies typically arrive within 24–48 hours.
+          <p className="text-[#465B54] text-[13.5px] mb-5">
+            Email us anytime at{' '}
+            <a href="mailto:eqovely@gmail.com" className="font-semibold text-[#0B4F3F] underline">
+              eqovely@gmail.com
+            </a>{' '}
+            for feedback, questions, or partnerships.
           </p>
 
-          <div className="divide-y divide-[#DDE2E7] border border-[#DDE2E7] rounded-xl overflow-hidden mb-5">
+          <div className="space-y-2.5 mb-5">
             {options.map((opt) => (
               <a
                 key={opt.title}
                 href={opt.href}
-                className="flex items-center justify-between gap-4 px-5 py-4 bg-white hover:bg-[#F8F9FA] transition-colors"
+                className="flex items-center justify-between gap-4 px-4 py-3.5 rounded-xl bg-[#F6F7F4] hover:bg-[#EBF3F0] border border-[#DCE3DF] transition-colors"
               >
                 <div>
-                  <p className="text-[14px] font-semibold text-[#141619]">{opt.title}</p>
-                  <p className="text-[12.5px] text-[#596470] mt-0.5">{opt.desc}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-[13.5px] font-semibold text-[#10201B]">{opt.title}</p>
+                    <span className={`text-[10.5px] font-semibold px-2 py-0.5 rounded border ${opt.badgeCls}`}>
+                      {opt.badge}
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-[#465B54] mt-0.5">{opt.desc}</p>
                 </div>
-                <span className="text-[13px] font-semibold text-[#DC2626] shrink-0">Email</span>
+                <IconEmail className="w-4 h-4 text-[#0B4F3F] shrink-0" />
               </a>
             ))}
           </div>
 
-          <p className="text-[13px] text-[#596470]">
-            Direct:{' '}
-            <a href="mailto:eqovely@gmail.com" className="font-semibold text-[#141619] underline">
-              eqovely@gmail.com
-            </a>{' '}
-            — Founded by Younus Hassen Abdulkadir
+          <p className="text-[12px] text-[#465B54]">
+            Founded by <span className="font-semibold text-[#10201B]">Younus Hassen Abdulkadir</span>
           </p>
         </div>
       </div>

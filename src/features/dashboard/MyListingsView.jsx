@@ -130,7 +130,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
         <button
           type="button"
           onClick={onPostNew}
-          className="flex items-center gap-2 bg-[#141619] hover:bg-[#272B30] text-white font-semibold px-4 py-2.5 rounded-lg text-[13px] shrink-0"
+          className="flex items-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold px-4 py-2.5 rounded-lg text-[13px] shrink-0"
         >
           <IconPlus /> Post New
         </button>
@@ -190,7 +190,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       <button
                         type="button"
                         onClick={() => setVerifyListing(l)}
-                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] px-3 py-1.5 rounded-lg"
+                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#0B4F3F] hover:bg-[#083A2E] px-3 py-1.5 rounded-lg"
                       >
                         <IconShield /> Verify PIN
                       </button>
@@ -339,7 +339,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
               >
                 {savingEdit ? (
                   <>

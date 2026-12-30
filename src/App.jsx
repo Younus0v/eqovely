@@ -23,6 +23,7 @@ import MissionSection from './features/landing/MissionSection';
 import Footer from './features/landing/Footer';
 import { fetchListingById } from './lib/api';
 import { IconLoader } from './components/Icons';
+import BrandLogo from './components/BrandLogo';
 
 const AuthModal = lazy(() => import('./features/auth/AuthModal'));
 const PasswordResetModal = lazy(() => import('./features/auth/PasswordResetModal'));
@@ -31,9 +32,9 @@ const ListingDetailModal = lazy(() => import('./features/listings/ListingDetailM
 
 function PageLoader() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FA] gap-3 text-[#596470]">
-      <img src="/eqovely.png" alt="Eqovely" className="h-10 w-auto" />
-      <IconLoader className="w-5 h-5 text-[#141619]" />
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F6F7F4] gap-3 text-[#465B54]">
+      <BrandLogo size={44} />
+      <IconLoader className="w-5 h-5 text-[#0B4F3F]" />
     </div>
   );
 }
@@ -160,7 +161,7 @@ function AppShell() {
           />
         </Suspense>
       ) : (
-        <div className="font-sans antialiased text-[#141619] bg-[#F8F9FA]">
+        <div className="font-sans antialiased text-[#10201B] bg-[#F6F7F4]">
           <Navbar
             onCatalog={() => scrollToId('catalog-preview')}
             onHowItWorks={() => scrollToId('how-it-works')}

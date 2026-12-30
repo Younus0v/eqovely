@@ -123,20 +123,20 @@ Deno.serve(async (req: Request) => {
     const safePreview = escapeHtml(String(message_preview).slice(0, 240));
 
     const html = `
-      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#141619">
-        <div style="border-bottom:2px solid #141619;padding-bottom:12px;margin-bottom:20px">
-          <strong style="font-size:18px;color:#141619">Eqovely</strong>
-          <span style="color:#DC2626;font-size:12px;font-weight:600;margin-left:8px">New Message</span>
+      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#10201B">
+        <div style="border-bottom:2px solid #0B4F3F;padding-bottom:12px;margin-bottom:20px">
+          <strong style="font-size:18px;color:#0B4F3F">Eqovely</strong>
+          <span style="color:#D97706;font-size:12px;font-weight:600;margin-left:8px">New Message</span>
         </div>
         <p style="font-size:14px;line-height:1.6">
           <strong>${safeSender}</strong> sent you a message about <strong>${safeTitle}</strong>:
         </p>
-        <blockquote style="border-left:3px solid #141619;margin:16px 0;padding:8px 14px;background:#F8F9FA;color:#374151;font-size:14px">
+        <blockquote style="border-left:3px solid #0B4F3F;margin:16px 0;padding:10px 14px;background:#F6F7F4;color:#2E423B;font-size:14px;border-radius:0 8px 8px 0">
           ${safePreview}${String(message_preview).length > 240 ? "…" : ""}
         </blockquote>
-        <p style="font-size:13px;color:#596470">Sign in to Eqovely to reply and coordinate handoff.</p>
-        <p style="font-size:11px;color:#596470;margin-top:24px;border-top:1px solid #DDE2E7;padding-top:12px">
-          Eqovely Nonprofit Platform · Direct surplus redistribution.
+        <p style="font-size:13px;color:#465B54">Sign in to Eqovely to reply and coordinate handoff.</p>
+        <p style="font-size:11px;color:#465B54;margin-top:24px;border-top:1px solid #DCE3DF;padding-top:12px">
+          Eqovely Nonprofit Platform · Questions or feedback? Email eqovely@gmail.com.
         </p>
       </div>
     `;

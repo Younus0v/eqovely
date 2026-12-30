@@ -6,6 +6,7 @@ import {
   IconBox,
   IconCopy,
   IconEmail,
+  IconHeart,
   IconLoader,
   IconMapPin,
   IconMsg,
@@ -21,7 +22,9 @@ export default function ListingDetailModal({
   listing,
   user,
   isSavedByMe = false,
+  isLikedByMe = false,
   onToggleSave,
+  onToggleLike,
   onClose,
   onClaimRequest,
   onOpenChat,
@@ -168,10 +171,14 @@ export default function ListingDetailModal({
               </span>
             )}
             {listing.quantity && (
-              <span className="flex items-center gap-1 font-mono text-[12px] text-[#141619] tabular-nums">
-                <IconBox className="w-3.5 h-3.5 text-[#596470]" /> Qty {listing.quantity}
+              <span className="flex items-center gap-1 font-mono text-[12px] text-[#0B4F3F] tabular-nums">
+                <IconBox className="w-3.5 h-3.5 text-[#465B54]" /> Qty {listing.quantity}
               </span>
             )}
+            <span className="flex items-center gap-1 text-[12px] text-rose-600 font-semibold tabular-nums">
+              <IconHeart filled={isLikedByMe || (listing.likes_count || 0) > 0} className="w-3.5 h-3.5" />
+              {listing.likes_count || 0} {(listing.likes_count || 0) === 1 ? 'like' : 'likes'}
+            </span>
           </div>
 
           {listing.description && (
@@ -209,7 +216,7 @@ export default function ListingDetailModal({
               <button
                 type="button"
                 onClick={onRequireAuth}
-                className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
               >
                 Sign in free to claim or message donor <IconArrow className="w-3.5 h-3.5" />
               </button>
@@ -220,7 +227,7 @@ export default function ListingDetailModal({
                 type="button"
                 onClick={handleClaim}
                 disabled={claiming}
-                className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
               >
                 {claiming ? (
                   <>
@@ -234,29 +241,44 @@ export default function ListingDetailModal({
               </button>
             )}
 
-            {!isOwner && user && (
+            {user && (
               <div className="flex gap-2">
-                {onOpenChat && (
+                {!isOwner && onOpenChat && (
                   <button
                     type="button"
                     onClick={() => {
                       onOpenChat(listing);
                       onClose();
                     }}
-                    className="flex-1 flex items-center justify-center gap-1.5 bg-[#EEF1F4] hover:bg-[#DDE2E7] text-[#141619] font-semibold py-2.5 rounded-lg text-[13px]"
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-[#EBF3F0] hover:bg-[#DCECE5] text-[#0B4F3F] font-semibold py-2.5 rounded-lg text-[13px]"
                   >
                     <IconMsg /> Message Donor
                   </button>
                 )}
-                {onToggleSave && (
+                {onToggleLike && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleLike(listing.id)}
+                    aria-pressed={isLikedByMe}
+                    className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border text-[13px] font-semibold transition-colors ${
+                      isLikedByMe
+                        ? 'bg-rose-50 border-rose-200 text-rose-600'
+                        : 'bg-white border-[#DCE3DF] text-[#10201B] hover:bg-rose-50/50 hover:text-rose-600'
+                    }`}
+                  >
+                    <IconHeart filled={isLikedByMe} />
+                    <span>{isLikedByMe ? 'Liked' : 'Like'}</span>
+                  </button>
+                )}
+                {!isOwner && onToggleSave && (
                   <button
                     type="button"
                     onClick={() => onToggleSave(listing.id)}
                     aria-pressed={isSavedByMe}
                     className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border text-[13px] font-semibold transition-colors ${
                       isSavedByMe
-                        ? 'bg-red-50 border-red-200 text-[#DC2626]'
-                        : 'bg-white border-[#DDE2E7] text-[#141619] hover:bg-[#F8F9FA]'
+                        ? 'bg-[#EBF3F0] border-[#CBE0D7] text-[#0B4F3F]'
+                        : 'bg-white border-[#DCE3DF] text-[#10201B] hover:bg-[#F6F7F4]'
                     }`}
                   >
                     <IconBookmark filled={isSavedByMe} />

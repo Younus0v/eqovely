@@ -143,8 +143,8 @@ export default function ListingForm({ user, onSuccess }) {
   };
 
   const inp =
-    'w-full bg-white border border-[#DDE2E7] rounded-lg px-3.5 py-2.5 text-[15px] sm:text-[14px] text-[#141619] placeholder-[#94A3B8] focus:outline-none focus:border-[#141619] transition-colors';
-  const lbl = 'block text-[12px] font-semibold text-[#141619] mb-1.5';
+    'w-full bg-white border border-[#DCE3DF] rounded-lg px-3.5 py-2.5 text-[15px] sm:text-[14px] text-[#10201B] placeholder-[#899C95] focus:outline-none focus:border-[#0B4F3F] transition-colors';
+  const lbl = 'block text-[12px] font-semibold text-[#10201B] mb-1.5';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
@@ -393,7 +393,7 @@ export default function ListingForm({ user, onSuccess }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-3 rounded-lg transition-colors text-[14.5px]"
+              className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-3 rounded-lg transition-colors text-[14.5px]"
             >
               {submitting ? (
                 <>

@@ -27,6 +27,10 @@ export default function Modal({
       } else {
         dialog.setAttribute('open', '');
       }
+      // Keep initial focus on the dialog shell unless a text input explicitly requested autoFocus
+      if (!dialog.querySelector('input[autofocus], textarea[autofocus]')) {
+        dialog.focus({ preventScroll: true });
+      }
     } else if (!open && dialog.open) {
       dialog.close();
     }
@@ -90,13 +94,16 @@ export default function Modal({
     };
   }, [onClose, closedBy]);
 
+  const normalizedClass = `w-[calc(100vw-2rem)] ${className.replace(/\bw-full\b/g, '').trim()}`;
+
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       closedby={closedBy}
       aria-labelledby={labelledBy}
       aria-label={!labelledBy ? ariaLabel : undefined}
-      className={className}
+      className={normalizedClass}
     >
       {children}
     </dialog>
