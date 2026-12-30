@@ -178,4 +178,36 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
     expect(screen.queryByRole('option', { name: /food/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /publish listing/i })).toBeInTheDocument();
   });
+
+  it('renders live like count and triggers onToggleLike in ListingDetailModal', async () => {
+    const user = userEvent.setup();
+    const onToggleLike = vi.fn();
+
+    render(
+      <ListingDetailModal
+        listing={{
+          id: 'l-42',
+          title: 'Classroom Chairs (Set of 12)',
+          category: 'Furniture',
+          condition: 'Good',
+          pickup_method: 'Local Pickup',
+          quantity: 12,
+          likes_count: 5,
+          owner_id: 'donor-1',
+          status: 'available',
+        }}
+        user={{ id: 'recipient-1', account_type: 'School/Non-Profit Recipient' }}
+        isLikedByMe={false}
+        onToggleLike={onToggleLike}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/5 likes/i)).toBeInTheDocument();
+    const likeBtn = screen.getByRole('button', { name: /^like$/i });
+    expect(likeBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(likeBtn);
+    expect(onToggleLike).toHaveBeenCalledWith('l-42');
+  });
 });

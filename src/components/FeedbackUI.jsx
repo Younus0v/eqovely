@@ -36,7 +36,7 @@ export function SkipLink() {
   return (
     <a
       href="#main-content"
-      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:bg-[#141619] focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:text-[13px] focus:font-semibold"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:bg-[#0B4F3F] focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:text-[13px] focus:font-semibold"
     >
       Skip to main content
     </a>
@@ -84,7 +84,7 @@ export function EmptyState({ icon, title, body, action, onAction }) {
         <button
           type="button"
           onClick={onAction}
-          className="bg-[#141619] hover:bg-[#272B30] text-white font-semibold px-5 py-2.5 rounded-lg text-[13px] transition-colors"
+          className="bg-[#0B4F3F] hover:bg-[#083A2E] text-white font-semibold px-5 py-2.5 rounded-lg text-[13px] transition-colors"
         >
           {action}
         </button>
@@ -108,7 +108,7 @@ export function BackToTopButton() {
     <button
       type="button"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed bottom-20 md:bottom-5 right-4 z-[40] w-9 h-9 bg-white/95 hover:bg-[#141619] text-[#141619] hover:text-white border border-[#DDE2E7] hover:border-[#141619] rounded-lg shadow-md flex items-center justify-center transition-colors"
+      className="fixed bottom-20 md:bottom-5 right-4 z-[40] w-9 h-9 bg-white/95 hover:bg-[#0B4F3F] text-[#0B4F3F] hover:text-white border border-[#DCE3DF] hover:border-[#0B4F3F] rounded-lg shadow-md flex items-center justify-center transition-colors"
       aria-label="Back to top"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4" aria-hidden="true">

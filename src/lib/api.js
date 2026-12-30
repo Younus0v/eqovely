@@ -29,7 +29,7 @@ export async function invokeFunction(name, body = {}) {
 // ─── Listings ─────────────────────────────────────────────────────────────────
 
 export const PUBLIC_LISTING_COLS =
-  'id,title,description,category,condition,pickup_method,quantity,location,country,region_country,image_url,images,status,owner_id,owner_username,owner_org_name,owner_type,owner_region,organization,claimer_id,flags,moderation_status,moderation_note,owner_transfers_completed,created_at,updated_at';
+  'id,title,description,category,condition,pickup_method,quantity,location,country,region_country,image_url,images,status,owner_id,owner_username,owner_org_name,owner_type,owner_region,organization,claimer_id,flags,likes_count,moderation_status,moderation_note,owner_transfers_completed,created_at,updated_at';
 
 export async function fetchListings() {
   const { data, error } = await supabase
@@ -174,6 +174,35 @@ export async function toggleSavedListing(listingId, userId, currentlySaved) {
     return false;
   }
   const { error } = await supabase.from('saved_listings').insert({
+    listing_id: listingId,
+    user_id: userId,
+  });
+  if (error) throw error;
+  return true;
+}
+
+// ─── Listing Likes ────────────────────────────────────────────────────────────
+
+export async function fetchMyLikedIds(userId) {
+  const { data, error } = await supabase
+    .from('listing_likes')
+    .select('listing_id')
+    .eq('user_id', userId);
+  if (error) return new Set();
+  return new Set((data || []).map((r) => r.listing_id));
+}
+
+export async function toggleListingLike(listingId, userId, currentlyLiked) {
+  if (currentlyLiked) {
+    const { error } = await supabase
+      .from('listing_likes')
+      .delete()
+      .eq('listing_id', listingId)
+      .eq('user_id', userId);
+    if (error) throw error;
+    return false;
+  }
+  const { error } = await supabase.from('listing_likes').insert({
     listing_id: listingId,
     user_id: userId,
   });
@@ -346,7 +375,7 @@ export async function markMessagesAsRead(messages, userId) {
 // ─── GDPR Data Export & Account Deletion ──────────────────────────────────────
 
 export async function exportUserData(user) {
-  const [profileRes, privateRes, listingsRes, claimsRes, messagesRes, notifsRes, savedRes] =
+  const [profileRes, privateRes, listingsRes, claimsRes, messagesRes, notifsRes, savedRes, likesRes] =
     await Promise.all([
       supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
       supabase.from('profile_private').select('*').eq('user_id', user.id).maybeSingle(),
@@ -365,6 +394,10 @@ export async function exportUserData(user) {
         .from('saved_listings')
         .select('listing_id,created_at')
         .eq('user_id', user.id),
+      supabase
+        .from('listing_likes')
+        .select('listing_id,created_at')
+        .eq('user_id', user.id),
     ]);
 
   return {
@@ -374,6 +407,7 @@ export async function exportUserData(user) {
     listings: listingsRes.data || [],
     claims: claimsRes.data || [],
     saved_listings: savedRes.data || [],
+    liked_listings: likesRes.data || [],
     messages: messagesRes.data || [],
     notifications: notifsRes.data || [],
   };

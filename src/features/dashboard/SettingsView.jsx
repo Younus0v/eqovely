@@ -110,7 +110,7 @@ function ChangePasswordModal({ onClose }) {
           <button
             type="submit"
             disabled={saving}
-            className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+            className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
           >
             {saving ? <><IconLoader /> Updating…</> : <><IconCheck /> Update Password</>}
           </button>
@@ -278,7 +278,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
                 className="w-16 h-16 rounded-xl object-cover border border-[#DDE2E7]"
               />
             ) : (
-              <div className="w-16 h-16 rounded-xl bg-[#141619] flex items-center justify-center text-white font-display font-bold text-[22px]">
+              <div className="w-16 h-16 rounded-xl bg-[#0B4F3F] flex items-center justify-center text-white font-display font-bold text-[22px]">
                 {(user?.username || user?.email || 'U').slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -359,7 +359,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
         <button
           type="submit"
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+          className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
         >
           {saving ? <><IconLoader /> Saving…</> : <><IconCheck /> Save Changes</>}
         </button>
@@ -380,8 +380,8 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
       {/* Data & Privacy */}
       <div className="bg-white border border-[#DDE2E7] rounded-xl p-6">
         <h2 className="font-display text-[15px] font-bold text-[#141619] mb-1">Data &amp; Privacy (GDPR)</h2>
-        <p className="text-[12.5px] text-[#596470] mb-4">
-          Download a complete JSON export of your profile, listings, bookmarks, claims, messages, and notifications.
+        <p className="text-[12.5px] text-[#465B54] mb-4">
+          Download a complete JSON export of your profile, listings, likes, bookmarks, claims, messages, and notifications.
         </p>
         <button
           type="button"

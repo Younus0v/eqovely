@@ -116,9 +116,9 @@ export default function ClaimedItemsView({
                 </div>
 
                 {isPending && pin && (
-                  <div className="mt-4 bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-4">
+                  <div className="mt-4 bg-[#EBF3F0] border border-[#CBE0D7] rounded-xl p-4">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <p className="text-[11.5px] font-semibold text-[#596470]">
+                      <p className="text-[11.5px] font-semibold text-[#0B4F3F]">
                         Private Pickup PIN
                       </p>
                       {l.claim?.expires_at && (
@@ -136,7 +136,7 @@ export default function ClaimedItemsView({
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-mono text-[28px] font-bold text-[#141619] tracking-[0.25em] tabular-nums">
+                      <span className="font-mono text-[28px] font-bold text-[#0B4F3F] tracking-[0.25em] tabular-nums">
                         {pin}
                       </span>
                       <button

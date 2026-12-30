@@ -215,12 +215,12 @@ export default function AdminModerationView({ isAdmin }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-[#141619] text-white flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-[#0B4F3F] text-white flex items-center justify-center">
               <IconShield />
             </span>
-            <h1 className="font-display text-[22px] font-bold text-[#141619]">Admin Console</h1>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-[#EEF1F4] text-[#141619] px-2 py-0.5 rounded">
-              <IconLock className="w-3 h-3 text-[#DC2626]" /> Private
+            <h1 className="font-display text-[22px] font-bold text-[#10201B]">Admin Console</h1>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-[#EBF3F0] text-[#0B4F3F] px-2 py-0.5 rounded">
+              <IconLock className="w-3 h-3 text-[#0B4F3F]" /> Private
             </span>
           </div>
           <p className="text-[13px] text-[#596470] mt-1">
@@ -232,7 +232,7 @@ export default function AdminModerationView({ isAdmin }) {
           <button
             type="button"
             onClick={() => downloadImpactReport(data.listings)}
-            className="flex items-center gap-1.5 text-[12.5px] font-semibold bg-[#141619] hover:bg-[#272B30] text-white px-4 py-2 rounded-lg"
+            className="flex items-center gap-1.5 text-[12.5px] font-semibold bg-[#0B4F3F] hover:bg-[#083A2E] text-white px-4 py-2 rounded-lg"
           >
             <IconDownload /> Export Report
           </button>
@@ -267,8 +267,8 @@ export default function AdminModerationView({ isAdmin }) {
             }}
             className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors ${
               tab === t.id
-                ? 'bg-[#141619] text-white'
-                : 'text-[#596470] hover:bg-[#EEF1F4] hover:text-[#141619]'
+                ? 'bg-[#0B4F3F] text-white'
+                : 'text-[#465B54] hover:bg-[#EBF3F0] hover:text-[#0B4F3F]'
             }`}
           >
             {t.label}
@@ -333,7 +333,7 @@ export default function AdminModerationView({ isAdmin }) {
                       <span className="w-36 text-[#596470] truncate shrink-0">{cat}</span>
                       <div className="flex-1 h-2 bg-[#EEF1F4] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#141619] rounded-full"
+                          className="h-full bg-[#0B4F3F] rounded-full"
                           style={{ width: `${Math.max(8, Math.round((count / maxCat) * 100))}%` }}
                         />
                       </div>
@@ -359,7 +359,7 @@ export default function AdminModerationView({ isAdmin }) {
                       <span className="w-36 text-[#596470] truncate shrink-0">{reg}</span>
                       <div className="flex-1 h-2 bg-[#EEF1F4] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#DC2626] rounded-full"
+                          className="h-full bg-[#F59E0B] rounded-full"
                           style={{ width: `${Math.max(8, Math.round((count / maxReg) * 100))}%` }}
                         />
                       </div>
@@ -421,7 +421,7 @@ export default function AdminModerationView({ isAdmin }) {
                       {p.account_type || 'Member'}
                     </span>
                     {p.role === 'admin' && (
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#141619] text-white">
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#0B4F3F] text-white">
                         Admin
                       </span>
                     )}

@@ -11,6 +11,7 @@ import {
   IconCopy,
   IconEdit,
   IconFlag,
+  IconHeart,
   IconLoader,
   IconMapPin,
   IconMsg,
@@ -37,7 +38,9 @@ export default function ListingCard({
   user,
   isFlaggedByMe = false,
   isSavedByMe = false,
+  isLikedByMe = false,
   onToggleSave,
+  onToggleLike,
   onClaimRequest,
   onDelete,
   onTransferred,
@@ -147,10 +150,10 @@ export default function ListingCard({
     <>
       <article
         onClick={onCardClick || undefined}
-        className={`group bg-white border rounded-xl overflow-hidden flex flex-col transition-colors ${
+        className={`group bg-white border rounded-2xl overflow-hidden flex flex-col transition-all ${
           isTransferred
-            ? 'opacity-70 border-[#EEF1F4]'
-            : 'border-[#DDE2E7] hover:border-[#141619]'
+            ? 'opacity-70 border-[#EDF2EF]'
+            : 'border-[#DCE3DF] hover:border-[#0B4F3F] hover:shadow-sm'
         } ${onCardClick ? 'cursor-pointer' : ''}`}
       >
         {images.length > 0 && !imgError && (
@@ -193,13 +196,13 @@ export default function ListingCard({
             <div className="min-w-0">
               <h3
                 className={`font-display font-bold text-[15.5px] leading-snug truncate ${
-                  isTransferred ? 'text-[#596470]' : 'text-[#141619] group-hover:text-[#DC2626]'
+                  isTransferred ? 'text-[#465B54]' : 'text-[#10201B] group-hover:text-[#0B4F3F]'
                 }`}
               >
                 {listing.title || 'Untitled'}
               </h3>
               {(listing.organization || listing.owner_org_name || listing.owner_username) && (
-                <p className="text-[12px] text-[#596470] mt-0.5 truncate">
+                <p className="text-[12px] text-[#465B54] mt-0.5 truncate">
                   {listing.organization || listing.owner_org_name || listing.owner_username}
                 </p>
               )}
@@ -258,7 +261,7 @@ export default function ListingCard({
                 <button
                   type="button"
                   onClick={() => setDescExpanded((p) => !p)}
-                  className="text-[12px] text-[#141619] hover:text-[#DC2626] underline font-medium mt-0.5"
+                  className="text-[12px] text-[#0B4F3F] hover:underline font-semibold mt-0.5"
                 >
                   {descExpanded ? 'Show less' : 'Show more'}
                 </button>
@@ -291,7 +294,7 @@ export default function ListingCard({
                     <button
                       type="button"
                       onClick={() => setShowOwnerVerify(true)}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg px-3 py-1.5 transition-colors"
+                      className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#0B4F3F] hover:bg-[#083A2E] rounded-lg px-3 py-1.5 transition-colors"
                     >
                       <IconShield /> Verify PIN
                     </button>
@@ -312,6 +315,23 @@ export default function ListingCard({
 
                 {!isTransferred && (
                   <div className="flex items-center gap-1.5">
+                    {user && onToggleLike && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleLike(listing.id)}
+                        aria-pressed={isLikedByMe}
+                        aria-label={isLikedByMe ? 'Unlike listing' : 'Like listing'}
+                        title={isLikedByMe ? 'Unlike' : 'Like'}
+                        className={`inline-flex items-center gap-1 text-[11.5px] font-semibold px-2 py-1 rounded-lg border transition-colors ${
+                          isLikedByMe
+                            ? 'text-rose-600 bg-rose-50 border-rose-200'
+                            : 'text-[#465B54] hover:text-rose-600 border-[#DCE3DF] hover:bg-rose-50/50'
+                        }`}
+                      >
+                        <IconHeart filled={isLikedByMe} className="w-3.5 h-3.5" />
+                        <span className="tabular-nums">{listing.likes_count || 0}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -325,7 +345,7 @@ export default function ListingCard({
                         setEditError(null);
                         setShowEditModal(true);
                       }}
-                      className="flex items-center gap-1 text-[12px] font-medium text-[#141619] hover:bg-[#EEF1F4] border border-[#DDE2E7] rounded-lg px-2.5 py-1"
+                      className="flex items-center gap-1 text-[12px] font-medium text-[#10201B] hover:bg-[#EDF2EF] border border-[#DCE3DF] rounded-lg px-2.5 py-1"
                     >
                       <IconEdit /> Edit
                     </button>
@@ -368,7 +388,7 @@ export default function ListingCard({
                       type="button"
                       onClick={handleClaimClick}
                       disabled={claiming || !user}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold px-3.5 py-1.5 rounded-lg bg-[#141619] hover:bg-[#272B30] disabled:bg-[#EEF1F4] disabled:text-[#94A3B8] text-white transition-colors"
+                      className="flex items-center gap-1.5 text-[12px] font-semibold px-3.5 py-1.5 rounded-lg bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#EDF2EF] disabled:text-[#8FA59D] text-white transition-colors"
                     >
                       {claiming ? (
                         <IconLoader />
@@ -382,6 +402,25 @@ export default function ListingCard({
                 </div>
 
                 <div className="flex items-center gap-1">
+                  {user && onToggleLike && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleLike(listing.id)}
+                      aria-pressed={isLikedByMe}
+                      aria-label={isLikedByMe ? 'Unlike listing' : 'Like listing'}
+                      title={isLikedByMe ? 'Liked' : 'Like this item'}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-semibold transition-colors ${
+                        isLikedByMe
+                          ? 'text-rose-600 bg-rose-50'
+                          : 'text-[#465B54] hover:text-rose-600 hover:bg-rose-50/70'
+                      }`}
+                    >
+                      <IconHeart filled={isLikedByMe} className="w-3.5 h-3.5" />
+                      {(listing.likes_count || 0) > 0 && (
+                        <span className="tabular-nums">{listing.likes_count}</span>
+                      )}
+                    </button>
+                  )}
                   {user && onToggleSave && (
                     <button
                       type="button"
@@ -391,8 +430,8 @@ export default function ListingCard({
                       title={isSavedByMe ? 'Saved' : 'Save for later'}
                       className={`p-1.5 rounded-lg transition-colors ${
                         isSavedByMe
-                          ? 'text-[#DC2626] bg-red-50'
-                          : 'text-[#596470] hover:text-[#141619] hover:bg-[#EEF1F4]'
+                          ? 'text-[#0B4F3F] bg-[#EBF3F0]'
+                          : 'text-[#465B54] hover:text-[#0B4F3F] hover:bg-[#EDF2EF]'
                       }`}
                     >
                       <IconBookmark filled={isSavedByMe} />
@@ -472,9 +511,8 @@ export default function ListingCard({
             <div className="flex gap-2.5">
               <button
                 type="button"
-                autoFocus
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 py-2.5 text-[13.5px] font-semibold text-[#141619] border border-[#DDE2E7] rounded-lg hover:bg-[#F8F9FA]"
+                className="flex-1 py-2.5 text-[13.5px] font-semibold text-[#10201B] border border-[#DCE3DF] rounded-lg hover:bg-[#F6F7F4]"
               >
                 Cancel
               </button>
@@ -482,7 +520,7 @@ export default function ListingCard({
                 type="button"
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
-                className="flex-1 py-2.5 text-[13.5px] font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg disabled:bg-[#94A3B8]"
+                className="flex-1 py-2.5 text-[13.5px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg disabled:bg-[#94A3B8]"
               >
                 {deleting ? 'Deleting…' : 'Delete'}
               </button>
@@ -585,7 +623,7 @@ export default function ListingCard({
               <button
                 type="submit"
                 disabled={editSaving}
-                className="w-full flex items-center justify-center gap-2 bg-[#141619] hover:bg-[#272B30] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#0B4F3F] hover:bg-[#083A2E] disabled:bg-[#94A3B8] text-white font-semibold py-2.5 rounded-lg text-[14px]"
               >
                 {editSaving ? (
                   <>

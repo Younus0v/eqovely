@@ -12,8 +12,10 @@ import HowItWorksSection from '../landing/HowItWorksSection';
 import MissionSection from '../landing/MissionSection';
 import Footer from '../landing/Footer';
 import Modal from '../../components/Modal';
+import BrandLogo from '../../components/BrandLogo';
 import {
   IconBox,
+  IconEmail,
   IconGlobe,
   IconLoader,
   IconMsg,
@@ -144,29 +146,29 @@ export default function Dashboard({
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex text-[#141619]">
+    <div className="min-h-screen bg-[#F6F7F4] flex text-[#10201B]">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[#DDE2E7] fixed top-0 left-0 h-full z-30">
-        <div className="px-5 py-4 border-b border-[#EEF1F4] flex items-center gap-2.5">
-          <img src="/eqovely.png" alt="Eqovely" className="h-7 w-auto" />
-          <span className="font-display text-[18px] font-extrabold text-[#141619] tracking-tight">
+      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[#DCE3DF] fixed top-0 left-0 h-full z-30">
+        <div className="px-5 py-4 border-b border-[#EDF2EF] flex items-center gap-2.5">
+          <BrandLogo size={30} />
+          <span className="font-display text-[18px] font-extrabold text-[#10201B] tracking-tight">
             Eqovely
           </span>
         </div>
 
-        <div className="px-4 py-3.5 border-b border-[#EEF1F4] flex items-center gap-3">
+        <div className="px-4 py-3.5 border-b border-[#EDF2EF] flex items-center gap-3">
           {safeAvatar ? (
-            <img src={safeAvatar} alt="Profile" className="w-9 h-9 rounded-lg object-cover border border-[#DDE2E7] shrink-0" />
+            <img src={safeAvatar} alt="Profile" className="w-9 h-9 rounded-lg object-cover border border-[#DCE3DF] shrink-0" />
           ) : (
-            <div className="w-9 h-9 rounded-lg bg-[#141619] flex items-center justify-center text-white font-display font-bold text-[13px] shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#0B4F3F] flex items-center justify-center text-white font-display font-bold text-[13px] shrink-0">
               {initials}
             </div>
           )}
           <div className="min-w-0">
-            <p className="text-[13px] font-bold text-[#141619] truncate">
+            <p className="text-[13px] font-bold text-[#10201B] truncate">
               {user?.username || user?.org_name || 'Member'}
             </p>
-            <p className="text-[11px] text-[#596470] truncate">
+            <p className="text-[11px] text-[#465B54] truncate">
               {isAdmin ? 'Administrator' : user?.account_type || 'Member'}
             </p>
           </div>
@@ -179,16 +181,16 @@ export default function Dashboard({
               type="button"
               onClick={() => setDashView(item.id)}
               aria-current={dashView === item.id ? 'page' : undefined}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-colors ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13.5px] font-medium transition-colors ${
                 dashView === item.id
-                  ? 'bg-[#141619] text-white font-semibold'
-                  : 'text-[#596470] hover:bg-[#EEF1F4] hover:text-[#141619]'
+                  ? 'bg-[#0B4F3F] text-white font-semibold'
+                  : 'text-[#465B54] hover:bg-[#EBF3F0] hover:text-[#0B4F3F]'
               }`}
             >
               {item.icon}
               <span>{item.label}</span>
               {item.badge && (
-                <span className="ml-auto min-w-5 h-5 px-1 bg-[#DC2626] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                <span className="ml-auto min-w-5 h-5 px-1 bg-[#F59E0B] text-[#10201B] text-[10px] font-bold rounded-full flex items-center justify-center">
                   {item.badge > 9 ? '9+' : item.badge}
                 </span>
               )}
@@ -201,7 +203,7 @@ export default function Dashboard({
             <button
               type="button"
               onClick={() => setDashView('post')}
-              className="w-full flex items-center justify-center gap-2 bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold py-2.5 rounded-lg text-[13px] transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#10201B] font-semibold py-2.5 rounded-xl text-[13px] transition-colors"
             >
               <IconPlus /> Post Surplus
             </button>
@@ -212,7 +214,7 @@ export default function Dashboard({
           <button
             type="button"
             onClick={() => setShowPublicPreview(true)}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-[#596470] hover:bg-[#EEF1F4] hover:text-[#141619]"
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-[#465B54] hover:bg-[#EBF3F0] hover:text-[#0B4F3F]"
           >
             <IconGlobe className="w-4 h-4" /> Public Site
           </button>
@@ -220,18 +222,24 @@ export default function Dashboard({
             <button
               type="button"
               onClick={onOpenSafety}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-[#596470] hover:bg-[#EEF1F4] hover:text-[#141619]"
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-[#465B54] hover:bg-[#EBF3F0] hover:text-[#0B4F3F]"
             >
               <IconShield className="w-4 h-4" /> Safety Policy
             </button>
           )}
+          <a
+            href="mailto:eqovely@gmail.com?subject=Eqovely%20Feedback"
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[12.5px] font-medium text-[#465B54] hover:bg-[#EBF3F0] hover:text-[#0B4F3F]"
+          >
+            <IconEmail className="w-4 h-4" /> Feedback: eqovely@gmail.com
+          </a>
         </div>
 
-        <div className="px-4 pb-4 pt-2 border-t border-[#EEF1F4]">
+        <div className="px-4 pb-4 pt-2 border-t border-[#EDF2EF]">
           <button
             type="button"
             onClick={() => setShowSignOutConfirm(true)}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-[#596470] hover:bg-red-50 hover:text-red-700"
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-[#465B54] hover:bg-rose-50 hover:text-rose-700"
           >
             Sign Out
           </button>
@@ -240,12 +248,12 @@ export default function Dashboard({
 
       {/* Main content */}
       <div className="flex-1 md:ml-64 flex flex-col min-h-screen pb-20 md:pb-8">
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#DDE2E7] px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#DCE3DF] px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 md:hidden">
-            <img src="/eqovely.png" alt="Eqovely" className="h-6 w-auto" />
-            <span className="font-display font-extrabold text-[#141619] text-[16px]">Eqovely</span>
+            <BrandLogo size={26} />
+            <span className="font-display font-extrabold text-[#10201B] text-[16px]">Eqovely</span>
           </div>
-          <div className="hidden md:block text-[13.5px] font-semibold text-[#596470] capitalize">
+          <div className="hidden md:block text-[13.5px] font-semibold text-[#465B54] capitalize">
             {dashView === 'feed'
               ? 'Surplus Marketplace'
               : dashView === 'post'
@@ -264,7 +272,7 @@ export default function Dashboard({
               <button
                 type="button"
                 onClick={() => setDashView('post')}
-                className="flex items-center gap-1.5 bg-[#141619] hover:bg-[#272B30] text-white text-[12.5px] font-semibold px-3 py-1.5 rounded-lg"
+                className="flex items-center gap-1.5 bg-[#0B4F3F] hover:bg-[#083A2E] text-white text-[12.5px] font-semibold px-3 py-1.5 rounded-lg"
               >
                 <IconPlus className="w-3.5 h-3.5" /> Post
               </button>
@@ -357,12 +365,22 @@ export default function Dashboard({
             />
           )}
         </main>
+
+        <footer className="px-4 sm:px-6 py-4 max-w-6xl w-full mx-auto border-t border-[#DCE3DF] text-[12px] text-[#465B54] flex flex-wrap items-center justify-between gap-2">
+          <span>Eqovely Nonprofit Platform</span>
+          <span>
+            Have feedback? Contact{' '}
+            <a href="mailto:eqovely@gmail.com?subject=Eqovely%20Feedback" className="font-semibold text-[#0B4F3F] underline">
+              eqovely@gmail.com
+            </a>
+          </span>
+        </footer>
       </div>
 
       {/* Mobile Bottom Nav */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white border-t border-[#DDE2E7] flex items-center justify-around px-1 py-1.5 overflow-x-auto"
+        className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white border-t border-[#DCE3DF] flex items-center justify-around px-1 py-1.5 overflow-x-auto"
       >
         {navItems.map((item) => (
           <button
@@ -371,13 +389,13 @@ export default function Dashboard({
             onClick={() => setDashView(item.id)}
             aria-current={dashView === item.id ? 'page' : undefined}
             className={`relative flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg min-w-[54px] transition-colors ${
-              dashView === item.id ? 'text-[#141619] font-semibold' : 'text-[#596470]'
+              dashView === item.id ? 'text-[#0B4F3F] font-semibold' : 'text-[#465B54]'
             }`}
           >
             {item.icon}
             <span className="text-[10px] truncate max-w-[60px]">{item.label}</span>
             {item.badge && (
-              <span className="absolute top-0 right-1.5 w-3.5 h-3.5 bg-[#DC2626] text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute top-0 right-1.5 w-3.5 h-3.5 bg-[#F59E0B] text-[#10201B] text-[8px] font-bold rounded-full flex items-center justify-center">
                 {item.badge}
               </span>
             )}
@@ -387,19 +405,19 @@ export default function Dashboard({
 
       {/* Public Site Preview Overlay */}
       {showPublicPreview && (
-        <div className="fixed inset-0 z-[150] bg-[#F8F9FA] overflow-y-auto">
-          <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-[#DDE2E7] flex items-center justify-between px-5 py-3">
+        <div className="fixed inset-0 z-[150] bg-[#F6F7F4] overflow-y-auto">
+          <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-[#DCE3DF] flex items-center justify-between px-5 py-3">
             <div className="flex items-center gap-2">
-              <img src="/eqovely.png" alt="Eqovely" className="h-6 w-auto" />
-              <span className="font-display text-[16px] font-extrabold text-[#141619]">Eqovely</span>
-              <span className="text-[11px] text-[#596470] bg-[#EEF1F4] px-2 py-0.5 rounded">
+              <BrandLogo size={26} />
+              <span className="font-display text-[16px] font-extrabold text-[#10201B]">Eqovely</span>
+              <span className="text-[11px] text-[#0B4F3F] bg-[#EBF3F0] px-2 py-0.5 rounded font-medium">
                 Public View
               </span>
             </div>
             <button
               type="button"
               onClick={() => setShowPublicPreview(false)}
-              className="bg-[#141619] hover:bg-[#272B30] text-white text-[13px] font-semibold px-4 py-2 rounded-lg"
+              className="bg-[#0B4F3F] hover:bg-[#083A2E] text-white text-[13px] font-semibold px-4 py-2 rounded-lg"
             >
               Back to Dashboard
             </button>
@@ -443,9 +461,8 @@ export default function Dashboard({
             <div className="flex gap-2.5">
               <button
                 type="button"
-                autoFocus
                 onClick={() => setShowSignOutConfirm(false)}
-                className="flex-1 py-2.5 text-[13.5px] font-semibold text-[#141619] border border-[#DDE2E7] rounded-lg hover:bg-[#F8F9FA]"
+                className="flex-1 py-2.5 text-[13.5px] font-semibold text-[#10201B] border border-[#DCE3DF] rounded-lg hover:bg-[#F6F7F4]"
               >
                 Cancel
               </button>
@@ -455,7 +472,7 @@ export default function Dashboard({
                   setShowSignOutConfirm(false);
                   onSignOut();
                 }}
-                className="flex-1 py-2.5 text-[13.5px] font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg"
+                className="flex-1 py-2.5 text-[13.5px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg"
               >
                 Sign Out
               </button>

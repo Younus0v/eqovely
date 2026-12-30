@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { DONOR_ACCOUNT_TYPES, RECIPIENT_ACCOUNT_TYPES } from '../lib/constants';
 import { useToast } from './ToastContext';
@@ -30,9 +30,11 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const hydrateSeqRef = useRef(0);
   const showToast = useToast();
 
   const hydrateUser = useCallback(async (authUser) => {
+    const seq = ++hydrateSeqRef.current;
     if (!authUser) {
       setUser(null);
       return null;
@@ -42,10 +44,12 @@ export function AuthProvider({ children }) {
         supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle(),
         supabase.from('profile_private').select('*').eq('user_id', authUser.id).maybeSingle(),
       ]);
+      if (seq !== hydrateSeqRef.current) return null;
       const merged = mergeAuthUser(authUser, profileRes.data, privateRes.data);
       setUser(merged);
       return merged;
     } catch {
+      if (seq !== hydrateSeqRef.current) return null;
       const fallback = mergeAuthUser(authUser, null, null);
       setUser(fallback);
       return fallback;
@@ -80,6 +84,7 @@ export function AuthProvider({ children }) {
         setIsPasswordRecovery(true);
       }
       if (event === 'SIGNED_OUT') {
+        hydrateSeqRef.current += 1;
         setUser(null);
         setIsPasswordRecovery(false);
         return;

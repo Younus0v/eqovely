@@ -59,20 +59,20 @@ export const RECIPIENT_ACCOUNT_TYPES = ['School/Non-Profit Recipient', 'Individu
 export const ORG_ACCOUNT_TYPES = ['Corporate/Lab Donor', 'School/Non-Profit Recipient'];
 
 export const CATEGORY_COLORS = {
-  Technology: 'bg-zinc-900 text-white border-zinc-900',
+  Technology: 'bg-sky-50 text-sky-900 border-sky-200',
   Furniture: 'bg-amber-50 text-amber-900 border-amber-200',
-  'Office Supplies': 'bg-slate-100 text-slate-800 border-slate-200',
+  'Office Supplies': 'bg-teal-50 text-teal-900 border-teal-200',
   'Educational Materials': 'bg-emerald-50 text-emerald-900 border-emerald-200',
   'Books & Media': 'bg-indigo-50 text-indigo-900 border-indigo-200',
   'Clothing & Textiles': 'bg-rose-50 text-rose-900 border-rose-200',
-  'Tools & Hardware': 'bg-stone-100 text-stone-800 border-stone-300',
-  Other: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+  'Tools & Hardware': 'bg-orange-50 text-orange-900 border-orange-200',
+  Other: 'bg-stone-100 text-stone-800 border-stone-200',
 };
 
 export const OWNER_TYPE_BADGE = {
-  'Corporate/Lab Donor': { label: 'Org Donor', cls: 'bg-[#141619] text-white' },
-  'Individual Donor': { label: 'Individual Donor', cls: 'bg-[#EEF1F4] text-[#141619]' },
-  'School/Non-Profit Recipient': { label: 'Verified Org', cls: 'bg-emerald-800 text-white' },
+  'Corporate/Lab Donor': { label: 'Org Donor', cls: 'bg-[#0B4F3F] text-white' },
+  'Individual Donor': { label: 'Individual Donor', cls: 'bg-[#EBF3F0] text-[#0B4F3F]' },
+  'School/Non-Profit Recipient': { label: 'Verified Org', cls: 'bg-amber-100 text-amber-900' },
 };
 
 export const EWASTE_WEIGHTS = {
