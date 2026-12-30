@@ -136,8 +136,10 @@ export default function AuthModal({ onClose, onSuccess }) {
     const taxCfg = getTaxIdConfig(f.dialCode);
 
     if (orgReq && !f.org_name.trim()) errs.org_name = 'Organization name is required.';
-    if (!f.region.trim()) errs.region = 'Region or country is required.';
-    if (!validatePhone(f.dialCode, f.phone)) errs.phone = 'Enter a valid phone number (7–15 digits).';
+    if (!f.region.trim()) errs.region = 'City, neighborhood, or region is required.';
+    if (f.phone.trim() && !validatePhone(f.dialCode, f.phone)) {
+      errs.phone = 'Enter a valid phone number (7–15 digits) or leave blank.';
+    }
 
     if (recipient) {
       if (!f.institution_domain.trim() || !isValidDomain(f.institution_domain)) {
@@ -253,10 +255,11 @@ export default function AuthModal({ onClose, onSuccess }) {
     setError(null);
     try {
       if (mode === 'signup') {
+        const cleanPhoneDigits = form.phone.replace(/[\s\-().]/g, '');
         const metadata = {
           username: sanitizeUsername(form.username.trim()),
           org_name: cleanText(form.org_name, 120),
-          phone: `${form.dialCode}${form.phone.replace(/[\s\-().]/g, '')}`,
+          phone: cleanPhoneDigits ? `${form.dialCode}${cleanPhoneDigits}` : '',
           region: cleanText(form.region, 80),
           account_type: form.account_type,
           institution_domain: cleanText(form.institution_domain, 120),
@@ -507,6 +510,9 @@ export default function AuthModal({ onClose, onSuccess }) {
                                 </option>
                               ))}
                             </select>
+                            <p className="text-[11px] text-[#6B7280] mt-1">
+                              Every account can both post free items and claim items from others.
+                            </p>
                             {renderFieldError('account_type')}
                           </div>
 
@@ -667,7 +673,7 @@ export default function AuthModal({ onClose, onSuccess }) {
 
                       <div>
                         <label htmlFor="auth-region" className={labelClass}>
-                          Region / Country *
+                          City, neighborhood, or region *
                         </label>
                         <input
                           id="auth-region"
@@ -675,7 +681,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                           value={form.region}
                           onChange={handleFieldChange}
                           onBlur={() => handleFieldBlur('region')}
-                          placeholder="e.g. North America, Kenya, Germany"
+                          placeholder="e.g. Brooklyn, Austin, Campus Dorm, or London"
                           autoComplete="country-name"
                           aria-invalid={Boolean(fieldErrors.region)}
                           className={inputClass('region')}
@@ -685,7 +691,7 @@ export default function AuthModal({ onClose, onSuccess }) {
 
                       <div>
                         <label htmlFor="auth-phone" className={labelClass}>
-                          Phone Number *
+                          Phone Number <span className="text-[#6B7280] font-normal">(optional · never shown publicly)</span>
                         </label>
                         <div className="flex gap-2">
                           <select
@@ -710,7 +716,7 @@ export default function AuthModal({ onClose, onSuccess }) {
                             value={form.phone}
                             onChange={handleFieldChange}
                             onBlur={() => handleFieldBlur('phone')}
-                            placeholder="Phone number"
+                            placeholder="Optional"
                             aria-invalid={Boolean(fieldErrors.phone)}
                             className={inputClass('phone')}
                           />

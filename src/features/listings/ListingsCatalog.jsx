@@ -6,10 +6,12 @@ import { EmptyState, SkeletonCard } from '../../components/FeedbackUI';
 import {
   CategoryIcon,
   IconBookmark,
+  IconCopy,
   IconGlobe,
   IconGrid,
   IconList,
   IconLoader,
+  IconMapPin,
   IconSearch,
   IconX,
 } from '../../components/Icons';
@@ -30,15 +32,17 @@ import {
   toggleSavedListing,
 } from '../../lib/api';
 import { trackEvent } from '../../lib/analytics';
+import { copyToClipboard } from '../../lib/format';
 import { catalogCache } from '../../lib/catalogCache';
 import { useToast } from '../../contexts/ToastContext';
 
 export default function ListingsCatalog({
   user,
-  isDonor,
   refreshTrigger,
   deepLinkListingId,
   onClearDeepLink,
+  initialLocation = '',
+  onClearInitialLocation,
   onOpenChat,
   onListingsLoaded,
   onRefresh,
@@ -65,10 +69,17 @@ export default function ListingsCatalog({
   const [pickupFilter, setPickupFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
   const [viewMode, setViewMode] = useState('grid'); // grid | list
-  const [locationInput, setLocationInput] = useState('');
-  const [locationQuery, setLocationQuery] = useState('');
+  const [locationInput, setLocationInput] = useState(initialLocation);
+  const [locationQuery, setLocationQuery] = useState(initialLocation);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (initialLocation) {
+      setLocationInput(initialLocation);
+      setLocationQuery(initialLocation);
+    }
+  }, [initialLocation]);
 
   const [selectedListingId, setSelectedListingId] = useState(null);
   const [pinModalData, setPinModalData] = useState(null);
@@ -335,10 +346,11 @@ export default function ListingsCatalog({
     if (locationQuery.trim()) {
       chips.push({
         key: 'loc',
-        label: `Location: ${locationQuery.trim()}`,
+        label: `Area: ${locationQuery.trim()}`,
         clear: () => {
           setLocationInput('');
           setLocationQuery('');
+          onClearInitialLocation?.();
         },
       });
     }
@@ -353,7 +365,20 @@ export default function ListingsCatalog({
       });
     }
     return chips;
-  }, [quickTab, catFilter, conditionFilter, regionFilter, pickupFilter, locationQuery, searchQuery]);
+  }, [quickTab, catFilter, conditionFilter, regionFilter, pickupFilter, locationQuery, searchQuery, onClearInitialLocation]);
+
+  const localAreas = useMemo(() => {
+    const counts = new Map();
+    for (const l of activeListings) {
+      const loc = (l.location || '').trim();
+      if (!loc) continue;
+      counts.set(loc, (counts.get(loc) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name, count]) => ({ name, count }));
+  }, [activeListings]);
 
   const clearFilters = () => {
     setQuickTab('all');
@@ -363,8 +388,20 @@ export default function ListingsCatalog({
     setRegionFilter('All Regions');
     setLocationInput('');
     setLocationQuery('');
+    onClearInitialLocation?.();
     setSearchInput('');
     setSearchQuery('');
+  };
+
+  const handleCopyLocalLink = async () => {
+    const loc = locationQuery.trim();
+    if (!loc) return;
+    const url = `${window.location.origin}/?loc=${encodeURIComponent(loc)}`;
+    const copied = await copyToClipboard(url);
+    showToast(
+      copied ? `Shareable link copied for "${loc}" community.` : 'Could not copy link.',
+      copied ? 'success' : 'error'
+    );
   };
 
   const paginated = filtered.slice(0, visibleCount);
@@ -589,7 +626,7 @@ export default function ListingsCatalog({
           </select>
 
           <input
-            aria-label="Filter by city or country"
+            aria-label="Filter by city, building, or campus"
             type="search"
             value={locationInput}
             onChange={(e) => {
@@ -598,7 +635,7 @@ export default function ListingsCatalog({
               clearTimeout(locTimer.current);
               locTimer.current = setTimeout(() => setLocationQuery(v), 150);
             }}
-            placeholder="City or country…"
+            placeholder="City, building, or campus…"
             className="h-8 text-[12px] border border-[#E5E7EB] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 bg-white text-[#111827]"
           />
 
@@ -613,6 +650,41 @@ export default function ListingsCatalog({
             <option value="trusted">Sort: Verified donors</option>
           </select>
         </div>
+
+        {/* Quick local neighborhood / building / campus jump pills */}
+        {localAreas.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pt-1 border-t border-[#F3F4F6]">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B7280] whitespace-nowrap mr-0.5">
+              <IconMapPin className="w-3 h-3" /> Local areas:
+            </span>
+            {localAreas.map((area) => {
+              const active = locationQuery.trim().toLowerCase() === area.name.toLowerCase();
+              return (
+                <button
+                  key={area.name}
+                  type="button"
+                  onClick={() => {
+                    if (active) {
+                      setLocationInput('');
+                      setLocationQuery('');
+                      onClearInitialLocation?.();
+                    } else {
+                      setLocationInput(area.name);
+                      setLocationQuery(area.name);
+                    }
+                  }}
+                  className={`text-[11.5px] font-medium px-2 py-0.5 rounded-md border whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-[#111827] text-white border-[#111827]'
+                      : 'bg-[#F9FAFB] text-[#374151] border-[#E5E7EB] hover:border-[#9CA3AF]'
+                  }`}
+                >
+                  {area.name} ({area.count})
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Active filter chips */}
         {activeChips.length > 0 && (
@@ -633,6 +705,15 @@ export default function ListingsCatalog({
                 </button>
               </span>
             ))}
+            {locationQuery.trim() && (
+              <button
+                type="button"
+                onClick={handleCopyLocalLink}
+                className="inline-flex items-center gap-1 text-[11.5px] font-semibold bg-[#111827] text-white px-2.5 py-0.5 rounded-md hover:bg-[#1F2937]"
+              >
+                <IconCopy className="w-3 h-3" /> Copy local link
+              </button>
+            )}
             <button
               type="button"
               onClick={clearFilters}
@@ -672,12 +753,10 @@ export default function ListingsCatalog({
             quickTab === 'saved'
               ? 'Click the bookmark icon on any listing to save it here.'
               : activeChips.length > 0
-              ? 'Try removing one of your active filters to see more surplus items.'
-              : isDonor
-              ? 'Publish a surplus lot for schools, nonprofits, or community recipients.'
-              : 'Check back soon as donors add new surplus items.'
+              ? 'Try removing one of your active filters or be the first to post an item in this area.'
+              : 'Publish a free surplus item for your building, campus, school, or neighborhood.'
           }
-          action={activeChips.length > 0 ? 'Clear Filters' : isDonor ? 'Post an Item' : null}
+          action={activeChips.length > 0 ? 'Clear Filters' : 'Post an Item'}
           onAction={() => {
             if (activeChips.length > 0) clearFilters();
             else onPostItem?.();

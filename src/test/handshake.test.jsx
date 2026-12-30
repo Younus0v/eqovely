@@ -140,40 +140,25 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
     expect(onRequireAuth).toHaveBeenCalledTimes(1);
   });
 
-  it('renders ListingForm safely with condition/pickup selectors and no high-liability categories', () => {
-    const { rerender } = render(
+  it('allows any signed-in user (including recipients) to publish safe listings and pre-fills local community area', () => {
+    render(
       <ToastProvider>
         <ListingForm
           user={{
             id: 'u-recipient',
             username: 'lincoln_school',
+            org_name: 'Lincoln High',
             account_type: 'School/Non-Profit Recipient',
-          }}
-          onSuccess={vi.fn()}
-        />
-      </ToastProvider>
-    );
-
-    expect(
-      screen.getByText(/while donor accounts publish new items/i)
-    ).toBeInTheDocument();
-
-    rerender(
-      <ToastProvider>
-        <ListingForm
-          user={{
-            id: 'u-donor',
-            username: 'acme_lab',
-            org_name: 'Acme Lab',
-            account_type: 'Corporate/Lab Donor',
             region: 'North America',
           }}
+          initialLocation="Brooklyn NY"
           onSuccess={vi.fn()}
         />
       </ToastProvider>
     );
 
     expect(screen.getByLabelText(/item title/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/city, neighborhood, building, or campus/i)).toHaveValue('Brooklyn NY');
     expect(screen.getByLabelText(/condition/i)).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /^New$/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /^Good$/i })).toBeInTheDocument();
@@ -186,14 +171,9 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
     expect(screen.getByRole('button', { name: /publish listing/i })).toBeInTheDocument();
   });
 
-  it('renders donor trust info, email-only contact, and colored Message Donor without Likes or FREE badge', async () => {
+  it('hides both donor email and phone on listings, keeping chat-only privacy with colored Message Donor', async () => {
     const user = userEvent.setup();
     createListingMock.mockResolvedValueOnce({ id: 'new-1' });
-    const apiModule = await import('../lib/api');
-    apiModule.fetchListingContact.mockResolvedValueOnce({
-      contact_email: 'donor@acmelab.org',
-      contact_phone: '+15551234567',
-    });
 
     render(
       <ListingDetailModal
@@ -217,7 +197,8 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
 
     expect(screen.getByText('Acme Lab')).toBeInTheDocument();
     expect(screen.getByText(/4 verified handoffs/i)).toBeInTheDocument();
-    expect(await screen.findByText('donor@acmelab.org')).toBeInTheDocument();
+    expect(screen.getByText(/personal emails stay strictly private/i)).toBeInTheDocument();
+    expect(screen.queryByText(/donor@acmelab\.org/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/\+15551234567/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^FREE$/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /message donor/i })).toHaveClass('bg-[#2563EB]');
@@ -244,7 +225,7 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
     await user.selectOptions(screen.getByLabelText(/category/i), 'Office Supplies');
     await user.selectOptions(screen.getByLabelText(/condition/i), 'Bad');
     await user.selectOptions(screen.getByLabelText(/country/i), 'United States');
-    await user.type(screen.getByLabelText(/city or area/i), 'Boston');
+    await user.type(screen.getByLabelText(/city, neighborhood, building, or campus/i), 'Boston');
     await user.click(screen.getByLabelText(/safety, prohibited items/i));
     await user.click(screen.getByRole('button', { name: /publish listing/i }));
 

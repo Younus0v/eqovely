@@ -9,7 +9,6 @@ import {
   ORG_ACCOUNT_TYPES,
   PICKUP_METHODS,
   PROHIBITED_ITEMS,
-  RECIPIENT_ACCOUNT_TYPES,
   REGIONS,
   inferRegionFromCountry,
 } from '../../lib/constants';
@@ -32,10 +31,11 @@ const EMPTY_FORM = {
   images: [],
 };
 
-export default function ListingForm({ user, onSuccess }) {
+export default function ListingForm({ user, initialLocation = '', onSuccess }) {
   const [form, setForm] = useState(() => ({
     ...EMPTY_FORM,
     organization: user?.org_name || '',
+    city_zip: initialLocation || '',
     region_country: user?.region && REGIONS.includes(user.region) ? user.region : '',
   }));
   const [submitting, setSubmitting] = useState(false);
@@ -44,16 +44,7 @@ export default function ListingForm({ user, onSuccess }) {
   const [uploaderKey, setUploaderKey] = useState(0);
   const showToast = useToast();
 
-  const isRecipient = RECIPIENT_ACCOUNT_TYPES.includes(user?.account_type || '');
   const orgRequired = ORG_ACCOUNT_TYPES.includes(user?.account_type || '');
-
-  if (isRecipient) {
-    return (
-      <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 text-[13.5px] text-amber-900">
-        Recipient accounts can browse, bookmark, and claim surplus listings, while Donor accounts publish new items.
-      </div>
-    );
-  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -339,14 +330,14 @@ export default function ListingForm({ user, onSuccess }) {
 
             <div>
               <label htmlFor="listing-city" className={lbl}>
-                City or area
+                City, neighborhood, building, or campus
               </label>
               <input
                 id="listing-city"
                 name="city_zip"
                 value={form.city_zip}
                 onChange={handleChange}
-                placeholder="e.g. Riyadh, Nairobi, or Boston"
+                placeholder="e.g. Brooklyn NY, MIT Dorms, Avalon Apt, or Austin TX"
                 className={inp}
               />
             </div>

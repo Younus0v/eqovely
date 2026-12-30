@@ -52,7 +52,7 @@ export default function Hero({ onBrowse, onDonate }) {
                 <IconCheck className="w-3.5 h-3.5 text-[#111827]" /> 6-digit PIN pickup escrow
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <IconCheck className="w-3.5 h-3.5 text-[#111827]" /> Phone numbers always private
+                <IconCheck className="w-3.5 h-3.5 text-[#111827]" /> Email &amp; phone stay private
               </span>
             </div>
           </div>
