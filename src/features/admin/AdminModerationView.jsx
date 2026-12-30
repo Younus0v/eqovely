@@ -219,8 +219,8 @@ export default function AdminModerationView({ isAdmin }) {
               <IconShield />
             </span>
             <h1 className="font-display text-[20px] font-bold text-[#111827]">Admin Console</h1>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-[#EFF6FF] text-[#2563EB] px-2 py-0.5 rounded">
-              <IconLock className="w-3 h-3 text-[#2563EB]" /> Private
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-[#F3F4F6] text-[#111827] border border-[#E5E7EB] px-2 py-0.5 rounded">
+              <IconLock className="w-3 h-3 text-[#111827]" /> Private
             </span>
           </div>
           <p className="text-[13px] text-[#596470] mt-1">
@@ -232,7 +232,7 @@ export default function AdminModerationView({ isAdmin }) {
           <button
             type="button"
             onClick={() => downloadImpactReport(data.listings)}
-            className="flex items-center gap-1.5 text-[12.5px] font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3.5 py-2 rounded-lg"
+            className="flex items-center gap-1.5 text-[12.5px] font-semibold bg-[#111827] hover:bg-[#1F2937] text-white px-3.5 py-2 rounded-lg"
           >
             <IconDownload /> Export Report
           </button>
@@ -333,7 +333,7 @@ export default function AdminModerationView({ isAdmin }) {
                       <span className="w-36 text-[#596470] truncate shrink-0">{cat}</span>
                       <div className="flex-1 h-2 bg-[#EEF1F4] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#2563EB] rounded-full"
+                          className="h-full bg-[#111827] rounded-full"
                           style={{ width: `${Math.max(8, Math.round((count / maxCat) * 100))}%` }}
                         />
                       </div>
@@ -421,7 +421,7 @@ export default function AdminModerationView({ isAdmin }) {
                       {p.account_type || 'Member'}
                     </span>
                     {p.role === 'admin' && (
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#2563EB] text-white">
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#111827] text-white">
                         Admin
                       </span>
                     )}

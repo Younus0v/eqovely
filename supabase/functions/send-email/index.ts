@@ -124,14 +124,14 @@ Deno.serve(async (req: Request) => {
 
     const html = `
       <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111827">
-        <div style="border-bottom:2px solid #2563EB;padding-bottom:12px;margin-bottom:20px">
+        <div style="border-bottom:2px solid #111827;padding-bottom:12px;margin-bottom:20px">
           <strong style="font-size:18px;color:#111827">Eqovely</strong>
-          <span style="color:#2563EB;font-size:12px;font-weight:600;margin-left:8px">New Message</span>
+          <span style="color:#6B7280;font-size:12px;font-weight:600;margin-left:8px">New Message</span>
         </div>
         <p style="font-size:14px;line-height:1.6">
           <strong>${safeSender}</strong> sent you a message about <strong>${safeTitle}</strong>:
         </p>
-        <blockquote style="border-left:3px solid #2563EB;margin:16px 0;padding:10px 14px;background:#F7F8F9;color:#374151;font-size:14px;border-radius:0 8px 8px 0">
+        <blockquote style="border-left:3px solid #111827;margin:16px 0;padding:10px 14px;background:#F7F8F9;color:#374151;font-size:14px;border-radius:0 8px 8px 0">
           ${safePreview}${String(message_preview).length > 240 ? "…" : ""}
         </blockquote>
         <p style="font-size:13px;color:#6B7280">Sign in to Eqovely to reply and coordinate handoff.</p>

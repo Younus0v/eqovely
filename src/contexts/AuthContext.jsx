@@ -31,25 +31,40 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const hydrateSeqRef = useRef(0);
+  const hydratedUserIdRef = useRef(null);
+  const inFlightUserIdRef = useRef(null);
   const showToast = useToast();
 
-  const hydrateUser = useCallback(async (authUser) => {
-    const seq = ++hydrateSeqRef.current;
+  const hydrateUser = useCallback(async (authUser, { force = false } = {}) => {
     if (!authUser) {
+      hydratedUserIdRef.current = null;
+      inFlightUserIdRef.current = null;
       setUser(null);
       return null;
     }
+
+    // Deduplicate concurrent/duplicate auth events (getSession + INITIAL_SESSION / SIGNED_IN / TOKEN_REFRESHED)
+    if (!force && (hydratedUserIdRef.current === authUser.id || inFlightUserIdRef.current === authUser.id)) {
+      return null;
+    }
+
+    const seq = ++hydrateSeqRef.current;
+    inFlightUserIdRef.current = authUser.id;
     try {
       const [profileRes, privateRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle(),
         supabase.from('profile_private').select('*').eq('user_id', authUser.id).maybeSingle(),
       ]);
       if (seq !== hydrateSeqRef.current) return null;
+      hydratedUserIdRef.current = authUser.id;
+      inFlightUserIdRef.current = null;
       const merged = mergeAuthUser(authUser, profileRes.data, privateRes.data);
       setUser(merged);
       return merged;
     } catch {
       if (seq !== hydrateSeqRef.current) return null;
+      hydratedUserIdRef.current = authUser.id;
+      inFlightUserIdRef.current = null;
       const fallback = mergeAuthUser(authUser, null, null);
       setUser(fallback);
       return fallback;
@@ -85,15 +100,32 @@ export function AuthProvider({ children }) {
       }
       if (event === 'SIGNED_OUT') {
         hydrateSeqRef.current += 1;
+        hydratedUserIdRef.current = null;
+        inFlightUserIdRef.current = null;
         setUser(null);
         setIsPasswordRecovery(false);
+        setLoading(false);
+        return;
+      }
+      // Token refresh keeps the exact same user profile — never re-fetch or churn user references
+      if (event === 'TOKEN_REFRESHED') {
         return;
       }
       if (session?.user) {
+        const shouldForce = event === 'USER_UPDATED';
+        if (!shouldForce && (hydratedUserIdRef.current === session.user.id || inFlightUserIdRef.current === session.user.id)) {
+          return;
+        }
         // Defer profile query outside auth callback to avoid lock contention
         setTimeout(() => {
-          if (active) hydrateUser(session.user);
+          if (active) {
+            hydrateUser(session.user, { force: shouldForce }).finally(() => {
+              if (active) setLoading(false);
+            });
+          }
         }, 0);
+      } else if (event === 'INITIAL_SESSION') {
+        setLoading(false);
       }
     });
 
@@ -106,7 +138,7 @@ export function AuthProvider({ children }) {
   const refreshProfile = useCallback(async () => {
     const { data } = await supabase.auth.getUser();
     if (data?.user) {
-      return hydrateUser(data.user);
+      return hydrateUser(data.user, { force: true });
     }
     return null;
   }, [hydrateUser]);
@@ -118,6 +150,8 @@ export function AuthProvider({ children }) {
     } catch {
       // Ignore
     }
+    hydratedUserIdRef.current = null;
+    inFlightUserIdRef.current = null;
     setUser(null);
     showToast('Signed out cleanly.', 'info');
   }, [showToast]);

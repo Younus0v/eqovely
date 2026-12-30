@@ -12,7 +12,6 @@ import { parseListingImages, timeAgo } from '../../lib/format';
 import {
   CategoryIcon,
   IconBox,
-  IconHeart,
   IconMapPin,
   IconPlus,
   IconX,
@@ -86,9 +85,6 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
           (l.organization || l.owner_org_name || l.owner_username || '').toLowerCase().includes(q)
       );
     }
-    if (sortBy === 'liked') {
-      return [...rows].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
-    }
     if (sortBy === 'quantity') {
       return [...rows].sort((a, b) => (b.quantity || 0) - (a.quantity || 0));
     }
@@ -152,7 +148,7 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
               aria-label="Filter by condition"
               value={conditionFilter}
               onChange={(e) => setConditionFilter(e.target.value)}
-              className="h-8 text-[12.5px] font-medium bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 text-[#111827]"
+              className="h-8 text-[12.5px] font-medium bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 text-[#111827]"
             >
               <option value="All">Condition: All</option>
               {ITEM_CONDITIONS.map((c) => (
@@ -166,7 +162,7 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
               aria-label="Filter by region"
               value={regionFilter}
               onChange={(e) => setRegionFilter(e.target.value)}
-              className="h-8 text-[12.5px] font-medium bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 text-[#111827]"
+              className="h-8 text-[12.5px] font-medium bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 text-[#111827]"
             >
               {REGIONS.map((r) => (
                 <option key={r} value={r}>
@@ -179,7 +175,7 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
               aria-label="Filter by pickup method"
               value={pickupFilter}
               onChange={(e) => setPickupFilter(e.target.value)}
-              className="h-8 text-[12.5px] font-medium bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 text-[#111827]"
+              className="h-8 text-[12.5px] font-medium bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 text-[#111827]"
             >
               <option value="All">Pickup: All</option>
               {PICKUP_METHODS.map((pm) => (
@@ -193,7 +189,7 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
               <button
                 type="button"
                 onClick={clearAll}
-                className="inline-flex items-center gap-1 h-8 px-2.5 text-[12px] font-medium text-[#2563EB] hover:bg-[#EFF6FF] rounded-lg transition-colors"
+                className="inline-flex items-center gap-1 h-8 px-2.5 text-[12px] font-medium text-[#111827] hover:bg-[#E5E7EB] rounded-lg transition-colors"
               >
                 <IconX className="w-3 h-3" /> Clear filters
               </button>
@@ -208,10 +204,9 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
               aria-label="Sort items"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="h-8 text-[12.5px] font-medium bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#2563EB] focus:outline-none rounded-lg px-2.5 text-[#111827]"
+              className="h-8 text-[12.5px] font-medium bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 text-[#111827]"
             >
               <option value="newest">Sort: Newest</option>
-              <option value="liked">Sort: Most liked</option>
               <option value="quantity">Sort: Highest qty</option>
             </select>
           </div>
@@ -256,7 +251,7 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
               <button
                 type="button"
                 onClick={onAuth}
-                className="inline-flex items-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold px-4 py-2 rounded-lg"
+                className="inline-flex items-center gap-1.5 bg-[#111827] hover:bg-[#1F2937] text-white text-[13px] font-semibold px-4 py-2 rounded-lg"
               >
                 <IconPlus className="w-3.5 h-3.5" /> Post an item free
               </button>
@@ -291,17 +286,11 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
                     <span className="absolute top-2.5 left-2.5 bg-white/95 text-[#111827] text-[10.5px] font-bold px-2 py-0.5 rounded-md border border-[#E5E7EB]">
                       FREE
                     </span>
-                    {(listing.likes_count || 0) > 0 && (
-                      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 bg-white/95 text-rose-600 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-[#E5E7EB]">
-                        <IconHeart filled className="w-3 h-3" />
-                        <span className="tabular-nums">{listing.likes_count}</span>
-                      </span>
-                    )}
                   </div>
 
                   <div className="p-3.5 flex flex-col flex-1">
                     <div className="flex items-start justify-between gap-2 mb-1">
-                      <h3 className="font-semibold text-[14px] text-[#111827] group-hover:text-[#2563EB] transition-colors leading-snug line-clamp-1">
+                      <h3 className="font-semibold text-[14px] text-[#111827] group-hover:underline leading-snug line-clamp-1">
                         {listing.title}
                       </h3>
                       {listing.created_at && (

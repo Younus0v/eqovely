@@ -8,7 +8,7 @@ export default function MissionSection({ onSafety }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Founder's note */}
           <div className="lg:col-span-6 bg-white border border-[#E5E7EB] rounded-xl p-6">
-            <p className="text-[11.5px] font-semibold uppercase tracking-wider text-[#2563EB] mb-1">
+            <p className="text-[11.5px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
               Mission
             </p>
             <h2 className="font-display text-[22px] font-bold text-[#111827] mb-3">
@@ -41,7 +41,7 @@ export default function MissionSection({ onSafety }) {
           <div id="safety" className="lg:col-span-6 scroll-mt-20">
             <div className="bg-white border border-[#E5E7EB] rounded-xl p-6">
               <div className="flex items-center gap-2 mb-2">
-                <IconShield className="w-4 h-4 text-[#2563EB]" />
+                <IconShield className="w-4 h-4 text-[#111827]" />
                 <h3 className="font-display text-[17px] font-bold text-[#111827]">
                   Safety &amp; Allowed Items Policy
                 </h3>
@@ -58,7 +58,7 @@ export default function MissionSection({ onSafety }) {
                       key={cat}
                       className="inline-flex items-center gap-1 text-[11.5px] font-medium bg-[#F3F4F6] border border-[#E5E7EB] text-[#374151] px-2 py-0.5 rounded-md"
                     >
-                      <IconCheck className="w-3 h-3 text-[#2563EB]" /> {cat}
+                      <IconCheck className="w-3 h-3 text-[#111827]" /> {cat}
                     </span>
                   ))}
                 </div>
@@ -75,7 +75,7 @@ export default function MissionSection({ onSafety }) {
                   <button
                     type="button"
                     onClick={onSafety}
-                    className="text-[12.5px] font-semibold text-[#2563EB] hover:underline"
+                    className="text-[12.5px] font-semibold text-[#111827] hover:underline"
                   >
                     Read complete safety policy
                   </button>

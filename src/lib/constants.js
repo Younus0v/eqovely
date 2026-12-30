@@ -20,7 +20,7 @@ export const ITEM_CONDITIONS = [
 ];
 
 export const CONDITION_BADGE = {
-  New: 'bg-blue-50 text-blue-700 border-blue-200',
+  New: 'bg-[#111827] text-white border-[#111827]',
   Good: 'bg-gray-100 text-gray-700 border-gray-200',
   Fair: 'bg-amber-50 text-amber-800 border-amber-200',
   Bad: 'bg-red-50 text-red-700 border-red-200',
@@ -141,7 +141,7 @@ export const CATEGORY_COLORS = {
 export const OWNER_TYPE_BADGE = {
   'Corporate/Lab Donor': { label: 'Org Donor', cls: 'bg-gray-900 text-white' },
   'Individual Donor': { label: 'Donor', cls: 'bg-gray-100 text-gray-700' },
-  'School/Non-Profit Recipient': { label: 'Verified Org', cls: 'bg-blue-50 text-blue-700' },
+  'School/Non-Profit Recipient': { label: 'Verified Org', cls: 'bg-gray-100 text-gray-800' },
 };
 
 export const EWASTE_WEIGHTS = {

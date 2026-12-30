@@ -12,7 +12,6 @@ import {
   IconCopy,
   IconEdit,
   IconFlag,
-  IconHeart,
   IconLoader,
   IconMapPin,
   IconMsg,
@@ -38,9 +37,7 @@ export default function ListingCard({
   viewMode = 'grid', // 'grid' | 'list'
   isFlaggedByMe = false,
   isSavedByMe = false,
-  isLikedByMe = false,
   onToggleSave,
-  onToggleLike,
   onClaimRequest,
   onDelete,
   onTransferred,
@@ -223,7 +220,7 @@ export default function ListingCard({
             <div className="min-w-0">
               <h3
                 className={`font-semibold text-[14px] leading-snug truncate ${
-                  isTransferred ? 'text-[#6B7280]' : 'text-[#111827] group-hover:text-[#2563EB]'
+                  isTransferred ? 'text-[#6B7280]' : 'text-[#111827] group-hover:underline'
                 }`}
               >
                 {listing.title || 'Untitled'}
@@ -232,7 +229,7 @@ export default function ListingCard({
                 <p className="text-[11.5px] text-[#6B7280] mt-0.5 truncate">
                   {listing.organization || listing.owner_org_name || listing.owner_username}
                   {(listing.owner_transfers_completed || 0) >= 3 && (
-                    <span className="ml-1.5 text-[#2563EB] font-semibold">· Trusted</span>
+                    <span className="ml-1.5 text-[#111827] font-semibold">· Trusted</span>
                   )}
                 </p>
               )}
@@ -290,7 +287,7 @@ export default function ListingCard({
                     <button
                       type="button"
                       onClick={() => setShowOwnerVerify(true)}
-                      className="flex items-center gap-1 text-[11.5px] font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg px-2.5 py-1.5 transition-colors"
+                      className="flex items-center gap-1 text-[11.5px] font-semibold text-white bg-[#111827] hover:bg-[#1F2937] rounded-lg px-2.5 py-1.5 transition-colors"
                     >
                       <IconShield className="w-3.5 h-3.5" /> Verify PIN
                     </button>
@@ -311,22 +308,6 @@ export default function ListingCard({
 
                 {!isTransferred && (
                   <div className="flex items-center gap-1">
-                    {user && onToggleLike && (
-                      <button
-                        type="button"
-                        onClick={() => onToggleLike(listing.id)}
-                        aria-pressed={isLikedByMe}
-                        aria-label={isLikedByMe ? 'Unlike listing' : 'Like listing'}
-                        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg border transition-colors ${
-                          isLikedByMe
-                            ? 'text-rose-600 bg-rose-50 border-rose-200'
-                            : 'text-[#6B7280] hover:text-rose-600 border-[#E5E7EB]'
-                        }`}
-                      >
-                        <IconHeart filled={isLikedByMe} className="w-3 h-3" />
-                        <span className="tabular-nums">{listing.likes_count || 0}</span>
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -383,7 +364,7 @@ export default function ListingCard({
                       type="button"
                       onClick={handleClaimClick}
                       disabled={claiming || !user}
-                      className="flex items-center gap-1 text-[12px] font-semibold px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-white transition-colors"
+                      className="flex items-center gap-1 text-[12px] font-semibold px-3 py-1.5 rounded-lg bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-white transition-colors"
                     >
                       {claiming ? (
                         <IconLoader className="w-3.5 h-3.5" />
@@ -397,25 +378,6 @@ export default function ListingCard({
                 </div>
 
                 <div className="flex items-center gap-0.5">
-                  {user && onToggleLike && (
-                    <button
-                      type="button"
-                      onClick={() => onToggleLike(listing.id)}
-                      aria-pressed={isLikedByMe}
-                      aria-label={isLikedByMe ? 'Unlike listing' : 'Like listing'}
-                      title={isLikedByMe ? 'Liked' : 'Like'}
-                      className={`inline-flex items-center gap-1 px-1.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
-                        isLikedByMe
-                          ? 'text-rose-600 bg-rose-50'
-                          : 'text-[#6B7280] hover:text-rose-600 hover:bg-rose-50'
-                      }`}
-                    >
-                      <IconHeart filled={isLikedByMe} className="w-3.5 h-3.5" />
-                      {(listing.likes_count || 0) > 0 && (
-                        <span className="tabular-nums">{listing.likes_count}</span>
-                      )}
-                    </button>
-                  )}
                   {user && onToggleSave && (
                     <button
                       type="button"
@@ -425,7 +387,7 @@ export default function ListingCard({
                       title={isSavedByMe ? 'Saved' : 'Save'}
                       className={`p-1.5 rounded-lg transition-colors ${
                         isSavedByMe
-                          ? 'text-[#2563EB] bg-[#EFF6FF]'
+                          ? 'text-[#111827] bg-[#F3F4F6]'
                           : 'text-[#6B7280] hover:text-[#111827] hover:bg-[#F3F4F6]'
                       }`}
                     >
@@ -438,7 +400,7 @@ export default function ListingCard({
                       onClick={() => onOpenChat(listing)}
                       aria-label="Message donor"
                       title="Message donor"
-                      className="p-1.5 text-[#6B7280] hover:text-[#2563EB] rounded-lg hover:bg-[#EFF6FF] transition-colors"
+                      className="p-1.5 text-[#6B7280] hover:text-[#111827] rounded-lg hover:bg-[#F3F4F6] transition-colors"
                     >
                       <IconMsg className="w-3.5 h-3.5" />
                     </button>
@@ -540,7 +502,7 @@ export default function ListingCard({
                   onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
                   maxLength={100}
                   required
-                  className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -552,7 +514,7 @@ export default function ListingCard({
                     id={`edit-cond-${listing.id}`}
                     value={editForm.condition}
                     onChange={(e) => setEditForm((f) => ({ ...f, condition: e.target.value }))}
-                    className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13px]"
+                    className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3 py-2 text-[13px]"
                   >
                     {ITEM_CONDITIONS.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -567,7 +529,7 @@ export default function ListingCard({
                     id={`edit-pickup-${listing.id}`}
                     value={editForm.pickup_method}
                     onChange={(e) => setEditForm((f) => ({ ...f, pickup_method: e.target.value }))}
-                    className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13px]"
+                    className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3 py-2 text-[13px]"
                   >
                     {PICKUP_METHODS.map((pm) => (
                       <option key={pm} value={pm}>{pm}</option>
@@ -585,7 +547,7 @@ export default function ListingCard({
                   value={editForm.description}
                   onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   maxLength={300}
-                  className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
                 />
               </div>
               <div>
@@ -598,13 +560,13 @@ export default function ListingCard({
                   min="1"
                   value={editForm.quantity}
                   onChange={(e) => setEditForm((f) => ({ ...f, quantity: e.target.value }))}
-                  className="w-full border border-[#D1D5DB] focus:border-[#2563EB] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3 py-2 text-[13.5px]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={editSaving}
-                className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
               >
                 {editSaving ? (
                   <>

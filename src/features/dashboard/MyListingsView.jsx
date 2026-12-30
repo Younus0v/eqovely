@@ -122,22 +122,22 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
     <div className="max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6 gap-4">
         <div>
-          <h1 className="font-display text-[22px] font-bold text-[#141619]">My Listings</h1>
-          <p className="text-[13px] text-[#596470] mt-0.5">
-            Manage surplus lots you&apos;ve posted, edit details, and confirm pickup PINs.
+          <h1 className="font-display text-[22px] font-bold text-[#111827]">My Listings</h1>
+          <p className="text-[13px] text-[#6B7280] mt-0.5">
+            Manage surplus lots you&apos;ve posted, confirm pickup PINs, or release uncollected holds. Claimed items hide from public search automatically until completed or released.
           </p>
         </div>
         <button
           type="button"
           onClick={onPostNew}
-          className="flex items-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-3.5 py-2 rounded-lg text-[13px] shrink-0"
+          className="flex items-center gap-1.5 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold px-3.5 py-2 rounded-lg text-[13px] shrink-0 transition-colors"
         >
           <IconPlus className="w-3.5 h-3.5" /> Post New
         </button>
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-xl border border-[#DDE2E7] overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
           {[1, 2, 3].map((i) => (
             <SkeletonRow key={i} />
           ))}
@@ -160,10 +160,10 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
             return (
               <div
                 key={l.id}
-                className="bg-white border border-[#DDE2E7] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4"
+                className="bg-white border border-[#E5E7EB] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4"
               >
                 <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                  <div className="w-14 h-14 rounded-lg bg-[#EEF1F4] overflow-hidden shrink-0 flex items-center justify-center text-[#94A3B8]">
+                  <div className="w-14 h-14 rounded-lg bg-[#F3F4F6] overflow-hidden shrink-0 flex items-center justify-center text-[#9CA3AF]">
                     {img ? (
                       <img src={img} alt={l.title} className="w-full h-full object-cover" />
                     ) : (
@@ -171,8 +171,8 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-[15px] font-bold text-[#141619] truncate">{l.title}</p>
-                    <p className="text-[12px] text-[#596470] mt-0.5">
+                    <p className="font-display text-[15px] font-bold text-[#111827] truncate">{l.title}</p>
+                    <p className="text-[12px] text-[#6B7280] mt-0.5">
                       {l.category} · {l.condition || 'Good'} · {l.pickup_method || 'Local Pickup'} ·{' '}
                       {timeAgo(l.created_at)}
                       {l.quantity ? ` · Qty ${l.quantity}` : ''}
@@ -181,7 +181,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap justify-end shrink-0">
-                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded ${STATUS_BADGE[l.status] || 'bg-[#EEF1F4] text-[#596470]'}`}>
+                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded ${STATUS_BADGE[l.status] || 'bg-[#F3F4F6] text-[#6B7280]'}`}>
                     {STATUS_LABEL[l.status] || l.status}
                   </span>
 
@@ -190,7 +190,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       <button
                         type="button"
                         onClick={() => setVerifyListing(l)}
-                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 rounded-lg"
+                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#111827] hover:bg-[#1F2937] px-3 py-1.5 rounded-lg transition-colors"
                       >
                         <IconShield /> Verify PIN
                       </button>
@@ -198,7 +198,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                         <button
                           type="button"
                           onClick={() => onOpenChat(l)}
-                          className="flex items-center gap-1.5 text-[12px] font-semibold text-[#141619] hover:bg-[#EEF1F4] border border-[#DDE2E7] px-2.5 py-1.5 rounded-lg"
+                          className="flex items-center gap-1.5 text-[12px] font-semibold text-[#111827] hover:bg-[#F3F4F6] border border-[#D1D5DB] px-2.5 py-1.5 rounded-lg"
                         >
                           <IconMsg className="w-3.5 h-3.5" /> Message
                         </button>
@@ -206,7 +206,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       <button
                         type="button"
                         onClick={() => handleCancelClaim(l)}
-                        className="text-[12px] font-medium text-[#596470] hover:text-amber-800 border border-[#DDE2E7] px-2.5 py-1.5 rounded-lg"
+                        className="text-[12px] font-medium text-[#6B7280] hover:text-amber-800 border border-[#D1D5DB] px-2.5 py-1.5 rounded-lg"
                       >
                         Release Claim
                       </button>
@@ -229,7 +229,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                         type="button"
                         onClick={() => openEdit(l)}
                         aria-label={`Edit ${l.title}`}
-                        className="p-2 text-[#141619] hover:bg-[#EEF1F4] rounded-lg border border-[#DDE2E7]"
+                        className="p-2 text-[#111827] hover:bg-[#F3F4F6] rounded-lg border border-[#E5E7EB]"
                       >
                         <IconEdit />
                       </button>
@@ -252,21 +252,21 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
 
       {editingListing && (
         <Modal open onClose={() => setEditingListing(null)} labelledBy="my-edit-title" className="w-full max-w-md">
-          <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-6">
+          <div className="relative bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl p-6">
             <button
               type="button"
               onClick={() => setEditingListing(null)}
               aria-label="Close edit dialog"
-              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
+              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#F3F4F6]"
             >
               <IconX />
             </button>
-            <h1 id="my-edit-title" className="text-lg font-bold text-[#141619] mb-5">
+            <h1 id="my-edit-title" className="text-lg font-bold text-[#111827] mb-5">
               Edit Listing
             </h1>
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div>
-                <label htmlFor="my-edit-name" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                <label htmlFor="my-edit-name" className="block text-[12px] font-semibold text-[#111827] mb-1.5">
                   Title *
                 </label>
                 <input
@@ -275,19 +275,19 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                   onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
                   maxLength={100}
                   required
-                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="my-edit-cond" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                  <label htmlFor="my-edit-cond" className="block text-[12px] font-semibold text-[#111827] mb-1.5">
                     Condition
                   </label>
                   <select
                     id="my-edit-cond"
                     value={editForm.condition}
                     onChange={(e) => setEditForm((f) => ({ ...f, condition: e.target.value }))}
-                    className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
+                    className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
                   >
                     {ITEM_CONDITIONS.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -295,14 +295,14 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="my-edit-pickup" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                  <label htmlFor="my-edit-pickup" className="block text-[12px] font-semibold text-[#111827] mb-1.5">
                     Pickup
                   </label>
                   <select
                     id="my-edit-pickup"
                     value={editForm.pickup_method}
                     onChange={(e) => setEditForm((f) => ({ ...f, pickup_method: e.target.value }))}
-                    className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
+                    className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3 py-2.5 text-[13.5px]"
                   >
                     {PICKUP_METHODS.map((pm) => (
                       <option key={pm} value={pm}>{pm}</option>
@@ -311,7 +311,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                 </div>
               </div>
               <div>
-                <label htmlFor="my-edit-desc" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                <label htmlFor="my-edit-desc" className="block text-[12px] font-semibold text-[#111827] mb-1.5">
                   Description
                 </label>
                 <textarea
@@ -320,11 +320,11 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                   value={editForm.description}
                   onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   maxLength={300}
-                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
                 />
               </div>
               <div>
-                <label htmlFor="my-edit-qty" className="block text-[12px] font-semibold text-[#141619] mb-1.5">
+                <label htmlFor="my-edit-qty" className="block text-[12px] font-semibold text-[#111827] mb-1.5">
                   Quantity
                 </label>
                 <input
@@ -333,13 +333,13 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                   min="1"
                   value={editForm.quantity}
                   onChange={(e) => setEditForm((f) => ({ ...f, quantity: e.target.value }))}
-                  className="w-full border border-[#DDE2E7] focus:border-[#141619] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
+                  className="w-full border border-[#D1D5DB] focus:border-[#111827] focus:outline-none rounded-lg px-3.5 py-2.5 text-[14px]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="w-full flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
+                className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-lg text-[13.5px]"
               >
                 {savingEdit ? (
                   <>

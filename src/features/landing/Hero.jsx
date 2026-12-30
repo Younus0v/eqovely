@@ -12,8 +12,8 @@ export default function Hero({ onBrowse, onDonate }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left clean headline & CTAs */}
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#2563EB] bg-[#EFF6FF] border border-[#DBEAFE] px-2.5 py-0.5 rounded-full mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#374151] bg-[#F3F4F6] border border-[#E5E7EB] px-2.5 py-0.5 rounded-full mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#111827]" aria-hidden="true" />
               Free surplus redistribution marketplace
             </div>
 
@@ -30,7 +30,7 @@ export default function Hero({ onBrowse, onDonate }) {
               <button
                 type="button"
                 onClick={onBrowse}
-                className="inline-flex items-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-4 py-2.5 rounded-lg transition-colors text-[13.5px]"
+                className="inline-flex items-center gap-1.5 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold px-4 py-2.5 rounded-lg transition-colors text-[13.5px]"
               >
                 Browse marketplace
                 <IconArrow className="w-3.5 h-3.5" />
@@ -46,13 +46,13 @@ export default function Hero({ onBrowse, onDonate }) {
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-[#6B7280]">
               <span className="inline-flex items-center gap-1.5">
-                <IconCheck className="w-3.5 h-3.5 text-[#2563EB]" /> 100% free — zero fees
+                <IconCheck className="w-3.5 h-3.5 text-[#111827]" /> 100% free — zero fees
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <IconCheck className="w-3.5 h-3.5 text-[#2563EB]" /> 6-digit PIN pickup escrow
+                <IconCheck className="w-3.5 h-3.5 text-[#111827]" /> 6-digit PIN pickup escrow
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <IconCheck className="w-3.5 h-3.5 text-[#2563EB]" /> Private contacts until claimed
+                <IconCheck className="w-3.5 h-3.5 text-[#111827]" /> Private contacts until claimed
               </span>
             </div>
           </div>
@@ -62,7 +62,7 @@ export default function Hero({ onBrowse, onDonate }) {
             <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <span className="text-[12.5px] font-semibold text-[#111827] inline-flex items-center gap-1.5">
-                  <IconShield className="w-4 h-4 text-[#2563EB]" />
+                  <IconShield className="w-4 h-4 text-[#111827]" />
                   Verified 6-Digit PIN Handoff
                 </span>
                 <div
@@ -105,8 +105,7 @@ export default function Hero({ onBrowse, onDonate }) {
               {demoRole === 'recipient' ? (
                 <div>
                   <p className="text-[12.5px] text-[#4B5563] leading-relaxed mb-3">
-                    Claiming reserves an item for 7 days and issues a private 6-digit pickup PIN visible only to the
-                    recipient.
+                    Claiming reserves an item for pickup and issues a private 6-digit PIN visible only to the claimer.
                   </p>
                   <div className="grid grid-cols-6 gap-1.5 mb-3" aria-label="Sample 6-digit pickup code 482910">
                     {demoPin.map((digit, i) => (
@@ -121,7 +120,7 @@ export default function Hero({ onBrowse, onDonate }) {
                   <button
                     type="button"
                     onClick={() => setDemoRole('donor')}
-                    className="w-full text-[12px] font-semibold text-[#2563EB] bg-white hover:bg-[#EFF6FF] border border-[#E5E7EB] py-1.5 rounded-lg transition-colors"
+                    className="w-full text-[12px] font-semibold text-[#111827] bg-white hover:bg-[#F3F4F6] border border-[#E5E7EB] py-1.5 rounded-lg transition-colors"
                   >
                     See donor verification step →
                   </button>
@@ -129,7 +128,7 @@ export default function Hero({ onBrowse, onDonate }) {
               ) : (
                 <div>
                   <p className="text-[12.5px] text-[#4B5563] leading-relaxed mb-3">
-                    At pickup, the recipient shares their PIN after inspecting the item. The donor verifies it to close
+                    At pickup, the claimer shares their PIN after inspecting the item. The donor verifies it to close
                     the transfer.
                   </p>
                   {demoVerified ? (
@@ -149,7 +148,7 @@ export default function Hero({ onBrowse, onDonate }) {
                       <button
                         type="button"
                         onClick={() => setDemoVerified(true)}
-                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors shrink-0"
+                        className="bg-[#111827] hover:bg-[#1F2937] text-white text-[12px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors shrink-0"
                       >
                         Verify PIN
                       </button>
