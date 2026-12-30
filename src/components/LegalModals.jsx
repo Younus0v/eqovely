@@ -36,8 +36,8 @@ export function PrivacyPolicyModal({ onClose }) {
             <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-3">
               <p className="text-[12px] font-bold text-[#111827] mb-0.5">Row-level privacy</p>
               <p className="text-[12px] text-[#6B7280]">
-                Phone numbers and tax IDs stay strictly private in isolated tables and are never shown on listings.
-                Signed-in members can reach donors via in-app chat or listing email.
+                Phone numbers, personal emails, and tax IDs stay strictly private and are never shown on listings. All
+                pickup coordination happens safely inside built-in chat.
               </p>
             </div>
           </div>

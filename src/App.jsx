@@ -72,6 +72,14 @@ function AppShell() {
       return null;
     }
   });
+  const [initialLocation, setInitialLocation] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get('loc') || params.get('city') || '').trim().slice(0, 80);
+    } catch {
+      return '';
+    }
+  });
 
   useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname || '/');
@@ -120,6 +128,18 @@ function AppShell() {
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete('listing');
+      window.history.replaceState(null, '', url.pathname + url.search);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const clearInitialLocation = () => {
+    setInitialLocation('');
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('loc');
+      url.searchParams.delete('city');
       window.history.replaceState(null, '', url.pathname + url.search);
     } catch {
       // Ignore
@@ -195,6 +215,8 @@ function AppShell() {
             onOpenContact={() => setShowContact(true)}
             deepLinkListingId={deepLinkListingId}
             onClearDeepLink={clearDeepLink}
+            initialLocation={initialLocation}
+            onClearInitialLocation={clearInitialLocation}
           />
         </Suspense>
       ) : (
@@ -217,8 +239,11 @@ function AppShell() {
             <LandingListingPreview
               searchQuery={publicSearch}
               onSearchChange={setPublicSearch}
+              initialLocation={initialLocation}
+              onClearLocation={clearInitialLocation}
               onAuth={() => setShowAuth(true)}
               onSelectListing={(item) => setPublicPreviewListing(item)}
+              onToast={showToast}
             />
             <HowItWorksSection
               onBrowse={() => scrollToId('catalog-preview')}

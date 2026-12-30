@@ -73,7 +73,7 @@ describe('AuthModal compact 2-step signup & sign-in flows', () => {
     expect(taxIdInput).toBeVisible();
 
     await user.type(screen.getByLabelText(/organization name/i), 'Lincoln High School');
-    await user.type(screen.getByLabelText(/region \/ country/i), 'North America');
+    await user.type(screen.getByLabelText(/city, neighborhood, or region/i), 'North America');
     await user.type(screen.getByLabelText(/phone number/i), '4155550199');
     await user.type(domainInput, 'lincoln.edu');
     await user.type(taxIdInput, '12-3456789');
@@ -129,5 +129,39 @@ describe('AuthModal compact 2-step signup & sign-in flows', () => {
     expect(
       await screen.findByText(/email or password is incorrect/i)
     ).toBeInTheDocument();
+  });
+
+  it('allows individual users to sign up cleanly without entering a phone number', async () => {
+    const user = userEvent.setup();
+    signUpMock.mockResolvedValue({
+      data: { user: { id: 'user-2' }, session: { access_token: 'tok' } },
+      error: null,
+    });
+    const onSuccess = vi.fn();
+    renderAuthModal({ onSuccess });
+
+    await user.click(screen.getByRole('tab', { name: /sign up/i }));
+    await user.selectOptions(screen.getByLabelText(/account type/i), 'Individual Donor');
+    await user.type(screen.getByLabelText(/username/i), 'brooklyn_alex');
+    await user.type(screen.getByLabelText(/^email/i), 'alex@example.com');
+    await user.type(screen.getByLabelText(/^password/i), 'StrongPass!2026');
+
+    await waitFor(
+      () => expect(screen.getByLabelText(/username available/i)).toBeInTheDocument(),
+      { timeout: 1500 }
+    );
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+
+    // Leave Phone Number completely blank on Step 2
+    await user.type(screen.getByLabelText(/city, neighborhood, or region/i), 'Brooklyn NY');
+    await user.click(screen.getByLabelText(/terms of service/i));
+    await user.click(screen.getByLabelText(/privacy policy/i));
+    await user.click(screen.getByLabelText(/13 years of age/i));
+
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+
+    await waitFor(() => expect(signUpMock).toHaveBeenCalledTimes(1));
+    expect(signUpMock.mock.calls[0][0].options.data.phone).toBe('');
+    expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 });

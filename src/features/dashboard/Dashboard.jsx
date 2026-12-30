@@ -46,6 +46,8 @@ export default function Dashboard({
   onOpenContact,
   deepLinkListingId,
   onClearDeepLink,
+  initialLocation = '',
+  onClearInitialLocation,
 }) {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [allListings, setAllListings] = useState([]);
@@ -162,9 +164,11 @@ export default function Dashboard({
         </svg>
       ),
     },
-    ...(isDonor
-      ? [{ id: 'mylistings', label: 'My Listings', icon: <IconBox className="w-[17px] h-[17px]" /> }]
-      : []),
+    {
+      id: 'mylistings',
+      label: 'My Listings',
+      icon: <IconBox className="w-[17px] h-[17px]" />,
+    },
     {
       id: 'claimed',
       label: 'Claimed',
@@ -253,17 +257,15 @@ export default function Dashboard({
           ))}
         </nav>
 
-        {isDonor && (
-          <div className="px-3 pb-2.5">
-            <button
-              type="button"
-              onClick={() => setDashView('post')}
-              className="w-full flex items-center justify-center gap-1.5 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2 rounded-lg text-[12.5px] transition-colors"
-            >
-              <IconPlus className="w-3.5 h-3.5" /> Post Item Free
-            </button>
-          </div>
-        )}
+        <div className="px-3 pb-2.5">
+          <button
+            type="button"
+            onClick={() => setDashView('post')}
+            className="w-full flex items-center justify-center gap-1.5 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2 rounded-lg text-[12.5px] transition-colors"
+          >
+            <IconPlus className="w-3.5 h-3.5" /> Post Item Free
+          </button>
+        </div>
 
         <div className="px-2.5 pb-2 space-y-0.5">
           <button
@@ -336,7 +338,7 @@ export default function Dashboard({
           </div>
 
           <div className="flex items-center gap-2">
-            {isDonor && dashView !== 'post' && (
+            {dashView !== 'post' && (
               <button
                 type="button"
                 onClick={() => setDashView('post')}
@@ -371,6 +373,8 @@ export default function Dashboard({
                   refreshTrigger={refreshTrigger}
                   deepLinkListingId={deepLinkListingId}
                   onClearDeepLink={onClearDeepLink}
+                  initialLocation={initialLocation}
+                  onClearInitialLocation={onClearInitialLocation}
                   onOpenChat={handleOpenChat}
                   onListingsLoaded={setAllListings}
                   onRefresh={triggerRefresh}
@@ -388,6 +392,7 @@ export default function Dashboard({
                   </p>
                   <ListingForm
                     user={user}
+                    initialLocation={initialLocation}
                     onSuccess={() => {
                       triggerRefresh();
                       setDashView('mylistings');
@@ -498,14 +503,14 @@ export default function Dashboard({
             onBrowse={() => setShowPublicPreview(false)}
             onDonate={() => {
               setShowPublicPreview(false);
-              if (isDonor) setDashView('post');
+              setDashView('post');
             }}
           />
           <HowItWorksSection
             onBrowse={() => setShowPublicPreview(false)}
             onDonate={() => {
               setShowPublicPreview(false);
-              if (isDonor) setDashView('post');
+              setDashView('post');
             }}
             onAuth={() => setShowPublicPreview(false)}
             user={user}

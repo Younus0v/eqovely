@@ -8,24 +8,38 @@ import {
   REGIONS,
   inferRegionFromCountry,
 } from '../../lib/constants';
-import { parseListingImages, timeAgo } from '../../lib/format';
+import { copyToClipboard, parseListingImages, timeAgo } from '../../lib/format';
 import {
   CategoryIcon,
   IconBox,
+  IconCopy,
   IconMapPin,
   IconPlus,
   IconX,
 } from '../../components/Icons';
 
-export default function LandingListingPreview({ searchQuery = '', onSearchChange, onAuth, onSelectListing }) {
+export default function LandingListingPreview({
+  searchQuery = '',
+  onSearchChange,
+  initialLocation = '',
+  onClearLocation,
+  onAuth,
+  onSelectListing,
+  onToast,
+}) {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('All');
   const [conditionFilter, setConditionFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All Regions');
   const [pickupFilter, setPickupFilter] = useState('All');
+  const [locationFilter, setLocationFilter] = useState(initialLocation);
   const [sortBy, setSortBy] = useState('newest');
   const [failedImgs, setFailedImgs] = useState(() => new Set());
+
+  useEffect(() => {
+    if (initialLocation) setLocationFilter(initialLocation);
+  }, [initialLocation]);
 
   useEffect(() => {
     let active = true;
@@ -74,6 +88,15 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
         );
       });
     }
+    if (locationFilter.trim()) {
+      const lq = locationFilter.trim().toLowerCase();
+      rows = rows.filter(
+        (l) =>
+          (l.location || '').toLowerCase().includes(lq) ||
+          (l.country || '').toLowerCase().includes(lq) ||
+          (l.region_country || '').toLowerCase().includes(lq)
+      );
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       rows = rows.filter(
@@ -90,13 +113,14 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
       return [...rows].sort((a, b) => (b.quantity || 0) - (a.quantity || 0));
     }
     return rows;
-  }, [listings, activeCategory, conditionFilter, pickupFilter, regionFilter, searchQuery, sortBy]);
+  }, [listings, activeCategory, conditionFilter, pickupFilter, regionFilter, locationFilter, searchQuery, sortBy]);
 
   const hasFilters =
     activeCategory !== 'All' ||
     conditionFilter !== 'All' ||
     pickupFilter !== 'All' ||
     regionFilter !== 'All Regions' ||
+    Boolean(locationFilter.trim()) ||
     Boolean(searchQuery.trim());
 
   const clearAll = () => {
@@ -104,7 +128,20 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
     setConditionFilter('All');
     setPickupFilter('All');
     setRegionFilter('All Regions');
+    setLocationFilter('');
+    onClearLocation?.();
     onSearchChange?.('');
+  };
+
+  const handleCopyCommunityLink = async () => {
+    const loc = locationFilter.trim();
+    if (!loc) return;
+    const url = `${window.location.origin}/?loc=${encodeURIComponent(loc)}`;
+    const copied = await copyToClipboard(url);
+    onToast?.(
+      copied ? `Local feed link copied for "${loc}".` : 'Could not copy link.',
+      copied ? 'success' : 'error'
+    );
   };
 
   return (
@@ -186,6 +223,15 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
               ))}
             </select>
 
+            <input
+              type="search"
+              aria-label="Filter by city, building, or campus"
+              value={locationFilter}
+              onChange={(e) => setLocationFilter(e.target.value)}
+              placeholder="City, building, or campus…"
+              className="h-8 w-48 text-[12.5px] bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] focus:border-[#111827] focus:outline-none rounded-lg px-2.5 text-[#111827] placeholder-[#6B7280]"
+            />
+
             {hasFilters && (
               <button
                 type="button"
@@ -212,6 +258,44 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
             </select>
           </div>
         </div>
+
+        {/* Local community / building banner when filtered by location */}
+        {locationFilter.trim() && (
+          <div className="mb-4 bg-white border border-[#E5E7EB] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-[#111827] text-white flex items-center justify-center shrink-0">
+                <IconMapPin className="w-3.5 h-3.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[#111827] truncate">
+                  Local feed: {locationFilter.trim()}
+                </p>
+                <p className="text-[11.5px] text-[#6B7280]">
+                  Showing items matching this city, neighborhood, building, or campus.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleCopyCommunityLink}
+                className="inline-flex items-center gap-1.5 h-8 px-3 text-[12px] font-semibold text-[#111827] bg-[#F3F4F6] hover:bg-[#E5E7EB] rounded-lg transition-colors"
+              >
+                <IconCopy className="w-3.5 h-3.5" /> Copy local link
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLocationFilter('');
+                  onClearLocation?.();
+                }}
+                className="h-8 px-2.5 text-[12px] font-medium text-[#6B7280] hover:text-[#111827]"
+              >
+                All areas
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Product grid */}
         {loading ? (

@@ -157,8 +157,12 @@ export default function NotificationBell({ user, isDonor = false, onNavigate }) 
                     if (!n.read) markRead(n.id);
                     setOpen(false);
                     if (n.type === 'claim' || n.type === 'transfer') {
-                      const isClaimerNotif = /your 6-digit|your 7-day|pickup reservation/i.test(n.message || '');
-                      onNavigate?.(isClaimerNotif ? 'claimed' : isDonor ? 'mylistings' : 'claimed');
+                      const msg = n.message || '';
+                      const isClaimerNotif = /your 6-digit|your 7-day|pickup reservation/i.test(msg);
+                      const isOwnerNotif = /claimed your item|your listing is available|transfer of .* was verified/i.test(msg);
+                      if (isClaimerNotif) onNavigate?.('claimed');
+                      else if (isOwnerNotif) onNavigate?.('mylistings');
+                      else onNavigate?.(isDonor ? 'mylistings' : 'claimed');
                     }
                   }}
                   className={`w-full text-left px-4 py-3 border-b border-[#EEF1F4] hover:bg-[#F8F9FA] transition-colors flex items-start gap-3 ${

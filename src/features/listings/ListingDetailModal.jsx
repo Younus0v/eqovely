@@ -6,7 +6,6 @@ import {
   IconBookmark,
   IconBox,
   IconCopy,
-  IconEmail,
   IconLoader,
   IconMapPin,
   IconMsg,
@@ -16,7 +15,6 @@ import {
 } from '../../components/Icons';
 import { CONDITION_BADGE } from '../../lib/constants';
 import { copyToClipboard, parseListingImages } from '../../lib/format';
-import { fetchListingContact } from '../../lib/api';
 
 export default function ListingDetailModal({
   listing,
@@ -31,7 +29,6 @@ export default function ListingDetailModal({
 }) {
   const [imgIndex, setImgIndex] = useState(0);
   const [claiming, setClaiming] = useState(false);
-  const [contact, setContact] = useState(null);
 
   const isOwner = Boolean(user && listing?.owner_id === user.id);
   const claimedByMe = Boolean(user && listing?.claimer_id === user.id);
@@ -40,16 +37,7 @@ export default function ListingDetailModal({
 
   useEffect(() => {
     setImgIndex(0);
-    setContact(null);
-    if (!listing?.id || !user) return;
-    let active = true;
-    fetchListingContact(listing.id).then((c) => {
-      if (active) setContact(c);
-    });
-    return () => {
-      active = false;
-    };
-  }, [listing?.id, user]);
+  }, [listing?.id]);
 
   if (!listing) return null;
 
@@ -217,22 +205,9 @@ export default function ListingDetailModal({
             </p>
           )}
 
-          {/* Email only for signed-in users (no phone number exposed) */}
-          {user && contact?.contact_email && (
-            <div className="mb-4">
-              <a
-                href={`mailto:${contact.contact_email}`}
-                className="inline-flex items-center gap-2 text-[12.5px] text-[#374151] hover:text-[#111827] bg-[#F9FAFB] hover:bg-[#F3F4F6] border border-[#E5E7EB] rounded-lg px-3 py-2 font-medium transition-colors max-w-full"
-              >
-                <IconEmail className="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
-                <span className="truncate">{contact.contact_email}</span>
-              </a>
-            </div>
-          )}
-
           <p className="text-[11.5px] text-[#6B7280] bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg px-3 py-2 mb-4">
-            Items are shared as-is. Claiming issues a 6-digit pickup code — once the donor verifies your code at
-            handoff, the listing closes and records the transfer for both accounts.
+            Phone numbers and personal emails stay strictly private. Coordinate pickup safely in built-in chat, then
+            share your 6-digit code in person at handoff to close the listing and record the transfer for both accounts.
           </p>
 
           <div className="mt-auto flex flex-col gap-2 pt-2">

@@ -207,4 +207,38 @@ describe('ListingsCatalog filtering, claiming, bookmarks, and server pagination'
     expect(await screen.findByText('Classroom Whiteboard')).toBeInTheDocument();
     expect(fetchListingsPageMock).toHaveBeenNthCalledWith(2, { offset: 1, limit: 60 });
   });
+
+  it('pre-filters to a local community from initialLocation (?loc=...) and offers Copy local link + Local Area pills', async () => {
+    const user = userEvent.setup();
+    fetchListingsPageMock.mockResolvedValueOnce({
+      rows: SAMPLE_LISTINGS,
+      total: 3,
+      hasMore: false,
+    });
+    const onClearInitialLocation = vi.fn();
+
+    render(
+      <ToastProvider>
+        <ListingsCatalog
+          user={{ id: 'local-5', account_type: 'Individual Recipient' }}
+          initialLocation="Boston"
+          onClearInitialLocation={onClearInitialLocation}
+        />
+      </ToastProvider>
+    );
+
+    // Filtered automatically to Boston (item-2), hiding Riyadh (item-1)
+    expect(await screen.findByText('Damaged Office Printer')).toBeInTheDocument();
+    expect(screen.queryByText('Dell Latitude Laptops')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /copy local link/i })).toBeInTheDocument();
+
+    // Clicking the Riyadh local area pill switches immediately to Riyadh items
+    await user.click(screen.getByRole('button', { name: /riyadh \(1\)/i }));
+    expect(screen.getByText('Dell Latitude Laptops')).toBeInTheDocument();
+    expect(screen.queryByText('Damaged Office Printer')).not.toBeInTheDocument();
+
+    // Clear all resets area filter and invokes onClearInitialLocation
+    await user.click(screen.getByRole('button', { name: /clear all/i }));
+    expect(onClearInitialLocation).toHaveBeenCalled();
+  });
 });
