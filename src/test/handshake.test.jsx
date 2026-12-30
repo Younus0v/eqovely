@@ -131,10 +131,11 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
     expect(screen.getByText('Office Desks (Set of 6)')).toBeInTheDocument();
     expect(screen.getByText('Good')).toBeInTheDocument();
     expect(screen.getByText('Local Pickup')).toBeInTheDocument();
+    expect(screen.queryByText(/^FREE$/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /whatsapp/i })).not.toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: /sign in free to claim or message donor/i })
+      screen.getByRole('button', { name: /sign in to claim or message donor/i })
     );
     expect(onRequireAuth).toHaveBeenCalledTimes(1);
   });
@@ -185,9 +186,14 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
     expect(screen.getByRole('button', { name: /publish listing/i })).toBeInTheDocument();
   });
 
-  it('renders donor trust info without Likes UI in ListingDetailModal and submits ListingForm without dropped city_zip', async () => {
+  it('renders donor trust info, email-only contact, and colored Message Donor without Likes or FREE badge', async () => {
     const user = userEvent.setup();
     createListingMock.mockResolvedValueOnce({ id: 'new-1' });
+    const apiModule = await import('../lib/api');
+    apiModule.fetchListingContact.mockResolvedValueOnce({
+      contact_email: 'donor@acmelab.org',
+      contact_phone: '+15551234567',
+    });
 
     render(
       <ListingDetailModal
@@ -204,12 +210,17 @@ describe('PIN transfer handshake, public preview, and listing form', () => {
           status: 'available',
         }}
         user={{ id: 'recipient-1', account_type: 'School/Non-Profit Recipient' }}
+        onOpenChat={vi.fn()}
         onClose={vi.fn()}
       />
     );
 
     expect(screen.getByText('Acme Lab')).toBeInTheDocument();
     expect(screen.getByText(/4 verified handoffs/i)).toBeInTheDocument();
+    expect(await screen.findByText('donor@acmelab.org')).toBeInTheDocument();
+    expect(screen.queryByText(/\+15551234567/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^FREE$/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /message donor/i })).toHaveClass('bg-[#2563EB]');
     expect(screen.queryByRole('button', { name: /^like$/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/likes/i)).not.toBeInTheDocument();
 

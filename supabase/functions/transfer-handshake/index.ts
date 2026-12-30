@@ -361,40 +361,71 @@ Deno.serve(async (req: Request) => {
         .update({ status: "transferred", verified_at: nowIso })
         .eq("id", claim.id);
 
-      const { data: ownerProfile } = await admin
-        .from("profiles")
-        .select("transfers_completed")
-        .eq("id", listing.owner_id)
-        .maybeSingle();
-      const nextTransfers = (ownerProfile?.transfers_completed ?? 0) + 1;
+      const [{ data: ownerProfile }, { data: claimerProfile }] = await Promise.all([
+        admin
+          .from("profiles")
+          .select("username, org_name, transfers_completed")
+          .eq("id", listing.owner_id)
+          .maybeSingle(),
+        admin
+          .from("profiles")
+          .select("username, org_name, transfers_completed")
+          .eq("id", claim.claimer_id)
+          .maybeSingle(),
+      ]);
 
-      await admin
-        .from("profiles")
-        .update({ transfers_completed: nextTransfers })
-        .eq("id", listing.owner_id);
+      const nextOwnerTransfers = (ownerProfile?.transfers_completed ?? 0) + 1;
+      const nextClaimerTransfers = (claimerProfile?.transfers_completed ?? 0) + 1;
+      const ownerDisplay = ownerProfile?.org_name || ownerProfile?.username || "the donor";
+      const claimerDisplay = claimerProfile?.org_name || claimerProfile?.username || "the recipient";
+
+      await Promise.all([
+        admin
+          .from("profiles")
+          .update({ transfers_completed: nextOwnerTransfers })
+          .eq("id", listing.owner_id),
+        claim.claimer_id && claim.claimer_id !== listing.owner_id
+          ? admin
+              .from("profiles")
+              .update({ transfers_completed: nextClaimerTransfers })
+              .eq("id", claim.claimer_id)
+          : Promise.resolve(),
+      ]);
 
       await admin
         .from("listings")
-        .update({ status: "transferred", owner_transfers_completed: nextTransfers })
+        .update({ status: "transferred", owner_transfers_completed: nextOwnerTransfers })
         .eq("id", listingId);
 
       await admin
         .from("listings")
-        .update({ owner_transfers_completed: nextTransfers })
+        .update({ owner_transfers_completed: nextOwnerTransfers })
         .eq("owner_id", listing.owner_id);
 
-      await admin.from("notifications").insert({
-        recipient_id: claim.claimer_id,
-        type: "transfer",
-        message: `Transfer of "${listing.title}" is complete. Thank you for using Eqovely!`,
-        listing_id: listingId,
-        read: false,
-      });
+      await admin.from("notifications").insert([
+        {
+          recipient_id: claim.claimer_id,
+          type: "transfer",
+          message: `Your 6-digit pickup code for "${listing.title}" was verified by ${ownerDisplay}. Handoff recorded!`,
+          listing_id: listingId,
+          read: false,
+        },
+        {
+          recipient_id: listing.owner_id,
+          type: "transfer",
+          message: `Transfer of "${listing.title}" to ${claimerDisplay} was verified by 6-digit PIN and removed from the open marketplace.`,
+          listing_id: listingId,
+          read: false,
+        },
+      ]);
 
       return json({
         ok: true,
         status: "transferred",
-        transfers_completed: nextTransfers,
+        transfers_completed: nextOwnerTransfers,
+        claimer_transfers_completed: nextClaimerTransfers,
+        claimer_name: claimerDisplay,
+        verified_at: nowIso,
       });
     }
 

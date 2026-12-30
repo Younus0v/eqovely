@@ -135,8 +135,9 @@ export function OwnerVerifyModal({ listing, onVerified, onClose }) {
           Verify Handoff PIN
         </h1>
         <p className="text-[13px] text-[#596470] mb-5 leading-relaxed">
-          Enter the recipient&apos;s 6-digit pickup code to confirm the transfer of{' '}
-          <strong className="text-[#141619]">{listing.title}</strong>.
+          Enter the 6-digit code from the user who claimed{' '}
+          <strong className="text-[#141619]">{listing.title}</strong> to close the listing and record the verified
+          handoff on both accounts.
         </p>
 
         {success ? (
@@ -146,7 +147,7 @@ export function OwnerVerifyModal({ listing, onVerified, onClose }) {
             </div>
             <p className="text-[14px] font-bold text-emerald-900">Transfer Verified</p>
             <p className="text-[12px] text-emerald-800 mt-1">
-              Transfer confirmed and your donor record has been updated.
+              Listing closed and verified handoff recorded on both accounts.
             </p>
           </div>
         ) : (
@@ -231,13 +232,24 @@ export function CertificateModal({ listing, onClose }) {
         </div>
 
         <div className="px-7 py-6">
-          <div className="bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-4 mb-5">
+          <div className="bg-[#F8F9FA] border border-[#DDE2E7] rounded-xl p-4 mb-5 space-y-1">
             <h2 className="text-lg font-bold text-[#141619]">{listing.title}</h2>
-            {(listing.organization || listing.owner_org_name) && (
-              <p className="text-[13px] text-[#596470] mt-0.5">
-                Donated by {listing.organization || listing.owner_org_name}
+            {(listing.organization || listing.owner_org_name || listing.owner_username) && (
+              <p className="text-[13px] text-[#596470]">
+                From (Donor):{' '}
+                <strong className="text-[#111827]">
+                  {listing.organization || listing.owner_org_name || listing.owner_username}
+                </strong>
               </p>
             )}
+            {listing.claimer_name && (
+              <p className="text-[13px] text-[#596470]">
+                To (Recipient): <strong className="text-[#111827]">{listing.claimer_name}</strong>
+              </p>
+            )}
+            <p className="text-[11.5px] font-medium text-emerald-700 pt-0.5">
+              Verified via 6-digit pickup code
+            </p>
           </div>
           <div className="grid grid-cols-3 border border-[#DDE2E7] rounded-xl divide-x divide-[#DDE2E7] mb-6">
             {[

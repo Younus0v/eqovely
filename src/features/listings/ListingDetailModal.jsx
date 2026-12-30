@@ -10,7 +10,6 @@ import {
   IconLoader,
   IconMapPin,
   IconMsg,
-  IconPhone,
   IconShare,
   IconShield,
   IconX,
@@ -38,12 +37,11 @@ export default function ListingDetailModal({
   const claimedByMe = Boolean(user && listing?.claimer_id === user.id);
   const isReserved = listing?.status === 'pending' || listing?.status === 'claimed';
   const isTransferred = listing?.status === 'transferred';
-  const canSeeContact = isOwner || claimedByMe;
 
   useEffect(() => {
     setImgIndex(0);
     setContact(null);
-    if (!listing?.id || !canSeeContact) return;
+    if (!listing?.id || !user) return;
     let active = true;
     fetchListingContact(listing.id).then((c) => {
       if (active) setContact(c);
@@ -51,7 +49,7 @@ export default function ListingDetailModal({
     return () => {
       active = false;
     };
-  }, [listing?.id, canSeeContact]);
+  }, [listing?.id, user]);
 
   if (!listing) return null;
 
@@ -146,9 +144,6 @@ export default function ListingDetailModal({
 
         <div className="p-5 sm:p-6 flex flex-col overflow-y-auto">
           <div className="flex items-center gap-1.5 mb-2 flex-wrap pr-8">
-            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-[#111827] text-white">
-              FREE
-            </span>
             <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#F3F4F6] text-[#374151]">
               {listing.category}
             </span>
@@ -164,7 +159,7 @@ export default function ListingDetailModal({
             )}
             {isReserved && (
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800">
-                {claimedByMe ? 'Claimed by You' : 'Reserved'}
+                {claimedByMe ? 'Claimed by You' : 'Pending Pickup'}
               </span>
             )}
             {isTransferred && (
@@ -216,29 +211,23 @@ export default function ListingDetailModal({
             </p>
           )}
 
-          {canSeeContact && contact && (
-            <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-3.5 mb-4 space-y-1.5">
-              <p className="text-[11px] font-semibold text-[#111827] uppercase tracking-wider">
-                Handoff Contact
-              </p>
-              {contact.contact_email && (
-                <a href={`mailto:${contact.contact_email}`} className="flex items-center gap-2 text-[12.5px] text-[#111827] font-medium hover:underline">
-                  <IconEmail /> {contact.contact_email}
-                </a>
-              )}
-              {contact.contact_phone && (
-                <a href={`tel:${contact.contact_phone}`} className="flex items-center gap-2 text-[12.5px] text-[#111827] font-medium hover:underline">
-                  <IconPhone /> {contact.contact_phone}
-                </a>
-              )}
+          {/* Email only for signed-in users (no phone number exposed) */}
+          {user && contact?.contact_email && (
+            <div className="mb-4">
+              <a
+                href={`mailto:${contact.contact_email}`}
+                className="inline-flex items-center gap-2 text-[12.5px] text-[#374151] hover:text-[#111827] bg-[#F9FAFB] hover:bg-[#F3F4F6] border border-[#E5E7EB] rounded-lg px-3 py-2 font-medium transition-colors max-w-full"
+              >
+                <IconEmail className="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
+                <span className="truncate">{contact.contact_email}</span>
+              </a>
             </div>
           )}
 
-          {!canSeeContact && !isOwner && (
-            <p className="text-[11.5px] text-[#6B7280] bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg px-3 py-2 mb-4">
-              Items are shared as-is. Claiming reserves the item and unlocks donor contact + your private 6-digit pickup PIN.
-            </p>
-          )}
+          <p className="text-[11.5px] text-[#6B7280] bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg px-3 py-2 mb-4">
+            Items are shared as-is. Claiming issues a 6-digit pickup code — once the donor verifies your code at
+            handoff, the listing closes and records the transfer for both accounts.
+          </p>
 
           <div className="mt-auto flex flex-col gap-2 pt-2">
             {!user && onRequireAuth && !isReserved && !isTransferred && (
@@ -247,7 +236,7 @@ export default function ListingDetailModal({
                 onClick={onRequireAuth}
                 className="w-full flex items-center justify-center gap-2 bg-[#111827] hover:bg-[#1F2937] text-white font-semibold py-2.5 rounded-lg text-[13px] transition-colors"
               >
-                Sign in free to claim or message donor <IconArrow className="w-3.5 h-3.5" />
+                Sign in to claim or message donor <IconArrow className="w-3.5 h-3.5" />
               </button>
             )}
 
@@ -279,7 +268,7 @@ export default function ListingDetailModal({
                       onOpenChat(listing);
                       onClose();
                     }}
-                    className="flex-1 flex items-center justify-center gap-1.5 bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111827] font-semibold py-2 rounded-lg text-[12.5px] transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-lg text-[12.5px] transition-colors"
                   >
                     <IconMsg /> Message Donor
                   </button>

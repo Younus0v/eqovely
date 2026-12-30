@@ -198,13 +198,9 @@ export default function ListingCard({
             </div>
           )}
 
-          <span className="absolute top-2 left-2 bg-white/95 text-[#111827] text-[10px] font-bold px-2 py-0.5 rounded border border-[#E5E7EB]">
-            FREE
-          </span>
-
           {isPending && (
             <span className="absolute top-2 right-2 bg-amber-50/95 text-amber-800 border border-amber-200 text-[10px] font-semibold px-2 py-0.5 rounded">
-              {claimedByMe ? 'Claimed by You' : 'Reserved'}
+              {claimedByMe ? 'Claimed by You' : 'Pending Pickup'}
             </span>
           )}
           {isTransferred && (
@@ -400,7 +396,7 @@ export default function ListingCard({
                       onClick={() => onOpenChat(listing)}
                       aria-label="Message donor"
                       title="Message donor"
-                      className="p-1.5 text-[#6B7280] hover:text-[#111827] rounded-lg hover:bg-[#F3F4F6] transition-colors"
+                      className="p-1.5 text-[#2563EB] hover:text-[#1D4ED8] rounded-lg hover:bg-[#EFF6FF] transition-colors"
                     >
                       <IconMsg className="w-3.5 h-3.5" />
                     </button>

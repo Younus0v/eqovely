@@ -283,9 +283,11 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
                         <span className="text-[11px] font-medium">{listing.category || 'Surplus'}</span>
                       </div>
                     )}
-                    <span className="absolute top-2.5 left-2.5 bg-white/95 text-[#111827] text-[10.5px] font-bold px-2 py-0.5 rounded-md border border-[#E5E7EB]">
-                      FREE
-                    </span>
+                    {(listing.status === 'pending' || listing.status === 'claimed') && (
+                      <span className="absolute top-2.5 right-2.5 bg-amber-50/95 text-amber-800 border border-amber-200 text-[10.5px] font-semibold px-2 py-0.5 rounded-md">
+                        Pending Pickup
+                      </span>
+                    )}
                   </div>
 
                   <div className="p-3.5 flex flex-col flex-1">

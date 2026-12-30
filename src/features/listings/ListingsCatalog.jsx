@@ -58,8 +58,8 @@ export default function ListingsCatalog({
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(12);
 
-  // Filters & view state — default browse shows Available items only (claimed items leave the open feed)
-  const [quickTab, setQuickTab] = useState('available'); // available | saved
+  // Filters & view state — claimed items stay visible until PIN-verified (transferred)
+  const [quickTab, setQuickTab] = useState('all'); // all | available | saved
   const [catFilter, setCatFilter] = useState('All');
   const [conditionFilter, setConditionFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All Regions');
@@ -162,7 +162,7 @@ export default function ListingsCatalog({
           return updated;
         });
         setPinModalData({ pin: res.pin, listing });
-        showToast('Item claimed! View your 6-digit PIN anytime under Claimed.', 'success');
+        showToast('Item claimed! Your 6-digit pickup code is saved under Claimed.', 'success');
         onRefresh?.();
       } catch (err) {
         showToast(err.message || 'Could not claim this listing.', 'error');
@@ -210,10 +210,11 @@ export default function ListingsCatalog({
     [activeListings]
   );
 
-  const baseForTab = useMemo(
-    () => (quickTab === 'saved' ? activeListings.filter((l) => savedIds.has(l.id)) : availableListings),
-    [quickTab, activeListings, availableListings, savedIds]
-  );
+  const baseForTab = useMemo(() => {
+    if (quickTab === 'available') return availableListings;
+    if (quickTab === 'saved') return activeListings.filter((l) => savedIds.has(l.id));
+    return activeListings;
+  }, [quickTab, activeListings, availableListings, savedIds]);
 
   const filtered = useMemo(() => {
     let f = baseForTab;
@@ -290,11 +291,11 @@ export default function ListingsCatalog({
 
   const activeChips = useMemo(() => {
     const chips = [];
-    if (quickTab === 'saved') {
+    if (quickTab !== 'all') {
       chips.push({
         key: 'quickTab',
-        label: 'Saved',
-        clear: () => setQuickTab('available'),
+        label: quickTab === 'available' ? 'Available only' : 'Saved',
+        clear: () => setQuickTab('all'),
       });
     }
     if (catFilter !== 'All') chips.push({ key: 'cat', label: catFilter, clear: () => setCatFilter('All') });
@@ -325,7 +326,7 @@ export default function ListingsCatalog({
   }, [quickTab, catFilter, conditionFilter, regionFilter, pickupFilter, locationQuery, searchQuery]);
 
   const clearFilters = () => {
-    setQuickTab('available');
+    setQuickTab('all');
     setCatFilter('All');
     setConditionFilter('All');
     setPickupFilter('All');
@@ -379,7 +380,7 @@ export default function ListingsCatalog({
           <p className="text-[12.5px] text-[#6B7280]">
             {loading
               ? 'Loading items…'
-              : `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'} ${quickTab === 'saved' ? 'saved' : 'available now'}`}
+              : `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'} shown · ${availableListings.length} available`}
           </p>
         </div>
 
@@ -461,6 +462,7 @@ export default function ListingsCatalog({
 
           <div className="flex items-center gap-1.5 overflow-x-auto">
             {[
+              { id: 'all', label: `All (${activeListings.length})` },
               { id: 'available', label: `Available (${availableListings.length})` },
               { id: 'saved', label: `Saved (${savedIds.size})`, icon: <IconBookmark filled={quickTab === 'saved'} className="w-3 h-3" /> },
             ].map((t) => (

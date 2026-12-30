@@ -402,10 +402,6 @@ export default function InboxView({
         <div className="px-4 py-3 border-b border-[#E5E7EB] space-y-2.5 shrink-0">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-[15px] font-bold text-[#111827]">Conversations</h2>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
-              <span className="w-2 h-2 bg-emerald-500 rounded-full" aria-hidden="true" />
-              Live
-            </span>
           </div>
           <div className="relative">
             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]">
