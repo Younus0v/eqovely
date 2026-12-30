@@ -24,6 +24,7 @@ import Footer from './features/landing/Footer';
 import { fetchListingById } from './lib/api';
 import { IconLoader } from './components/Icons';
 import BrandLogo from './components/BrandLogo';
+import NotFoundPage from './components/NotFoundPage';
 
 const AuthModal = lazy(() => import('./features/auth/AuthModal'));
 const PasswordResetModal = lazy(() => import('./features/auth/PasswordResetModal'));
@@ -53,6 +54,9 @@ function AppShell() {
   } = useAuth();
   const showToast = useToast();
 
+  const [pathname, setPathname] = useState(() =>
+    typeof window !== 'undefined' ? window.location.pathname || '/' : '/'
+  );
   const [dashView, setDashView] = useState('feed');
   const [showAuth, setShowAuth] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -69,19 +73,47 @@ function AppShell() {
     }
   });
 
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname || '/');
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const isUnknownRoute = pathname !== '/' && pathname !== '/index.html';
+
+  const handleGoHome = () => {
+    try {
+      window.history.pushState(null, '', '/');
+    } catch {
+      // Ignore history API restrictions
+    }
+    setPathname('/');
+  };
+
   // For logged-out visitors opening a ?listing=<id> share link, open the public detail modal directly
   useEffect(() => {
-    if (loading || user || !deepLinkListingId) return;
+    if (loading || user || !deepLinkListingId || isUnknownRoute) return;
     let active = true;
     fetchListingById(deepLinkListingId).then((item) => {
-      if (active && item) {
+      if (!active) return;
+      if (item) {
         setPublicPreviewListing(item);
+      } else {
+        setDeepLinkListingId(null);
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('listing');
+          window.history.replaceState(null, '', url.pathname + url.search);
+        } catch {
+          // Ignore
+        }
+        showToast('That listing is no longer available.', 'info');
       }
     });
     return () => {
       active = false;
     };
-  }, [loading, user, deepLinkListingId]);
+  }, [loading, user, deepLinkListingId, isUnknownRoute, showToast]);
 
   const clearDeepLink = () => {
     setDeepLinkListingId(null);
@@ -100,6 +132,10 @@ function AppShell() {
 
   if (loading) {
     return <PageLoader />;
+  }
+
+  if (isUnknownRoute) {
+    return <NotFoundPage pathname={pathname} onGoHome={handleGoHome} />;
   }
 
   return (

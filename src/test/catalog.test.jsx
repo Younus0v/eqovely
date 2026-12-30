@@ -12,6 +12,7 @@ const claimListingMock = vi.fn();
 
 vi.mock('../lib/api', () => ({
   LISTINGS_PAGE_SIZE: 60,
+  fetchListingById: vi.fn().mockResolvedValue(null),
   fetchListingsPage: (...args) => fetchListingsPageMock(...args),
   fetchMyFlaggedIds: (...args) => fetchMyFlaggedIdsMock(...args),
   fetchSavedListingIds: (...args) => fetchSavedListingIdsMock(...args),
