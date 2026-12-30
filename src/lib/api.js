@@ -426,7 +426,7 @@ export function deleteAccountPermanently() {
 // ─── Admin Moderation ─────────────────────────────────────────────────────────
 
 export async function fetchAdminModerationData() {
-  const [listingsRes, flagsRes, profilesRes, privateRes] = await Promise.all([
+  const [listingsRes, flagsRes, profilesRes, privateRes, errorsRes] = await Promise.all([
     supabase
       .from('listings')
       .select(PUBLIC_LISTING_COLS)
@@ -443,6 +443,11 @@ export async function fetchAdminModerationData() {
     supabase
       .from('profile_private')
       .select('user_id,email,phone,institution_domain,tax_id'),
+    supabase
+      .from('client_errors')
+      .select('id,source,message,stack,route,user_id,user_agent,created_at')
+      .order('created_at', { ascending: false })
+      .limit(100),
   ]);
 
   if (listingsRes.error) throw listingsRes.error;
@@ -458,7 +463,16 @@ export async function fetchAdminModerationData() {
     listings: listingsRes.data || [],
     flags: flagsRes.data || [],
     profiles,
+    errors: errorsRes.data || [],
   };
+}
+
+export async function clearClientErrors() {
+  const { error } = await supabase
+    .from('client_errors')
+    .delete()
+    .not('id', 'is', null);
+  if (error) throw error;
 }
 
 export async function moderateListing(listingId, moderationStatus, note = '') {

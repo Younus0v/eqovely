@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportClientError } from '../lib/monitoring';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -12,6 +13,10 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('[Eqovely] Unhandled error:', error, info);
+    reportClientError(error, {
+      source: 'error_boundary',
+      componentStack: info?.componentStack || '',
+    });
   }
 
   render() {
