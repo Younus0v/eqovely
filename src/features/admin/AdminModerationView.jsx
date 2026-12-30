@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  clearClientErrors,
   fetchAdminModerationData,
   moderateListing,
   runAdminCleanupOrphanStorage,
@@ -21,9 +22,9 @@ import {
 import { useToast } from '../../contexts/ToastContext';
 
 export default function AdminModerationView({ isAdmin }) {
-  const [data, setData] = useState({ listings: [], flags: [], profiles: [] });
+  const [data, setData] = useState({ listings: [], flags: [], profiles: [], errors: [] });
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState('impact'); // impact | flagged | users | institutions | all
+  const [tab, setTab] = useState('impact'); // impact | flagged | errors | users | institutions | all
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [maintBusy, setMaintBusy] = useState(null);
@@ -202,6 +203,19 @@ export default function AdminModerationView({ isAdmin }) {
     }
   };
 
+  const handleClearErrors = async () => {
+    setMaintBusy('errors');
+    try {
+      await clearClientErrors();
+      setData((prev) => ({ ...prev, errors: [] }));
+      showToast('Client error logs cleared.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Could not clear error logs.', 'error');
+    } finally {
+      setMaintBusy(null);
+    }
+  };
+
   const maxCat = privateStats.byCategory[0]?.[1] || 1;
   const maxReg = privateStats.byRegion[0]?.[1] || 1;
 
@@ -247,6 +261,7 @@ export default function AdminModerationView({ isAdmin }) {
         {[
           { id: 'impact', label: 'Private Impact' },
           { id: 'flagged', label: `Flagged Queue (${flaggedListings.length})` },
+          { id: 'errors', label: `Error Logs (${(data.errors || []).length})` },
           { id: 'users', label: `Users (${data.profiles.length})` },
           { id: 'institutions', label: `Institutions (${institutions.length})` },
           { id: 'all', label: `All Listings (${data.listings.length})` },
@@ -397,6 +412,53 @@ export default function AdminModerationView({ isAdmin }) {
               </button>
             </div>
           </div>
+        </div>
+      ) : tab === 'errors' ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3 bg-white border border-[#DDE2E7] rounded-xl p-4">
+            <div>
+              <p className="text-[13.5px] font-bold text-[#111827]">Live Client Error Monitoring</p>
+              <p className="text-[12px] text-[#6B7280]">
+                Uncaught React crashes, JS runtime errors, and unhandled promise rejections (PII scrubbed, auto-pruned after 30 days).
+              </p>
+            </div>
+            {(data.errors || []).length > 0 && (
+              <button
+                type="button"
+                disabled={maintBusy === 'errors'}
+                onClick={handleClearErrors}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 shrink-0"
+              >
+                <IconTrash className="w-3.5 h-3.5" /> Clear All
+              </button>
+            )}
+          </div>
+          {(data.errors || []).length === 0 ? (
+            <p className="text-[13px] text-[#596470] text-center py-12 bg-white rounded-xl border border-[#DDE2E7]">
+              No client errors recorded — everything is running smoothly.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {(data.errors || []).map((err) => (
+                <div key={err.id} className="bg-white border border-[#DDE2E7] rounded-xl p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">
+                      {err.source}
+                    </span>
+                    <span className="text-[11px] text-[#6B7280]">
+                      {err.route || '/'} · {timeAgo(err.created_at)}
+                    </span>
+                  </div>
+                  <p className="text-[13px] font-semibold text-[#111827] break-words">{err.message}</p>
+                  {err.stack && (
+                    <pre className="text-[11px] font-mono bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-2.5 overflow-x-auto text-[#4B5563] max-h-32">
+                      {err.stack}
+                    </pre>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : tab === 'users' ? (
         filteredUsers.length === 0 ? (
