@@ -73,13 +73,23 @@ async function releaseExpiredClaims(admin: ReturnType<typeof createClient>) {
   if (!expired || expired.length === 0) return 0;
 
   for (const row of expired) {
+    // Atomic claim deletion guarantees concurrent cron/edge invocations never double-notify
+    const { data: deletedClaim } = await admin
+      .from("listing_claims")
+      .delete()
+      .eq("id", row.id)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+
+    if (!deletedClaim) continue;
+
     const { data: listing } = await admin
       .from("listings")
       .select("title")
       .eq("id", row.listing_id)
       .maybeSingle();
 
-    await admin.from("listing_claims").delete().eq("id", row.id);
     await admin
       .from("listings")
       .update({ status: "available", claimer_id: null, claim_reason: null })
@@ -356,10 +366,18 @@ Deno.serve(async (req: Request) => {
       }
 
       const nowIso = new Date().toISOString();
-      await admin
+      // Atomic transition prevents double-counting transfers_completed on concurrent PIN verifies
+      const { data: lockedClaim, error: lockErr } = await admin
         .from("listing_claims")
         .update({ status: "transferred", verified_at: nowIso })
-        .eq("id", claim.id);
+        .eq("id", claim.id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+
+      if (lockErr || !lockedClaim) {
+        return json({ error: "This transfer has already been completed" }, 409);
+      }
 
       const [{ data: ownerProfile }, { data: claimerProfile }] = await Promise.all([
         admin
@@ -445,11 +463,24 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Not authorized to cancel this claim" }, 403);
       }
 
-      await admin.from("listing_claims").delete().eq("id", claim.id);
+      // Atomic deletion prevents racing against simultaneous verify or double cancel clicks
+      const { data: deletedClaim } = await admin
+        .from("listing_claims")
+        .delete()
+        .eq("id", claim.id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+
+      if (!deletedClaim) {
+        return json({ error: "No active pending claim to cancel" }, 409);
+      }
+
       await admin
         .from("listings")
         .update({ status: "available", claimer_id: null, claim_reason: null })
-        .eq("id", listingId);
+        .eq("id", listingId)
+        .in("status", ["pending", "claimed"]);
 
       const notifyUserId = user.id === claim.claimer_id ? claim.owner_id : claim.claimer_id;
       await admin.from("notifications").insert({

@@ -159,6 +159,34 @@ describe('InboxView optimistic messaging and sidebar stability', () => {
       expect(screen.getByText(/connection dropped/i)).toBeInTheDocument();
     });
     expect(input).toHaveValue('Retry this message');
+    // Sidebar preview must revert back to the last real message (not the failed optimistic message)
+    expect(screen.queryByText(/You: Retry this message/)).not.toBeInTheDocument();
+  });
+
+  it('uses claimer_name when auto-opening a donor listing chat', async () => {
+    mockMessagesSelect
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValueOnce({ data: [] });
+
+    render(
+      <ToastProvider>
+        <InboxView
+          user={CURRENT_USER}
+          allListings={[]}
+          autoOpenListing={{
+            id: 'list-99',
+            title: 'Standing Desks',
+            status: 'pending',
+            owner_id: 'user-me',
+            claimer_id: 'user-claimer',
+            claimer_name: 'Oakridge Library',
+          }}
+        />
+      </ToastProvider>
+    );
+
+    expect(await screen.findByText('Oakridge Library')).toBeInTheDocument();
+    expect(screen.queryByText(/^Recipient$/)).not.toBeInTheDocument();
   });
 
   it('filters conversations cleanly using the sidebar search input', async () => {

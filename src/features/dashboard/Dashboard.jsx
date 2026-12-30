@@ -25,6 +25,8 @@ import {
   IconShield,
 } from '../../components/Icons';
 import { toSafeImageUrl } from '../../lib/security';
+import { copyToClipboard } from '../../lib/format';
+import { invalidateCatalogCache } from '../../lib/catalogCache';
 import { useToast } from '../../contexts/ToastContext';
 
 const AdminModerationView = lazy(() => import('../admin/AdminModerationView'));
@@ -64,13 +66,28 @@ export default function Dashboard({
       try {
         await navigator.share(sharePayload);
         return;
-      } catch {
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
         // Fallback to clipboard
       }
     }
-    navigator.clipboard?.writeText(shareUrl);
-    showToast('Eqovely link copied — share it with schools, friends, or donors!', 'success');
+    const copied = await copyToClipboard(shareUrl);
+    showToast(
+      copied
+        ? 'Eqovely link copied — share it with schools, friends, or donors!'
+        : 'Could not copy link automatically. Copy the URL from your browser address bar.',
+      copied ? 'success' : 'error'
+    );
   };
+
+  useEffect(() => {
+    if (!showPublicPreview) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowPublicPreview(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showPublicPreview]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -119,6 +136,7 @@ export default function Dashboard({
   }, [user?.id]);
 
   const triggerRefresh = () => {
+    invalidateCatalogCache();
     setRefreshTrigger((n) => n + 1);
     onRefreshProfile?.();
   };
@@ -406,7 +424,7 @@ export default function Dashboard({
                     </div>
                   }
                 >
-                  <AdminModerationView isAdmin={isAdmin} />
+                  <AdminModerationView isAdmin={isAdmin} onRefresh={triggerRefresh} />
                 </Suspense>
               )}
 
@@ -414,7 +432,6 @@ export default function Dashboard({
                 <SettingsView
                   user={user}
                   onProfileUpdated={onProfileUpdated}
-                  onAccountDeleted={onSignOut}
                 />
               )}
             </main>
@@ -450,8 +467,8 @@ export default function Dashboard({
             {item.icon}
             <span className="text-[10px] truncate max-w-[58px]">{item.label}</span>
             {item.badge && (
-              <span className="absolute top-0 right-1 w-3.5 h-3.5 bg-[#111827] text-white text-[8px] font-bold rounded-full flex items-center justify-center">
-                {item.badge}
+              <span className="absolute top-0 right-1 min-w-4 h-4 px-0.5 bg-[#111827] text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+                {item.badge > 9 ? '9+' : item.badge}
               </span>
             )}
           </button>
@@ -525,6 +542,7 @@ export default function Dashboard({
                 type="button"
                 onClick={() => {
                   setShowSignOutConfirm(false);
+                  invalidateCatalogCache();
                   onSignOut();
                 }}
                 className="flex-1 py-2 text-[13px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg"

@@ -49,11 +49,13 @@ export default function InboxView({
 
   const bottomRef = useRef(null);
   const allListingsRef = useRef(allListings);
+  const threadsRef = useRef(threads);
   const hasLoadedThreadsRef = useRef(false);
   const activeKeyRef = useRef(null);
   const showToast = useToast();
 
   allListingsRef.current = allListings;
+  threadsRef.current = threads;
   activeKeyRef.current = activeThread?.key || null;
 
   useEffect(() => {
@@ -68,12 +70,14 @@ export default function InboxView({
         setLoadingThreads(true);
       }
       try {
-        const { data: rows } = await supabase
+        const { data: rows, error } = await supabase
           .from('messages')
           .select('*')
           .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
           .order('created_at', { ascending: false })
           .limit(300);
+
+        if (error) throw error;
 
         const msgs = rows || [];
         const grouped = new Map();
@@ -143,11 +147,15 @@ export default function InboxView({
 
         setThreads(list);
         hasLoadedThreadsRef.current = true;
+      } catch (err) {
+        if (!silent) {
+          showToast(err.message || 'Could not load messages.', 'error');
+        }
       } finally {
         setLoadingThreads(false);
       }
     },
-    [user?.id]
+    [user?.id, showToast]
   );
 
   // Initial load only — never resets when marketplace refreshes
@@ -173,12 +181,16 @@ export default function InboxView({
           const msg = payload.new;
           if (!msg || !msg.sender_id) return;
           const key = `${msg.listing_id}::${msg.sender_id}`;
-          let matchedExisting = false;
+          const existsInSidebar = threadsRef.current.some((t) => t.key === key);
+
+          if (!existsInSidebar) {
+            loadThreads({ silent: true });
+            return;
+          }
 
           setThreads((prev) => {
             const idx = prev.findIndex((t) => t.key === key);
             if (idx === -1) return prev;
-            matchedExisting = true;
             const updated = {
               ...prev[idx],
               last: msg,
@@ -187,10 +199,6 @@ export default function InboxView({
             const rest = prev.filter((_, i) => i !== idx);
             return [updated, ...rest];
           });
-
-          if (!matchedExisting) {
-            loadThreads({ silent: true });
-          }
         }
       )
       .subscribe();
@@ -210,22 +218,47 @@ export default function InboxView({
       onAutoOpenHandled?.();
       return;
     }
-    setActiveThread({
-      key: `${autoOpenListing.id}::${otherId}`,
-      listing_id: autoOpenListing.id,
-      listingTitle: autoOpenListing.title,
-      listingStatus: autoOpenListing.status || null,
-      listingImage: parseListingImages(autoOpenListing)[0] || null,
-      otherId,
-      otherName:
+
+    const threadKey = `${autoOpenListing.id}::${otherId}`;
+    const existing = threadsRef.current.find((t) => t.key === threadKey);
+
+    if (existing) {
+      setActiveThread(existing);
+    } else {
+      const initialName =
         autoOpenListing.owner_id === user.id
-          ? 'Recipient'
-          : autoOpenListing.owner_org_name || autoOpenListing.owner_username || 'Donor',
-      otherAvatar: '',
-    });
-    if (autoOpenListing.owner_id !== user.id) {
-      setInput(`Hi! I'm interested in "${autoOpenListing.title}". Can we coordinate pickup?`);
+          ? autoOpenListing.claimer_name || 'Recipient'
+          : autoOpenListing.owner_org_name || autoOpenListing.owner_username || 'Donor';
+
+      setActiveThread({
+        key: threadKey,
+        listing_id: autoOpenListing.id,
+        listingTitle: autoOpenListing.title,
+        listingStatus: autoOpenListing.status || null,
+        listingImage: parseListingImages(autoOpenListing)[0] || null,
+        otherId,
+        otherName: initialName,
+        otherAvatar: '',
+      });
+
+      if (autoOpenListing.owner_id !== user.id) {
+        setInput(`Hi! I'm interested in "${autoOpenListing.title}". Can we coordinate pickup?`);
+      }
+
+      fetchProfilesByIds([otherId])
+        .then((profilesMap) => {
+          const profile = profilesMap.get(otherId);
+          if (!profile) return;
+          const resolvedName = profile.org_name || profile.username || initialName;
+          setActiveThread((prev) =>
+            prev && prev.key === threadKey
+              ? { ...prev, otherName: resolvedName, otherAvatar: profile.avatar_url || prev.otherAvatar }
+              : prev
+          );
+        })
+        .catch(() => {});
     }
+
     onAutoOpenHandled?.();
   }, [autoOpenListing, user?.id, onAutoOpenHandled]);
 
@@ -239,25 +272,31 @@ export default function InboxView({
     setLoadingMsgs(true);
 
     const loadActive = async () => {
-      const { data } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('listing_id', activeListingId)
-        .or(
-          `and(sender_id.eq.${user.id},receiver_id.eq.${activeOtherId}),and(sender_id.eq.${activeOtherId},receiver_id.eq.${user.id})`
-        )
-        .order('created_at', { ascending: true })
-        .limit(200);
+      try {
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('listing_id', activeListingId)
+          .or(
+            `and(sender_id.eq.${user.id},receiver_id.eq.${activeOtherId}),and(sender_id.eq.${activeOtherId},receiver_id.eq.${user.id})`
+          )
+          .order('created_at', { ascending: true })
+          .limit(200);
 
-      if (!active) return;
-      const list = data || [];
-      setMessages(list);
-      setLoadingMsgs(false);
-      await markMessagesAsRead(list, user.id);
-      if (active) {
-        setThreads((prev) =>
-          prev.map((t) => (t.key === activeKey ? { ...t, hasUnread: false } : t))
-        );
+        if (error) throw error;
+        if (!active) return;
+        const list = data || [];
+        setMessages(list);
+        await markMessagesAsRead(list, user.id);
+        if (active) {
+          setThreads((prev) =>
+            prev.map((t) => (t.key === activeKey ? { ...t, hasUnread: false } : t))
+          );
+        }
+      } catch (err) {
+        if (active) showToast(err.message || 'Could not load conversation.', 'error');
+      } finally {
+        if (active) setLoadingMsgs(false);
       }
     };
 
@@ -301,6 +340,10 @@ export default function InboxView({
         (payload) => {
           const updated = payload.new;
           if (!updated) return;
+          const matchesPair =
+            (updated.sender_id === user.id && updated.receiver_id === activeOtherId) ||
+            (updated.sender_id === activeOtherId && updated.receiver_id === user.id);
+          if (!matchesPair) return;
           setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
         }
       )
@@ -310,7 +353,7 @@ export default function InboxView({
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [activeKey, activeListingId, activeOtherId, user?.id]);
+  }, [activeKey, activeListingId, activeOtherId, user?.id, showToast]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -363,6 +406,7 @@ export default function InboxView({
       _optimistic: true,
     };
 
+    const previousThreads = threadsRef.current;
     setSending(true);
     setInput('');
     // 0ms optimistic message + smooth in-place sidebar update (zero reload or spinner flash)
@@ -384,6 +428,7 @@ export default function InboxView({
       upsertThreadInPlace(currentThread, saved);
     } catch (err) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setThreads(previousThreads);
       setInput(text);
       showToast(err.message || 'Message failed to send.', 'error');
     } finally {

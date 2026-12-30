@@ -157,15 +157,17 @@ export async function deleteListingAndPhotos(listing) {
   const paths = imgs
     .map((u) => extractStoragePath(u, 'listing-photos'))
     .filter(Boolean);
-  if (paths.length > 0) {
-    await supabase.storage.from('listing-photos').remove(paths).catch(() => {});
-  }
 
+  // Delete the database record FIRST so a failed DB delete never leaves broken dead images
   const { error } = await supabase
     .from('listings')
     .delete()
     .eq('id', listing.id);
   if (error) throw error;
+
+  if (paths.length > 0) {
+    await supabase.storage.from('listing-photos').remove(paths).catch(() => {});
+  }
 }
 
 export async function fetchListingContact(listingId) {
@@ -317,10 +319,12 @@ export async function uploadProfileAvatar(userId, blob, previousAvatarUrl = '') 
 export async function checkUsernameAvailable(username) {
   const clean = String(username || '').trim();
   if (clean.length < 3) return true;
+  // Escape LIKE wildcards so underscores in usernames (e.g. john_doe) match literally
+  const escaped = clean.replace(/[\\%_]/g, '\\$&');
   const { data, error } = await supabase
     .from('profiles')
     .select('id')
-    .ilike('username', clean)
+    .ilike('username', escaped)
     .limit(1);
   if (error) return true;
   return !data || data.length === 0;
@@ -475,14 +479,22 @@ export async function clearClientErrors() {
   if (error) throw error;
 }
 
-export async function moderateListing(listingId, moderationStatus, note = '') {
+export async function moderateListing(listingId, moderationStatus, note = '', currentStatus = null) {
+  const patch = {
+    moderation_status: moderationStatus,
+    moderation_note: note || null,
+  };
+  // Preserve active pending/transferred statuses when approving or flagging;
+  // only change listing status when removing or restoring a previously removed listing.
+  if (moderationStatus === 'removed') {
+    patch.status = 'removed';
+  } else if (moderationStatus === 'approved' && currentStatus === 'removed') {
+    patch.status = 'available';
+  }
+
   const { data, error } = await supabase
     .from('listings')
-    .update({
-      moderation_status: moderationStatus,
-      moderation_note: note || null,
-      status: moderationStatus === 'removed' ? 'removed' : 'available',
-    })
+    .update(patch)
     .eq('id', listingId)
     .select(PUBLIC_LISTING_COLS)
     .single();

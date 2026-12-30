@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal';
 import { CertificateModal, OwnerVerifyModal } from './TransferModals';
 import {
@@ -23,7 +23,7 @@ import {
   ITEM_CONDITIONS,
   PICKUP_METHODS,
 } from '../../lib/constants';
-import { parseListingImages, timeAgo } from '../../lib/format';
+import { copyToClipboard, parseListingImages, timeAgo } from '../../lib/format';
 import {
   deleteListingAndPhotos,
   toggleListingFlag,
@@ -65,7 +65,13 @@ export default function ListingCard({
   const [imgError, setImgError] = useState(false);
 
   const images = parseListingImages(listing);
+  const safeImgIdx = Math.min(imgIdx, Math.max(0, images.length - 1));
+  const activeImgSrc = images[safeImgIdx] || null;
   const isOwner = Boolean(user && listing.owner_id === user.id);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [activeImgSrc]);
   const isPending = listing.status === 'pending' || listing.status === 'claimed';
   const isTransferred = listing.status === 'transferred';
   const claimedByMe = Boolean(user && listing.claimer_id === user.id);
@@ -87,13 +93,23 @@ export default function ListingCard({
       setEditError('Title is required.');
       return;
     }
+    const rawQty = String(editForm.quantity ?? '').trim();
+    let parsedQty = null;
+    if (rawQty !== '') {
+      const qNum = Number(rawQty);
+      if (!Number.isInteger(qNum) || qNum < 1 || qNum > 1_000_000) {
+        setEditError('Quantity must be a whole number between 1 and 1,000,000.');
+        return;
+      }
+      parsedQty = qNum;
+    }
     setEditSaving(true);
     setEditError(null);
     try {
       const updated = await updateListingDetails(listing.id, {
         title: editForm.title.trim(),
         description: editForm.description.trim() || null,
-        quantity: editForm.quantity ? parseInt(editForm.quantity, 10) : null,
+        quantity: parsedQty,
         condition: editForm.condition || 'Good',
         pickup_method: editForm.pickup_method || 'Local Pickup',
       });
@@ -159,7 +175,7 @@ export default function ListingCard({
           {images.length > 0 && !imgError ? (
             <>
               <img
-                src={images[imgIdx]}
+                src={activeImgSrc}
                 alt={listing.title}
                 loading="lazy"
                 decoding="async"
@@ -178,7 +194,7 @@ export default function ListingCard({
                       aria-label={`View photo ${i + 1}`}
                       onClick={() => setImgIdx(i)}
                       className={`h-1.5 rounded-full transition-all ${
-                        i === imgIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/60'
+                        i === safeImgIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/60'
                       }`}
                     />
                   ))}
@@ -397,9 +413,9 @@ export default function ListingCard({
                   )}
                   <button
                     type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(`${window.location.origin}?listing=${listing.id}`);
-                      onToast?.('Listing link copied.', 'success');
+                    onClick={async () => {
+                      const copied = await copyToClipboard(`${window.location.origin}?listing=${listing.id}`);
+                      onToast?.(copied ? 'Listing link copied.' : 'Could not copy link.', copied ? 'success' : 'error');
                     }}
                     aria-label="Copy listing link"
                     title="Copy link"

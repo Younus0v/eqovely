@@ -34,6 +34,36 @@ export function extractStoragePath(publicUrl, bucket) {
   return decodeURIComponent(publicUrl.slice(idx + marker.length));
 }
 
+export async function copyToClipboard(text) {
+  const value = String(text ?? '');
+  if (!value) return false;
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+  if (typeof document !== 'undefined') {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return Boolean(ok);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export function downloadImpactReport(listings) {
   const transferred = listings.filter((l) => l.status === 'transferred');
   const claimed = listings.filter(

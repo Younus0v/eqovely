@@ -15,7 +15,7 @@ import {
   IconX,
 } from '../../components/Icons';
 import { CONDITION_BADGE } from '../../lib/constants';
-import { parseListingImages } from '../../lib/format';
+import { copyToClipboard, parseListingImages } from '../../lib/format';
 import { fetchListingContact } from '../../lib/api';
 
 export default function ListingDetailModal({
@@ -54,6 +54,7 @@ export default function ListingDetailModal({
   if (!listing) return null;
 
   const images = parseListingImages(listing);
+  const safeImgIndex = Math.min(imgIndex, Math.max(0, images.length - 1));
   const condCls = CONDITION_BADGE[listing.condition] || CONDITION_BADGE.Good;
   const shareUrl = `${window.location.origin}?listing=${listing.id}`;
   const donorName = listing.organization || listing.owner_org_name || listing.owner_username || 'Community Donor';
@@ -64,8 +65,8 @@ export default function ListingDetailModal({
     if (isOwner || isReserved || isTransferred || !user || !onClaimRequest) return;
     setClaiming(true);
     try {
-      await onClaimRequest(listing);
-      onClose();
+      const ok = await onClaimRequest(listing);
+      if (ok !== false) onClose();
     } finally {
       setClaiming(false);
     }
@@ -76,12 +77,13 @@ export default function ListingDetailModal({
       try {
         await navigator.share({ title: listing.title, url: shareUrl });
         return;
-      } catch {
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
         // Fallback to copy
       }
     }
-    navigator.clipboard?.writeText(shareUrl);
-    onToast?.('Listing link copied.', 'success');
+    const copied = await copyToClipboard(shareUrl);
+    onToast?.(copied ? 'Listing link copied.' : 'Could not copy link.', copied ? 'success' : 'error');
   };
 
   return (
@@ -100,7 +102,7 @@ export default function ListingDetailModal({
           {images.length > 0 ? (
             <>
               <img
-                src={images[imgIndex]}
+                src={images[safeImgIndex]}
                 alt={listing.title}
                 className="max-w-full max-h-[340px] sm:max-h-[480px] w-auto h-auto object-contain rounded-lg"
               />
@@ -130,7 +132,7 @@ export default function ListingDetailModal({
                         onClick={() => setImgIndex(i)}
                         aria-label={`Photo ${i + 1}`}
                         className={`rounded-full transition-all ${
-                          i === imgIndex ? 'w-4 h-1.5 bg-white' : 'w-1.5 h-1.5 bg-white/60'
+                          i === safeImgIndex ? 'w-4 h-1.5 bg-white' : 'w-1.5 h-1.5 bg-white/60'
                         }`}
                       />
                     ))}
@@ -298,9 +300,9 @@ export default function ListingDetailModal({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(shareUrl);
-                  onToast?.('Listing link copied.', 'success');
+                onClick={async () => {
+                  const copied = await copyToClipboard(shareUrl);
+                  onToast?.(copied ? 'Listing link copied.' : 'Could not copy link.', copied ? 'success' : 'error');
                 }}
                 className="flex-1 flex items-center justify-center gap-1.5 bg-[#F9FAFB] hover:bg-[#F3F4F6] text-[#374151] font-medium py-2 rounded-lg text-[12px] border border-[#E5E7EB]"
               >

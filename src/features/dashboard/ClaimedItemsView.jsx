@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import Modal from '../../components/Modal';
 import {
   cancelPendingClaim,
   fetchClaimedListingsWithPins,
 } from '../../lib/api';
 import { STATUS_BADGE, STATUS_LABEL } from '../../lib/constants';
-import { parseListingImages, timeAgo } from '../../lib/format';
+import { copyToClipboard, parseListingImages, timeAgo } from '../../lib/format';
 import { EmptyState, SkeletonRow } from '../../components/FeedbackUI';
 import {
   IconAward,
@@ -26,6 +27,8 @@ export default function ClaimedItemsView({
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [certListing, setCertListing] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
   const showToast = useToast();
 
   const load = useCallback(async () => {
@@ -45,14 +48,20 @@ export default function ClaimedItemsView({
     load();
   }, [load, refreshTrigger]);
 
-  const handleCancel = async (listing) => {
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget || cancellingId) return;
+    const listing = cancelTarget;
+    setCancellingId(listing.id);
     try {
       await cancelPendingClaim(listing.id);
+      setCancelTarget(null);
       showToast('Claim released. The listing is back in the marketplace.', 'info');
       load();
       onRefresh?.();
     } catch (err) {
       showToast(err.message || 'Could not cancel claim.', 'error');
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -143,9 +152,9 @@ export default function ClaimedItemsView({
                       </span>
                       <button
                         type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(String(pin));
-                          showToast('PIN copied.', 'success');
+                        onClick={async () => {
+                          const copied = await copyToClipboard(String(pin));
+                          showToast(copied ? 'PIN copied.' : 'Could not copy PIN.', copied ? 'success' : 'error');
                         }}
                         className="flex items-center gap-1.5 text-[12px] font-semibold text-[#111827] bg-white border border-[#D1D5DB] px-3 py-1.5 rounded-lg hover:bg-[#F3F4F6]"
                       >
@@ -160,8 +169,9 @@ export default function ClaimedItemsView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleCancel(l)}
-                        className="ml-auto text-[12px] font-medium text-red-700 hover:underline"
+                        disabled={cancellingId === l.id}
+                        onClick={() => setCancelTarget(l)}
+                        className="ml-auto text-[12px] font-medium text-red-700 hover:underline disabled:opacity-50"
                       >
                         Cancel Claim
                       </button>
@@ -188,6 +198,37 @@ export default function ClaimedItemsView({
             );
           })}
         </div>
+      )}
+
+      {cancelTarget && (
+        <Modal open onClose={() => setCancelTarget(null)} labelledBy="cancel-claim-title" className="w-full max-w-sm">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl p-6 text-center">
+            <h1 id="cancel-claim-title" className="text-[16px] font-bold text-[#111827] mb-1.5">
+              Release this claim?
+            </h1>
+            <p className="text-[13px] text-[#6B7280] mb-5">
+              Releasing <strong>&ldquo;{cancelTarget.title}&rdquo;</strong> invalidates your 6-digit pickup PIN and returns the listing to Available for others.
+            </p>
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                disabled={Boolean(cancellingId)}
+                className="flex-1 py-2 text-[13px] font-semibold text-[#111827] border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6]"
+              >
+                Keep Claim
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCancel}
+                disabled={Boolean(cancellingId)}
+                className="flex-1 py-2 text-[13px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:bg-gray-300"
+              >
+                {cancellingId ? 'Releasing…' : 'Release Claim'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {certListing && (
