@@ -90,9 +90,15 @@ export default function ListingForm({ user, onSuccess }) {
       setError('Select a country.');
       return;
     }
-    if (form.quantity && (Number.isNaN(Number(form.quantity)) || Number(form.quantity) < 1)) {
-      setError('Quantity must be at least 1.');
-      return;
+    const rawQty = String(form.quantity ?? '').trim();
+    let parsedQty = null;
+    if (rawQty !== '') {
+      const qNum = Number(rawQty);
+      if (!Number.isInteger(qNum) || qNum < 1 || qNum > 1_000_000) {
+        setError('Quantity must be a whole number between 1 and 1,000,000.');
+        return;
+      }
+      parsedQty = qNum;
     }
     if (!agreed) {
       setError('Confirm the Safety, Prohibited Items & As-Is Transfer Agreement before publishing.');
@@ -109,7 +115,7 @@ export default function ListingForm({ user, onSuccess }) {
         condition: form.condition || 'Good',
         pickup_method: form.pickup_method || 'Local Pickup',
         description: cleanText(form.description, 300) || null,
-        quantity: form.quantity ? parseInt(form.quantity, 10) : null,
+        quantity: parsedQty,
         location: cleanText(form.city_zip, 120) || null,
         country: form.country,
         region_country:

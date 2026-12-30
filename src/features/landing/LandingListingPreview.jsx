@@ -25,6 +25,7 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
   const [regionFilter, setRegionFilter] = useState('All Regions');
   const [pickupFilter, setPickupFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
+  const [failedImgs, setFailedImgs] = useState(() => new Set());
 
   useEffect(() => {
     let active = true;
@@ -269,12 +270,19 @@ export default function LandingListingPreview({ searchQuery = '', onSearchChange
                   className="group bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] hover:shadow-sm rounded-xl overflow-hidden flex flex-col cursor-pointer transition-all"
                 >
                   <div className="relative aspect-[4/3] bg-[#F3F4F6] overflow-hidden">
-                    {imgUrl ? (
+                    {imgUrl && !failedImgs.has(listing.id) ? (
                       <img
                         src={imgUrl}
                         alt={listing.title}
                         loading="lazy"
                         decoding="async"
+                        onError={() =>
+                          setFailedImgs((prev) => {
+                            const next = new Set(prev);
+                            next.add(listing.id);
+                            return next;
+                          })
+                        }
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       />
                     ) : (

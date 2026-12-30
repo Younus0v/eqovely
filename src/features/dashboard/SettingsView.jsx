@@ -21,6 +21,7 @@ import {
   sanitizeUsername,
   toSafeImageUrl,
 } from '../../lib/security';
+import { invalidateCatalogCache } from '../../lib/catalogCache';
 import { useToast } from '../../contexts/ToastContext';
 
 function ChangePasswordModal({ onClose }) {
@@ -120,7 +121,7 @@ function ChangePasswordModal({ onClose }) {
   );
 }
 
-export default function SettingsView({ user, onProfileUpdated, onAccountDeleted }) {
+export default function SettingsView({ user, onProfileUpdated }) {
   const [username, setUsername] = useState(user?.username || '');
   const [orgName, setOrgName] = useState(user?.org_name || '');
   const [region, setRegion] = useState(user?.region || '');
@@ -160,9 +161,15 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
         .from('profiles')
         .update(patch)
         .eq('id', user.id);
-      if (profErr) throw profErr;
+      if (profErr) {
+        if (profErr.code === '23505' || /duplicate key|unique/i.test(profErr.message || '')) {
+          throw new Error('That username is already taken. Please choose another.');
+        }
+        throw profErr;
+      }
 
-      await supabase.auth.updateUser({ data: patch });
+      const { error: authErr } = await supabase.auth.updateUser({ data: patch });
+      if (authErr) throw authErr;
       onProfileUpdated?.(patch);
       showToast('Profile saved.', 'success');
     } catch (err) {
@@ -199,7 +206,12 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Could not process image.'));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           canvas.toBlob(
             (b) => (b ? resolve(b) : reject(new Error('Image resize failed.'))),
             'image/jpeg',
@@ -214,10 +226,12 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
       });
 
       const publicUrl = await uploadProfileAvatar(user.id, resizedBlob, previousUrl);
-      await Promise.all([
+      const [profRes, authRes] = await Promise.all([
         supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id),
         supabase.auth.updateUser({ data: { avatar_url: publicUrl } }),
       ]);
+      if (profRes.error) throw profRes.error;
+      if (authRes.error) throw authRes.error;
       setAvatarUrl(publicUrl);
       onProfileUpdated?.({ avatar_url: publicUrl });
       showToast('Profile photo updated.', 'success');
@@ -250,9 +264,15 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
     setDeleting(true);
     try {
       await deleteAccountPermanently();
-      await supabase.auth.signOut();
+      invalidateCatalogCache();
+      try {
+        sessionStorage.clear();
+      } catch {
+        // Ignore storage access restrictions
+      }
+      // Clear local session cleanly without hitting GoTrue server with a deleted user's JWT
+      await supabase.auth.signOut({ scope: 'local' });
       showToast('Your account and all data have been permanently deleted.', 'info');
-      onAccountDeleted?.();
     } catch (err) {
       showToast(err.message || 'Account deletion failed.', 'error');
       setDeleting(false);

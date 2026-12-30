@@ -79,7 +79,7 @@ export async function reportClientError(error, { source = 'manual', componentSta
       userId = null;
     }
 
-    await supabase.from('client_errors').insert({
+    const res = await supabase.from('client_errors').insert({
       source: safeSource,
       message,
       stack,
@@ -87,7 +87,7 @@ export async function reportClientError(error, { source = 'manual', componentSta
       user_id: userId,
       user_agent: userAgent,
     });
-    return true;
+    return !res?.error;
   } catch {
     // Monitoring must never break the application
     return false;

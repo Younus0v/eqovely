@@ -79,6 +79,12 @@ describe('MyListingsView, ClaimedItemsView, and AdminModerationView', () => {
 
     await user.click(screen.getByRole('button', { name: /release claim/i }));
     await waitFor(() => expect(cancelPendingClaimMock).toHaveBeenCalledWith('my-1'));
+
+    // Clicking delete opens confirmation dialog rather than deleting immediately
+    await user.click(screen.getByRole('button', { name: /delete iphone xs max/i }));
+    const confirmDialog = await screen.findByRole('dialog');
+    expect(within(confirmDialog).getByText(/delete listing\?/i)).toBeInTheDocument();
+    await user.click(within(confirmDialog).getByRole('button', { name: /cancel/i }));
   });
 
   it('renders 6-digit PIN and opens factual Transfer Record without lbs in ClaimedItemsView', async () => {
@@ -132,6 +138,14 @@ describe('MyListingsView, ClaimedItemsView, and AdminModerationView', () => {
     expect(within(dialog).getByText('Lincoln High')).toBeInTheDocument();
     expect(within(dialog).getByText('Fair')).toBeInTheDocument();
     expect(within(dialog).queryByText(/lbs/i)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /close record/i }));
+
+    // Clicking Cancel Claim opens confirmation dialog before forfeiting the PIN
+    await user.click(screen.getByRole('button', { name: /cancel claim/i }));
+    const cancelDialog = await screen.findByRole('dialog');
+    expect(within(cancelDialog).getByText(/release this claim\?/i)).toBeInTheDocument();
+    expect(cancelPendingClaimMock).not.toHaveBeenCalled();
+    await user.click(within(cancelDialog).getByRole('button', { name: /keep claim/i }));
   });
 
   it('blocks non-admin access in AdminModerationView', () => {

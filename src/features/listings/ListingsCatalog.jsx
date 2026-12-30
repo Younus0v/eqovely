@@ -30,10 +30,8 @@ import {
   toggleSavedListing,
 } from '../../lib/api';
 import { trackEvent } from '../../lib/analytics';
+import { catalogCache } from '../../lib/catalogCache';
 import { useToast } from '../../contexts/ToastContext';
-
-// Instant stale-while-revalidate cache so switching tabs renders in 0ms without skeleton flashes
-const catalogCache = new Map();
 
 export default function ListingsCatalog({
   user,
@@ -80,6 +78,17 @@ export default function ListingsCatalog({
   const locTimer = useRef(null);
   const showToast = useToast();
 
+  useEffect(() => {
+    return () => {
+      clearTimeout(searchTimer.current);
+      clearTimeout(locTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    onListingsLoaded?.(listings);
+  }, [listings, onListingsLoaded]);
+
   // Keyboard "/" shortcut to focus search (like Linear / GitHub)
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -119,7 +128,6 @@ export default function ListingsCatalog({
         setHasMoreServer(page.hasMore);
         setFlaggedIds(myFlags);
         setSavedIds(mySaved);
-        onListingsLoaded?.(page.rows);
       } catch (err) {
         if (!catalogCache.has(cacheKey)) {
           setError(err.message || 'Unable to load listings.');
@@ -129,7 +137,7 @@ export default function ListingsCatalog({
         setRefreshing(false);
       }
     },
-    [cacheKey, user, onListingsLoaded]
+    [cacheKey, user]
   );
 
   useEffect(() => {
@@ -145,16 +153,20 @@ export default function ListingsCatalog({
       return;
     }
     let active = true;
-    fetchListingById(deepLinkListingId).then((fetched) => {
-      if (!active) return;
-      if (fetched) {
-        setListings((prev) => (prev.some((x) => x.id === fetched.id) ? prev : [fetched, ...prev]));
-        setSelectedListingId(fetched.id);
-      } else {
-        showToast('That listing is no longer available.', 'info');
-      }
-      onClearDeepLink?.();
-    });
+    fetchListingById(deepLinkListingId)
+      .then((fetched) => {
+        if (!active) return;
+        if (fetched) {
+          setListings((prev) => (prev.some((x) => x.id === fetched.id) ? prev : [fetched, ...prev]));
+          setSelectedListingId(fetched.id);
+        } else {
+          showToast('That listing is no longer available.', 'info');
+        }
+        onClearDeepLink?.();
+      })
+      .catch(() => {
+        if (active) onClearDeepLink?.();
+      });
     return () => {
       active = false;
     };
@@ -180,8 +192,10 @@ export default function ListingsCatalog({
         setPinModalData({ pin: res.pin, listing });
         showToast('Item claimed! Your 6-digit pickup code is saved under Claimed.', 'success');
         onRefresh?.();
+        return true;
       } catch (err) {
         showToast(err.message || 'Could not claim this listing.', 'error');
+        return false;
       }
     },
     [cacheKey, user?.id, showToast, onRefresh]
@@ -373,7 +387,6 @@ export default function ListingsCatalog({
         if (entry) {
           catalogCache.set(cacheKey, { ...entry, listings: merged, hasMoreServer: page.hasMore });
         }
-        onListingsLoaded?.(merged);
         return merged;
       });
       setHasMoreServer(page.hasMore);
@@ -438,7 +451,7 @@ export default function ListingsCatalog({
       </div>
 
       {/* Search & filter controls */}
-      <search aria-label="Filter surplus listings" className="bg-white border border-[#E5E7EB] rounded-xl p-3.5 mb-5 space-y-3">
+      <div role="search" aria-label="Filter surplus listings" className="bg-white border border-[#E5E7EB] rounded-xl p-3.5 mb-5 space-y-3">
         {/* Search row + quick views */}
         <div className="flex flex-col lg:flex-row gap-2.5">
           <div className="relative flex-1">
@@ -629,7 +642,7 @@ export default function ListingsCatalog({
             </button>
           </div>
         )}
-      </search>
+      </div>
 
       {/* Results */}
       {loading ? (
@@ -698,11 +711,21 @@ export default function ListingsCatalog({
                   })
                 }
                 onTransferred={(id) => {
-                  setListings((p) => p.map((x) => (x.id === id ? { ...x, status: 'transferred' } : x)));
+                  setListings((p) => {
+                    const next = p.map((x) => (x.id === id ? { ...x, status: 'transferred' } : x));
+                    const entry = catalogCache.get(cacheKey);
+                    if (entry) catalogCache.set(cacheKey, { ...entry, listings: next });
+                    return next;
+                  });
                   onRefresh?.();
                 }}
                 onUpdate={(updated) =>
-                  setListings((p) => p.map((x) => (x.id === updated.id ? updated : x)))
+                  setListings((p) => {
+                    const next = p.map((x) => (x.id === updated.id ? updated : x));
+                    const entry = catalogCache.get(cacheKey);
+                    if (entry) catalogCache.set(cacheKey, { ...entry, listings: next });
+                    return next;
+                  })
                 }
                 onFlagChange={(id, flagged) =>
                   setFlaggedIds((prev) => {

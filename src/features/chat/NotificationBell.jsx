@@ -13,12 +13,15 @@ export default function NotificationBell({ user, isDonor = false, onNavigate }) 
     if (!user?.id) return;
     setLoading(true);
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('notifications')
         .select('id,type,message,listing_id,read,created_at')
+        .eq('recipient_id', user.id)
         .order('created_at', { ascending: false })
         .limit(25);
-      setNotifs(data || []);
+      if (!error) setNotifs(data || []);
+    } catch {
+      // Ignore transient notification fetch failures
     } finally {
       setLoading(false);
     }
@@ -71,14 +74,22 @@ export default function NotificationBell({ user, isDonor = false, onNavigate }) 
 
   const markRead = async (id) => {
     setNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    await supabase.from('notifications').update({ read: true }).eq('id', id);
+    try {
+      await supabase.from('notifications').update({ read: true }).eq('id', id);
+    } catch {
+      // Ignore transient read-receipt errors
+    }
   };
 
   const markAllRead = async () => {
     const unreadIds = notifs.filter((n) => !n.read).map((n) => n.id);
     if (unreadIds.length === 0) return;
     setNotifs((prev) => prev.map((n) => ({ ...n, read: true })));
-    await supabase.from('notifications').update({ read: true }).in('id', unreadIds);
+    try {
+      await supabase.from('notifications').update({ read: true }).in('id', unreadIds);
+    } catch {
+      // Ignore transient read-receipt errors
+    }
   };
 
   const unreadCount = notifs.filter((n) => !n.read).length;
@@ -145,8 +156,10 @@ export default function NotificationBell({ user, isDonor = false, onNavigate }) 
                   onClick={() => {
                     if (!n.read) markRead(n.id);
                     setOpen(false);
-                    if (n.type === 'claim') onNavigate?.(isDonor ? 'mylistings' : 'claimed');
-                    else if (n.type === 'transfer') onNavigate?.(isDonor ? 'mylistings' : 'claimed');
+                    if (n.type === 'claim' || n.type === 'transfer') {
+                      const isClaimerNotif = /your 6-digit|your 7-day|pickup reservation/i.test(n.message || '');
+                      onNavigate?.(isClaimerNotif ? 'claimed' : isDonor ? 'mylistings' : 'claimed');
+                    }
                   }}
                   className={`w-full text-left px-4 py-3 border-b border-[#EEF1F4] hover:bg-[#F8F9FA] transition-colors flex items-start gap-3 ${
                     !n.read ? 'bg-[#F8F9FA]' : ''

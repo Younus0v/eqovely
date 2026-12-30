@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '../../components/Modal';
 import BrandLogo from '../../components/BrandLogo';
 import {
@@ -10,16 +10,24 @@ import {
   IconX,
 } from '../../components/Icons';
 import { verifyTransferPin } from '../../lib/api';
+import { copyToClipboard } from '../../lib/format';
 import { trackEvent } from '../../lib/analytics';
 
 export function RecipientPinModal({ pin, listing, onClose }) {
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef(null);
   const digits = String(pin || '').padStart(6, '0').split('');
 
-  const handleCopy = () => {
-    navigator.clipboard?.writeText(String(pin)).catch(() => {});
+  useEffect(() => {
+    return () => clearTimeout(copyTimerRef.current);
+  }, []);
+
+  const handleCopy = async () => {
+    const ok = await copyToClipboard(String(pin || ''));
+    if (!ok) return;
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -88,6 +96,22 @@ export function OwnerVerifyModal({ listing, onVerified, onClose }) {
   const [error, setError] = useState(null);
   const [locked, setLocked] = useState(false);
   const [success, setSuccess] = useState(false);
+  const closeTimerRef = useRef(null);
+  const verifiedResultRef = useRef(null);
+  const notifiedRef = useRef(false);
+
+  useEffect(() => {
+    return () => clearTimeout(closeTimerRef.current);
+  }, []);
+
+  const finishAndClose = () => {
+    clearTimeout(closeTimerRef.current);
+    if (verifiedResultRef.current && !notifiedRef.current) {
+      notifiedRef.current = true;
+      onVerified?.(listing.id, verifiedResultRef.current);
+    }
+    onClose();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -101,10 +125,10 @@ export function OwnerVerifyModal({ listing, onVerified, onClose }) {
     try {
       const result = await verifyTransferPin(listing.id, cleaned);
       trackEvent('transfer_verified', { category: listing.category || 'Other' });
+      verifiedResultRef.current = result;
       setSuccess(true);
-      setTimeout(() => {
-        if (onVerified) onVerified(listing.id, result);
-        onClose();
+      closeTimerRef.current = setTimeout(() => {
+        finishAndClose();
       }, 1300);
     } catch (err) {
       setError(err.message || 'Verification failed. Check the digits and try again.');
@@ -115,11 +139,11 @@ export function OwnerVerifyModal({ listing, onVerified, onClose }) {
   };
 
   return (
-    <Modal open onClose={onClose} labelledBy="verify-pin-title" className="w-full max-w-sm">
+    <Modal open onClose={finishAndClose} labelledBy="verify-pin-title" className="w-full max-w-sm">
       <div className="relative bg-white rounded-2xl border border-[#DDE2E7] shadow-2xl p-7">
         <button
           type="button"
-          onClick={onClose}
+          onClick={finishAndClose}
           aria-label="Close PIN verification dialog"
           className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-lg text-[#596470] hover:bg-[#EEF1F4]"
         >

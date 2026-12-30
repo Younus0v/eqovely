@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { IconLoader, IconPlus, IconUpload, IconX } from '../../components/Icons';
 import { MAX_PHOTOS } from '../../lib/constants';
 import { uploadListingPhoto } from '../../lib/api';
+import { extractStoragePath } from '../../lib/format';
 import { toSafeImageUrl } from '../../lib/security';
+import { supabase } from '../../lib/supabase';
 
 export default function PhotoUploader({ userId, onChange }) {
   const [urls, setUrls] = useState([]);
@@ -10,8 +12,11 @@ export default function PhotoUploader({ userId, onChange }) {
   const [uploadErr, setUploadErr] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef(null);
+  const urlsRef = useRef(urls);
+  urlsRef.current = urls;
 
   const uploadFiles = async (fileList) => {
+    if (uploading) return;
     const incoming = Array.from(fileList || []);
     if (incoming.length === 0) return;
 
@@ -20,7 +25,7 @@ export default function PhotoUploader({ userId, onChange }) {
       return;
     }
 
-    const remainingSlots = MAX_PHOTOS - urls.length;
+    const remainingSlots = MAX_PHOTOS - urlsRef.current.length;
     if (remainingSlots <= 0) {
       setUploadErr(`Maximum of ${MAX_PHOTOS} photos reached.`);
       return;
@@ -52,7 +57,8 @@ export default function PhotoUploader({ userId, onChange }) {
     }
 
     if (uploaded.length > 0) {
-      const combined = [...urls, ...uploaded].slice(0, MAX_PHOTOS);
+      const combined = [...urlsRef.current, ...uploaded].slice(0, MAX_PHOTOS);
+      urlsRef.current = combined;
       setUrls(combined);
       onChange(combined);
     }
@@ -62,9 +68,19 @@ export default function PhotoUploader({ userId, onChange }) {
   };
 
   const removePhoto = (index) => {
-    const updated = urls.filter((_, j) => j !== index);
+    const removedUrl = urlsRef.current[index];
+    const updated = urlsRef.current.filter((_, j) => j !== index);
+    urlsRef.current = updated;
     setUrls(updated);
     onChange(updated);
+
+    // Clean up discarded uncommitted photo from user's own folder so orphans don't accumulate
+    if (removedUrl && userId) {
+      const path = extractStoragePath(removedUrl, 'listing-photos');
+      if (path && path.startsWith(`${userId}/`)) {
+        supabase.storage.from('listing-photos').remove([path]).catch(() => {});
+      }
+    }
   };
 
   return (

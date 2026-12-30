@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '../../components/Modal';
 import BrandLogo from '../../components/BrandLogo';
 import { IconArrow, IconCheck, IconEye, IconEyeOff, IconLoader, IconX } from '../../components/Icons';
@@ -54,7 +54,17 @@ export default function AuthModal({ onClose, onSuccess }) {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
   const usernameDebounce = useRef(null);
+  const usernameCheckSeq = useRef(0);
+  const mountedRef = useRef(true);
   const showToast = useToast();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearTimeout(usernameDebounce.current);
+    };
+  }, []);
 
   const isInstitutionalRecipient = form.account_type === 'School/Non-Profit Recipient';
   const isOrgAccount = ORG_ACCOUNT_TYPES.includes(form.account_type);
@@ -65,6 +75,7 @@ export default function AuthModal({ onClose, onSuccess }) {
   const checkUsername = (rawVal) => {
     const clean = sanitizeUsername(rawVal);
     clearTimeout(usernameDebounce.current);
+    const seq = ++usernameCheckSeq.current;
     if (clean.length < 3) {
       setIsUsernameTaken(false);
       setCheckingUsername(false);
@@ -74,11 +85,15 @@ export default function AuthModal({ onClose, onSuccess }) {
     usernameDebounce.current = setTimeout(async () => {
       try {
         const available = await checkUsernameAvailable(clean);
+        if (!mountedRef.current || seq !== usernameCheckSeq.current) return;
         setIsUsernameTaken(!available);
       } catch {
+        if (!mountedRef.current || seq !== usernameCheckSeq.current) return;
         setIsUsernameTaken(false);
       } finally {
-        setCheckingUsername(false);
+        if (mountedRef.current && seq === usernameCheckSeq.current) {
+          setCheckingUsername(false);
+        }
       }
     }, 400);
   };

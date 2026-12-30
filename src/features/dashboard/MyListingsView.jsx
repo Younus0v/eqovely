@@ -43,6 +43,8 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
     pickup_method: 'Local Pickup',
   });
   const [savingEdit, setSavingEdit] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const showToast = useToast();
 
   const load = useCallback(async () => {
@@ -76,16 +78,27 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingListing || !editForm.title.trim()) return;
+    const rawQty = String(editForm.quantity ?? '').trim();
+    let parsedQty = null;
+    if (rawQty !== '') {
+      const qNum = Number(rawQty);
+      if (!Number.isInteger(qNum) || qNum < 1 || qNum > 1_000_000) {
+        showToast('Quantity must be a whole number between 1 and 1,000,000.', 'error');
+        return;
+      }
+      parsedQty = qNum;
+    }
     setSavingEdit(true);
     try {
       const updated = await updateListingDetails(editingListing.id, {
         title: editForm.title.trim(),
         description: editForm.description.trim() || null,
-        quantity: editForm.quantity ? parseInt(editForm.quantity, 10) : null,
+        quantity: parsedQty,
         condition: editForm.condition || 'Good',
         pickup_method: editForm.pickup_method || 'Local Pickup',
       });
-      setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+      // Preserve enriched claimer_name / claimer_username fields on pending listings
+      setItems((prev) => prev.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
       setEditingListing(null);
       showToast('Listing updated.', 'success');
       onRefresh?.();
@@ -97,6 +110,8 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
   };
 
   const handleCancelClaim = async (listing) => {
+    if (busyId) return;
+    setBusyId(listing.id);
     try {
       await cancelPendingClaim(listing.id);
       showToast('Pending claim released. Item is available again.', 'info');
@@ -104,17 +119,25 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
       onRefresh?.();
     } catch (err) {
       showToast(err.message || 'Could not cancel claim.', 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const handleDelete = async (listing) => {
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget || busyId) return;
+    const listing = deleteTarget;
+    setBusyId(listing.id);
     try {
       await deleteListingAndPhotos(listing);
       setItems((prev) => prev.filter((x) => x.id !== listing.id));
+      setDeleteTarget(null);
       showToast('Listing deleted.', 'info');
       onRefresh?.();
     } catch (err) {
       showToast(err.message || 'Failed to delete listing.', 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -215,10 +238,11 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       )}
                       <button
                         type="button"
+                        disabled={busyId === l.id}
                         onClick={() => handleCancelClaim(l)}
-                        className="text-[12px] font-medium text-[#6B7280] hover:text-amber-800 border border-[#D1D5DB] px-2.5 py-1.5 rounded-lg"
+                        className="text-[12px] font-medium text-[#6B7280] hover:text-amber-800 disabled:opacity-50 border border-[#D1D5DB] px-2.5 py-1.5 rounded-lg"
                       >
-                        Release Claim
+                        {busyId === l.id ? 'Releasing…' : 'Release Claim'}
                       </button>
                     </>
                   )}
@@ -245,9 +269,10 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(l)}
+                        disabled={busyId === l.id}
+                        onClick={() => setDeleteTarget(l)}
                         aria-label={`Delete ${l.title}`}
-                        className="p-2 text-red-700 hover:bg-red-50 rounded-lg border border-red-200"
+                        className="p-2 text-red-700 hover:bg-red-50 disabled:opacity-50 rounded-lg border border-red-200"
                       >
                         <IconTrash />
                       </button>
@@ -376,6 +401,40 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
             onRefresh?.();
           }}
         />
+      )}
+
+      {deleteTarget && (
+        <Modal open onClose={() => setDeleteTarget(null)} labelledBy="my-del-title" className="w-full max-w-sm">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl p-6 text-center">
+            <div className="w-10 h-10 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center mx-auto mb-3.5 text-red-600">
+              <IconTrash className="w-5 h-5" />
+            </div>
+            <h1 id="my-del-title" className="text-[16px] font-bold text-[#111827] mb-1.5">
+              Delete listing?
+            </h1>
+            <p className="text-[13px] text-[#6B7280] mb-5">
+              This permanently removes <strong>&ldquo;{deleteTarget.title}&rdquo;</strong> and its uploaded photos.
+            </p>
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={busyId === deleteTarget.id}
+                className="flex-1 py-2 text-[13px] font-semibold text-[#111827] border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteConfirm}
+                disabled={busyId === deleteTarget.id}
+                className="flex-1 py-2 text-[13px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:bg-gray-300"
+              >
+                {busyId === deleteTarget.id ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {certListing && (

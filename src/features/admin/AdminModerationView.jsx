@@ -21,7 +21,7 @@ import {
 } from '../../components/Icons';
 import { useToast } from '../../contexts/ToastContext';
 
-export default function AdminModerationView({ isAdmin }) {
+export default function AdminModerationView({ isAdmin, onRefresh }) {
   const [data, setData] = useState({ listings: [], flags: [], profiles: [], errors: [] });
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('impact'); // impact | flagged | errors | users | institutions | all
@@ -135,14 +135,15 @@ export default function AdminModerationView({ isAdmin }) {
     );
   }
 
-  const handleModeration = async (listingId, status, note = '') => {
+  const handleModeration = async (listingId, status, note = '', currentStatus = null) => {
     setBusyId(listingId);
     try {
-      const updated = await moderateListing(listingId, status, note);
+      const updated = await moderateListing(listingId, status, note, currentStatus);
       setData((prev) => ({
         ...prev,
         listings: prev.listings.map((l) => (l.id === listingId ? updated : l)),
       }));
+      onRefresh?.();
       showToast(`Listing marked as ${status}.`, 'success');
     } catch (err) {
       showToast(err.message || 'Moderation update failed.', 'error');
@@ -181,6 +182,7 @@ export default function AdminModerationView({ isAdmin }) {
         'success'
       );
       load();
+      onRefresh?.();
     } catch (err) {
       showToast(err.message || 'Could not run expiry check.', 'error');
     } finally {
@@ -603,7 +605,7 @@ export default function AdminModerationView({ isAdmin }) {
                       <button
                         type="button"
                         disabled={busyId === l.id}
-                        onClick={() => handleModeration(l.id, 'approved', 'Approved by admin')}
+                        onClick={() => handleModeration(l.id, 'approved', 'Approved by admin', l.status)}
                         className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-[#15803D] hover:bg-emerald-800 text-white"
                       >
                         <IconCheck className="w-3.5 h-3.5" /> Approve
@@ -613,7 +615,7 @@ export default function AdminModerationView({ isAdmin }) {
                       <button
                         type="button"
                         disabled={busyId === l.id}
-                        onClick={() => handleModeration(l.id, 'removed', 'Removed for policy violation')}
+                        onClick={() => handleModeration(l.id, 'removed', 'Removed for policy violation', l.status)}
                         className="px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-[#DC2626] hover:bg-[#B91C1C] text-white"
                       >
                         Remove

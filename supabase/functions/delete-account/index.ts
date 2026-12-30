@@ -68,11 +68,13 @@ Deno.serve(async (req: Request) => {
         .from("listings")
         .update({ status: "available", claimer_id: null, claim_reason: null })
         .in("id", listingIds)
-        .eq("status", "pending");
-      await admin.from("listing_claims").delete().eq("claimer_id", userId);
+        .in("status", ["pending", "claimed"]);
     }
+    // Always remove all claim records tied to this user (pending & historical) for full GDPR erasure
+    await admin.from("listing_claims").delete().eq("claimer_id", userId);
 
-    // 3. Delete user notifications, bookmarks, flags, messages, listings, profiles
+    // 3. Delete user notifications, bookmarks, flags, messages, error logs, listings, profiles
+    await admin.from("client_errors").delete().eq("user_id", userId);
     await admin.from("notifications").delete().eq("recipient_id", userId);
     if (userEmail) {
       await admin.from("notifications").delete().eq("recipient_email", userEmail);
