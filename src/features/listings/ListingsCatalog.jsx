@@ -23,6 +23,7 @@ import {
 import {
   LISTINGS_PAGE_SIZE,
   claimListing,
+  fetchListingById,
   fetchListingsPage,
   fetchMyFlaggedIds,
   fetchSavedListingIds,
@@ -136,13 +137,28 @@ export default function ListingsCatalog({
   }, [loadData, refreshTrigger, cacheKey]);
 
   useEffect(() => {
-    if (!deepLinkListingId || listings.length === 0) return;
+    if (!deepLinkListingId || loading) return;
     const target = listings.find((l) => String(l.id) === String(deepLinkListingId));
     if (target) {
       setSelectedListingId(target.id);
       onClearDeepLink?.();
+      return;
     }
-  }, [deepLinkListingId, listings, onClearDeepLink]);
+    let active = true;
+    fetchListingById(deepLinkListingId).then((fetched) => {
+      if (!active) return;
+      if (fetched) {
+        setListings((prev) => (prev.some((x) => x.id === fetched.id) ? prev : [fetched, ...prev]));
+        setSelectedListingId(fetched.id);
+      } else {
+        showToast('That listing is no longer available.', 'info');
+      }
+      onClearDeepLink?.();
+    });
+    return () => {
+      active = false;
+    };
+  }, [deepLinkListingId, loading, listings, onClearDeepLink, showToast]);
 
   useEffect(() => {
     setVisibleCount(12);
