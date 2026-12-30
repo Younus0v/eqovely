@@ -96,10 +96,14 @@ export default function ListingDetailModal({
           <IconX />
         </button>
 
-        <div className="relative w-full aspect-[4/3] sm:aspect-auto sm:h-full bg-[#F3F4F6]">
+        <div className="relative w-full aspect-[4/3] sm:aspect-auto sm:h-full bg-[#F3F4F6] flex items-center justify-center p-3 overflow-hidden">
           {images.length > 0 ? (
             <>
-              <img src={images[imgIndex]} alt={listing.title} className="w-full h-full object-cover" />
+              <img
+                src={images[imgIndex]}
+                alt={listing.title}
+                className="max-w-full max-h-[340px] sm:max-h-[480px] w-auto h-auto object-contain rounded-lg"
+              />
               {images.length > 1 && (
                 <>
                   <button

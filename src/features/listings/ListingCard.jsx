@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import Modal from '../../components/Modal';
-import PhotoLightbox from '../../components/PhotoLightbox';
 import { CertificateModal, OwnerVerifyModal } from './TransferModals';
 import {
   CategoryIcon,
@@ -64,7 +63,6 @@ export default function ListingCard({
   const [showCertificate, setShowCertificate] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
   const [imgError, setImgError] = useState(false);
-  const [lightboxIdx, setLightboxIdx] = useState(null);
 
   const images = parseListingImages(listing);
   const isOwner = Boolean(user && listing.owner_id === user.id);
@@ -166,11 +164,7 @@ export default function ListingCard({
                 loading="lazy"
                 decoding="async"
                 onError={() => setImgError(true)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLightboxIdx(imgIdx);
-                }}
-                className="w-full h-full object-cover cursor-zoom-in group-hover:scale-[1.02] transition-transform duration-300"
+                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
               />
               {images.length > 1 && (
                 <div
@@ -589,10 +583,6 @@ export default function ListingCard({
 
       {showCertificate && (
         <CertificateModal listing={listing} onClose={() => setShowCertificate(false)} />
-      )}
-
-      {lightboxIdx !== null && images.length > 0 && (
-        <PhotoLightbox images={images} startIdx={lightboxIdx} onClose={() => setLightboxIdx(null)} />
       )}
     </>
   );
