@@ -21,8 +21,9 @@ import {
   inferRegionFromCountry,
 } from '../../lib/constants';
 import {
+  LISTINGS_PAGE_SIZE,
   claimListing,
-  fetchListings,
+  fetchListingsPage,
   fetchMyFlaggedIds,
   fetchSavedListingIds,
   toggleSavedListing,
@@ -50,6 +51,8 @@ export default function ListingsCatalog({
   const [listings, setListings] = useState(() => cached?.listings || []);
   const [flaggedIds, setFlaggedIds] = useState(() => cached?.flaggedIds || new Set());
   const [savedIds, setSavedIds] = useState(() => cached?.savedIds || new Set());
+  const [hasMoreServer, setHasMoreServer] = useState(() => Boolean(cached?.hasMoreServer));
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(() => !cached);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
@@ -100,16 +103,22 @@ export default function ListingsCatalog({
       }
       setError(null);
       try {
-        const [rows, myFlags, mySaved] = await Promise.all([
-          fetchListings(),
+        const [page, myFlags, mySaved] = await Promise.all([
+          fetchListingsPage({ offset: 0, limit: LISTINGS_PAGE_SIZE }),
           user ? fetchMyFlaggedIds(user.id) : Promise.resolve(new Set()),
           user ? fetchSavedListingIds(user.id) : Promise.resolve(new Set()),
         ]);
-        catalogCache.set(cacheKey, { listings: rows, flaggedIds: myFlags, savedIds: mySaved });
-        setListings(rows);
+        catalogCache.set(cacheKey, {
+          listings: page.rows,
+          flaggedIds: myFlags,
+          savedIds: mySaved,
+          hasMoreServer: page.hasMore,
+        });
+        setListings(page.rows);
+        setHasMoreServer(page.hasMore);
         setFlaggedIds(myFlags);
         setSavedIds(mySaved);
-        onListingsLoaded?.(rows);
+        onListingsLoaded?.(page.rows);
       } catch (err) {
         if (!catalogCache.has(cacheKey)) {
           setError(err.message || 'Unable to load listings.');
@@ -328,7 +337,36 @@ export default function ListingsCatalog({
   };
 
   const paginated = filtered.slice(0, visibleCount);
-  const hasMore = filtered.length > visibleCount;
+  const hasMoreLocal = filtered.length > visibleCount;
+  const hasMore = hasMoreLocal || hasMoreServer;
+
+  const handleLoadMore = async () => {
+    if (hasMoreLocal) {
+      setVisibleCount((c) => c + 12);
+      return;
+    }
+    if (!hasMoreServer || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await fetchListingsPage({ offset: listings.length, limit: LISTINGS_PAGE_SIZE });
+      setListings((prev) => {
+        const seen = new Set(prev.map((x) => x.id));
+        const merged = [...prev, ...page.rows.filter((x) => !seen.has(x.id))];
+        const entry = catalogCache.get(cacheKey);
+        if (entry) {
+          catalogCache.set(cacheKey, { ...entry, listings: merged, hasMoreServer: page.hasMore });
+        }
+        onListingsLoaded?.(merged);
+        return merged;
+      });
+      setHasMoreServer(page.hasMore);
+      setVisibleCount((c) => c + 12);
+    } catch (err) {
+      showToast(err.message || 'Could not load more listings.', 'error');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <div>
@@ -667,10 +705,19 @@ export default function ListingsCatalog({
             <div className="flex justify-center mt-6">
               <button
                 type="button"
-                onClick={() => setVisibleCount((c) => c + 12)}
-                className="bg-white border border-[#D1D5DB] hover:border-[#111827] text-[#111827] font-semibold px-6 py-2 rounded-lg transition-colors text-[13px]"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-2 bg-white border border-[#D1D5DB] hover:border-[#111827] disabled:opacity-50 text-[#111827] font-semibold px-6 py-2 rounded-lg transition-colors text-[13px]"
               >
-                Load more ({filtered.length - visibleCount} remaining)
+                {loadingMore ? (
+                  <>
+                    <IconLoader className="w-3.5 h-3.5" /> Loading more…
+                  </>
+                ) : hasMoreLocal ? (
+                  `Load more (${filtered.length - visibleCount} remaining)`
+                ) : (
+                  'Load older listings'
+                )}
               </button>
             </div>
           )}

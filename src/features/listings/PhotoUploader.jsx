@@ -114,8 +114,8 @@ export default function PhotoUploader({ userId, onChange }) {
               >
                 Drop photos here or <span className="underline">browse</span>
               </button>
-              <p className="text-[12px] text-[#596470]">
-                Up to {MAX_PHOTOS} photos · JPG, PNG, WEBP, GIF · Max 5 MB each
+              <p className="text-[12px] text-[#6B7280]">
+                Up to {MAX_PHOTOS} photos · Auto-optimized for fast loading · JPG, PNG, WEBP, GIF
               </p>
             </>
           )}

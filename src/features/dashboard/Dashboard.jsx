@@ -21,9 +21,11 @@ import {
   IconLoader,
   IconMsg,
   IconPlus,
+  IconShare,
   IconShield,
 } from '../../components/Icons';
 import { toSafeImageUrl } from '../../lib/security';
+import { useToast } from '../../contexts/ToastContext';
 
 const AdminModerationView = lazy(() => import('../admin/AdminModerationView'));
 
@@ -48,6 +50,26 @@ export default function Dashboard({
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [showPublicPreview, setShowPublicPreview] = useState(false);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const showToast = useToast();
+
+  const handleSharePlatform = async () => {
+    const shareUrl = window.location.origin;
+    const sharePayload = {
+      title: 'Eqovely — Free Surplus Marketplace',
+      text: 'Give or claim usable laptops, furniture, books, and supplies 100% free with verified 6-digit PIN handoff.',
+      url: shareUrl,
+    };
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share(sharePayload);
+        return;
+      } catch {
+        // Fallback to clipboard
+      }
+    }
+    navigator.clipboard?.writeText(shareUrl);
+    showToast('Eqovely link copied — share it with schools, friends, or donors!', 'success');
+  };
 
   useEffect(() => {
     if (!user?.id) return;
@@ -235,6 +257,13 @@ export default function Dashboard({
               <IconShield className="w-3.5 h-3.5" /> Safety Policy
             </button>
           )}
+          <button
+            type="button"
+            onClick={handleSharePlatform}
+            className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]"
+          >
+            <IconShare className="w-3.5 h-3.5" /> Share Eqovely
+          </button>
           <a
             href="mailto:eqovely@gmail.com?subject=Eqovely%20Feedback"
             className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-[12px] font-medium text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]"
