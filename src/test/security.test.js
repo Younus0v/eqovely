@@ -15,6 +15,10 @@ import {
   TAX_ID_CONFIG,
   getTaxIdConfig,
 } from '../lib/constants';
+import {
+  compressListingImage,
+  computeResizedDimensions,
+} from '../lib/imageCompress';
 
 describe('security utilities', () => {
   it('allows safe https, http, and relative static image URLs', () => {
@@ -90,5 +94,21 @@ describe('domain safety and institutional signup guards', () => {
     const fallback = getTaxIdConfig('+999');
     expect(fallback.show).toBe(true);
     expect(fallback.required).toBe(true);
+  });
+});
+
+describe('client-side listing image compression', () => {
+  it('scales oversized landscape and portrait images down without upscaling small photos', () => {
+    expect(computeResizedDimensions(4000, 3000, 1280)).toEqual({ width: 1280, height: 960 });
+    expect(computeResizedDimensions(2000, 4000, 1280)).toEqual({ width: 640, height: 1280 });
+    expect(computeResizedDimensions(800, 600, 1280)).toEqual({ width: 800, height: 600 });
+    expect(computeResizedDimensions(0, 500, 1280)).toEqual({ width: 0, height: 0 });
+  });
+
+  it('keeps animated GIFs and lightweight images untouched', async () => {
+    const gif = new File([new Uint8Array(200 * 1024)], 'anim.gif', { type: 'image/gif' });
+    const smallJpg = new File([new Uint8Array(40 * 1024)], 'tiny.jpg', { type: 'image/jpeg' });
+    expect(await compressListingImage(gif)).toBe(gif);
+    expect(await compressListingImage(smallJpg)).toBe(smallJpg);
   });
 });

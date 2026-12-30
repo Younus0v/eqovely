@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from './constants';
 import { extractStoragePath, parseListingImages } from './format';
+import { compressListingImage } from './imageCompress';
 
 /**
  * Invokes a Supabase Edge Function and surfaces structured JSON error messages cleanly.
@@ -31,15 +32,29 @@ export async function invokeFunction(name, body = {}) {
 export const PUBLIC_LISTING_COLS =
   'id,title,description,category,condition,pickup_method,quantity,location,country,region_country,image_url,images,status,owner_id,owner_username,owner_org_name,owner_type,owner_region,organization,claimer_id,flags,moderation_status,moderation_note,owner_transfers_completed,created_at,updated_at';
 
-export async function fetchListings() {
-  const { data, error } = await supabase
+export const LISTINGS_PAGE_SIZE = 60;
+
+export async function fetchListingsPage({ offset = 0, limit = LISTINGS_PAGE_SIZE } = {}) {
+  const { data, error, count } = await supabase
     .from('listings')
-    .select(PUBLIC_LISTING_COLS)
+    .select(PUBLIC_LISTING_COLS, { count: 'exact' })
     .in('status', ['available', 'pending', 'claimed'])
     .neq('moderation_status', 'removed')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
   if (error) throw error;
-  return data || [];
+  const rows = data || [];
+  const total = typeof count === 'number' ? count : offset + rows.length;
+  return {
+    rows,
+    total,
+    hasMore: offset + rows.length < total,
+  };
+}
+
+export async function fetchListings(limit = 120) {
+  const { rows } = await fetchListingsPage({ offset: 0, limit });
+  return rows;
 }
 
 export async function fetchListingPreview(limit = 24) {
@@ -238,18 +253,30 @@ export async function toggleListingFlag(listingId, userId, currentlyFlagged, rea
 
 // ─── Storage Uploads (User-folder scoped) ─────────────────────────────────────
 
+const MAX_RAW_UPLOAD_BYTES = 12 * 1024 * 1024;
+
 export async function uploadListingPhoto(userId, file) {
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error('Only JPG, PNG, WEBP, and GIF images are allowed.');
   }
-  if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('Each photo must be under 5 MB.');
+  if (file.size > MAX_RAW_UPLOAD_BYTES) {
+    throw new Error('Each photo must be under 12 MB.');
   }
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  const optimized = await compressListingImage(file, { maxDimension: 1280, quality: 0.82 });
+  if (optimized.size > MAX_UPLOAD_BYTES) {
+    throw new Error('Compressed photo is still over 5 MB. Please choose a smaller image.');
+  }
+
+  const ext = (optimized.name.split('.').pop() || 'webp').toLowerCase().replace(/[^a-z0-9]/g, '');
   const path = `${userId}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
   const { error } = await supabase.storage
     .from('listing-photos')
-    .upload(path, file, { contentType: file.type, upsert: false });
+    .upload(path, optimized, {
+      contentType: optimized.type || file.type,
+      cacheControl: '31536000',
+      upsert: false,
+    });
   if (error) throw error;
   const { data } = supabase.storage.from('listing-photos').getPublicUrl(path);
   return data.publicUrl;

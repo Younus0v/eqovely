@@ -1,0 +1,22 @@
+{
+  "name": "Eqovely — Free Surplus Marketplace",
+  "short_name": "Eqovely",
+  "description": "Free surplus marketplace routing usable equipment, furniture, books, and supplies directly to schools, nonprofits, and communities.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8F9",
+  "theme_color": "#111827",
+  "icons": [
+    {
+      "src": "/eqovely.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}
