@@ -144,17 +144,6 @@ export const OWNER_TYPE_BADGE = {
   'School/Non-Profit Recipient': { label: 'Verified Org', cls: 'bg-gray-100 text-gray-800' },
 };
 
-export const EWASTE_WEIGHTS = {
-  Technology: 8,
-  Furniture: 15,
-  'Office Supplies': 2,
-  'Educational Materials': 3,
-  'Books & Media': 4,
-  'Clothing & Textiles': 3,
-  'Tools & Hardware': 6,
-  Other: 3,
-};
-
 export const STATUS_BADGE = {
   available: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
   pending: 'bg-amber-50 text-amber-800 border border-amber-200',

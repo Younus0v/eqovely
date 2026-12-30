@@ -7,7 +7,7 @@ import {
   setInstitutionVerified,
 } from '../../lib/api';
 import { downloadImpactReport, timeAgo } from '../../lib/format';
-import { EWASTE_WEIGHTS, STATUS_BADGE, STATUS_LABEL } from '../../lib/constants';
+import { STATUS_BADGE, STATUS_LABEL } from '../../lib/constants';
 import {
   IconCheck,
   IconDownload,
@@ -100,10 +100,6 @@ export default function AdminModerationView({ isAdmin }) {
     const pending = activeRows.filter((l) => l.status === 'pending' || l.status === 'claimed');
     const transferred = activeRows.filter((l) => l.status === 'transferred');
     const unitsTransferred = transferred.reduce((sum, l) => sum + (l.quantity || 1), 0);
-    const wasteDiverted = transferred.reduce(
-      (sum, l) => sum + (EWASTE_WEIGHTS[l.category] || 3) * (l.quantity || 1),
-      0
-    );
 
     const catMap = {};
     const regMap = {};
@@ -120,7 +116,6 @@ export default function AdminModerationView({ isAdmin }) {
       pendingCount: pending.length,
       transferredCount: transferred.length,
       unitsTransferred,
-      wasteDiverted,
       donorsCount: data.profiles.filter((p) => (p.account_type || '').includes('Donor')).length,
       recipientsCount: data.profiles.filter((p) => (p.account_type || '').includes('Recipient')).length,
       byCategory: Object.entries(catMap).sort((a, b) => b[1] - a[1]),
@@ -305,8 +300,8 @@ export default function AdminModerationView({ isAdmin }) {
           <div className="bg-white border border-[#DDE2E7] rounded-xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#DDE2E7]">
             {[
               { label: 'Total Listings', value: privateStats.totalListings, sub: `${privateStats.availableCount} available · ${privateStats.pendingCount} pending` },
-              { label: 'Verified Transfers', value: privateStats.transferredCount, sub: `${privateStats.unitsTransferred.toLocaleString()} units moved`, accent: 'text-[#15803D]' },
-              { label: 'Est. Waste Diverted', value: `${privateStats.wasteDiverted.toLocaleString()} lbs`, sub: 'From PIN-verified transfers' },
+              { label: 'Verified Transfers', value: privateStats.transferredCount, sub: 'Confirmed via 6-digit PIN', accent: 'text-[#15803D]' },
+              { label: 'Units Transferred', value: privateStats.unitsTransferred.toLocaleString(), sub: 'Total items handed off' },
               { label: 'Registered Accounts', value: data.profiles.length, sub: `${privateStats.donorsCount} donors · ${privateStats.recipientsCount} recipients` },
             ].map((m) => (
               <div key={m.label} className="p-5">

@@ -1,4 +1,3 @@
-import { EWASTE_WEIGHTS } from './constants';
 import { escapeHtml, toSafeImageUrl } from './security';
 
 export function timeAgo(dateStr) {
@@ -40,8 +39,8 @@ export function downloadImpactReport(listings) {
   const claimed = listings.filter(
     (l) => l.status === 'pending' || l.status === 'claimed' || l.status === 'transferred'
   );
-  const eWaste = transferred.reduce(
-    (sum, l) => sum + (EWASTE_WEIGHTS[l.category] || 3) * (l.quantity || 1),
+  const unitsTransferred = transferred.reduce(
+    (sum, l) => sum + (l.quantity || 1),
     0
   );
   const orgs = new Set(
@@ -61,7 +60,7 @@ export function downloadImpactReport(listings) {
 <title>Eqovely Private Admin Report</title>
 <style>
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;margin:0;padding:40px;color:#141619;background:#fff;}
-  .header{background:#141619;color:#fff;padding:36px;border-radius:12px;margin-bottom:28px;border-top:4px solid #DC2626;}
+  .header{background:#111827;color:#fff;padding:36px;border-radius:12px;margin-bottom:28px;}
   .header h1{margin:0 0 8px;font-size:26px;font-weight:800;}
   .header p{margin:0;opacity:.8;font-size:13.5px;}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px;}
@@ -79,7 +78,7 @@ export function downloadImpactReport(listings) {
 </div>
 <div class="stats">
   <div class="stat"><span class="value">${transferred.length}</span><span class="label">Verified Transfers</span></div>
-  <div class="stat"><span class="value">${eWaste.toLocaleString()} lbs</span><span class="label">Est. Waste Diverted</span></div>
+  <div class="stat"><span class="value">${unitsTransferred.toLocaleString()}</span><span class="label">Units Transferred</span></div>
   <div class="stat"><span class="value">${regions}</span><span class="label">Active Regions</span></div>
 </div>
 <div class="section">

@@ -9,7 +9,6 @@ import {
   IconShield,
   IconX,
 } from '../../components/Icons';
-import { EWASTE_WEIGHTS } from '../../lib/constants';
 import { verifyTransferPin } from '../../lib/api';
 import { trackEvent } from '../../lib/analytics';
 
@@ -212,7 +211,6 @@ export function CertificateModal({ listing, onClose }) {
     'en-US',
     { year: 'numeric', month: 'long', day: 'numeric' }
   );
-  const eWaste = (EWASTE_WEIGHTS[listing.category] || 3) * (listing.quantity || 1);
 
   return (
     <Modal open onClose={onClose} labelledBy="cert-title" className="w-full max-w-lg">
@@ -254,7 +252,7 @@ export function CertificateModal({ listing, onClose }) {
           <div className="grid grid-cols-3 border border-[#DDE2E7] rounded-xl divide-x divide-[#DDE2E7] mb-6">
             {[
               { label: 'Units', value: listing.quantity || 1 },
-              { label: 'Est. Diverted', value: `${eWaste} lbs` },
+              { label: 'Condition', value: listing.condition || 'Good' },
               { label: 'Category', value: listing.category || 'General' },
             ].map(({ label, value }) => (
               <div key={label} className="p-3.5 text-center">
