@@ -47,6 +47,7 @@ function AppShell() {
     isDonor,
     isPasswordRecovery,
     clearPasswordRecovery,
+    refreshProfile,
     updateLocalUser,
     signOut,
   } = useAuth();
@@ -151,6 +152,7 @@ function AppShell() {
             setDashView={setDashView}
             onSignOut={signOut}
             onProfileUpdated={updateLocalUser}
+            onRefreshProfile={refreshProfile}
             onOpenPrivacy={() => setShowPrivacy(true)}
             onOpenTerms={() => setShowTerms(true)}
             onOpenSafety={() => setShowSafety(true)}

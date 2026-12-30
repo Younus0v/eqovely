@@ -61,9 +61,9 @@ export default function ClaimedItemsView({
       <div className="mb-6">
         <h1 className="font-display text-[22px] font-bold text-[#111827]">Claimed Items</h1>
         <p className="text-[13px] text-[#6B7280] mt-0.5 leading-relaxed">
-          Your private 6-digit pickup codes — share only in person after inspecting the item. If pickup isn&apos;t
-          confirmed within 7 days, the hold simply releases back to Available so items don&apos;t get stuck (listings are
-          never deleted).
+          Your private 6-digit pickup codes — give your code to the donor in person after inspecting the item. Once they
+          enter your code, the listing leaves the marketplace and the verified handoff is recorded on both accounts.
+          Uncollected holds release back to Available after 7 days (listings are never deleted).
         </p>
       </div>
 
@@ -154,7 +154,7 @@ export default function ClaimedItemsView({
                       <button
                         type="button"
                         onClick={() => onOpenChat?.(l)}
-                        className="flex items-center gap-1.5 text-[12px] font-semibold text-[#111827] bg-white border border-[#D1D5DB] px-3 py-1.5 rounded-lg hover:bg-[#F3F4F6]"
+                        className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 rounded-lg transition-colors"
                       >
                         <IconMsg className="w-3.5 h-3.5" /> Message Donor
                       </button>
@@ -172,7 +172,8 @@ export default function ClaimedItemsView({
                 {isTransferred && (
                   <div className="mt-4 flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
                     <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-emerald-900">
-                      <IconCheck className="w-4 h-4 text-emerald-700" /> Transfer verified and completed
+                      <IconCheck className="w-4 h-4 text-emerald-700" />
+                      Code verified by {l.owner_org_name || l.owner_username || 'donor'} · Handoff recorded
                     </span>
                     <button
                       type="button"
@@ -190,7 +191,13 @@ export default function ClaimedItemsView({
       )}
 
       {certListing && (
-        <CertificateModal listing={certListing} onClose={() => setCertListing(null)} />
+        <CertificateModal
+          listing={{
+            ...certListing,
+            claimer_name: certListing.claimer_name || user?.org_name || user?.username || 'You',
+          }}
+          onClose={() => setCertListing(null)}
+        />
       )}
     </div>
   );

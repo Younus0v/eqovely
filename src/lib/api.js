@@ -61,7 +61,7 @@ export async function fetchListingPreview(limit = 24) {
   const { data, error } = await supabase
     .from('listings')
     .select(PUBLIC_LISTING_COLS)
-    .eq('status', 'available')
+    .in('status', ['available', 'pending', 'claimed'])
     .neq('moderation_status', 'removed')
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -87,7 +87,18 @@ export async function fetchMyListings(userId) {
     .eq('owner_id', userId)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return data || [];
+  const rows = data || [];
+  const claimerIds = rows.map((r) => r.claimer_id).filter(Boolean);
+  if (claimerIds.length === 0) return rows;
+  const profilesMap = await fetchProfilesByIds(claimerIds);
+  return rows.map((r) => {
+    const p = r.claimer_id ? profilesMap.get(r.claimer_id) : null;
+    return {
+      ...r,
+      claimer_name: p?.org_name || p?.username || null,
+      claimer_username: p?.username || null,
+    };
+  });
 }
 
 export async function fetchClaimedListingsWithPins(userId) {
@@ -120,12 +131,11 @@ export async function createListing(payload, contactInfo) {
     .single();
   if (error) throw error;
 
-  if (contactInfo && (contactInfo.contact_email || contactInfo.contact_phone)) {
+  if (contactInfo && contactInfo.contact_email) {
     await supabase.from('listing_contacts').upsert({
       listing_id: data.id,
       owner_id: payload.owner_id,
-      contact_email: contactInfo.contact_email || null,
-      contact_phone: contactInfo.contact_phone || null,
+      contact_email: contactInfo.contact_email,
     });
   }
   return data;
@@ -161,7 +171,7 @@ export async function deleteListingAndPhotos(listing) {
 export async function fetchListingContact(listingId) {
   const { data, error } = await supabase
     .from('listing_contacts')
-    .select('contact_email,contact_phone')
+    .select('contact_email')
     .eq('listing_id', listingId)
     .maybeSingle();
   if (error) return null;

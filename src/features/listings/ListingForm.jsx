@@ -132,7 +132,6 @@ export default function ListingForm({ user, onSuccess }) {
 
       await createListing(payload, {
         contact_email: user.email || null,
-        contact_phone: user.phone || null,
       });
 
       trackEvent('listing_published', {

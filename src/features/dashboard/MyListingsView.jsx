@@ -124,7 +124,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
         <div>
           <h1 className="font-display text-[22px] font-bold text-[#111827]">My Listings</h1>
           <p className="text-[13px] text-[#6B7280] mt-0.5">
-            Manage surplus lots you&apos;ve posted, confirm pickup PINs, or release uncollected holds. Claimed items hide from public search automatically until completed or released.
+            Manage items you&apos;ve posted. Claimed items stay listed as Pending Pickup until you enter the recipient&apos;s 6-digit code — then the listing closes and records the verified handoff for both accounts.
           </p>
         </div>
         <button
@@ -177,6 +177,16 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                       {timeAgo(l.created_at)}
                       {l.quantity ? ` · Qty ${l.quantity}` : ''}
                     </p>
+                    {isPending && l.claimer_name && (
+                      <p className="text-[11.5px] text-amber-800 font-medium mt-1">
+                        Claimed by <span className="font-semibold">{l.claimer_name}</span> — ask for their 6-digit code at pickup
+                      </p>
+                    )}
+                    {isTransferred && (
+                      <p className="text-[11.5px] text-emerald-700 font-medium mt-1">
+                        PIN verified{l.claimer_name ? ` from ${l.claimer_name}` : ''} · Removed from marketplace
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -198,7 +208,7 @@ export default function MyListingsView({ user, refreshTrigger, onRefresh, onPost
                         <button
                           type="button"
                           onClick={() => onOpenChat(l)}
-                          className="flex items-center gap-1.5 text-[12px] font-semibold text-[#111827] hover:bg-[#F3F4F6] border border-[#D1D5DB] px-2.5 py-1.5 rounded-lg"
+                          className="flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] px-2.5 py-1.5 rounded-lg transition-colors"
                         >
                           <IconMsg className="w-3.5 h-3.5" /> Message
                         </button>

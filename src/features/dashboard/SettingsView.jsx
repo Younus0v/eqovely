@@ -351,6 +351,7 @@ export default function SettingsView({ user, onProfileUpdated, onAccountDeleted 
         <div className="bg-[#F8F9FA] border border-[#EEF1F4] rounded-lg p-3.5 space-y-1 text-[12.5px] text-[#596470]">
           <p><strong className="text-[#141619]">Email:</strong> {user?.email}</p>
           <p><strong className="text-[#141619]">Account type:</strong> {user?.account_type || 'Member'}</p>
+          <p><strong className="text-[#141619]">Verified handoffs:</strong> {user?.transfers_completed || 0}</p>
           {user?.is_verified && (
             <p className="text-[#15803D] font-semibold">Verified Institution</p>
           )}

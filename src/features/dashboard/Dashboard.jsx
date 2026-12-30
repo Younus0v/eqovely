@@ -37,6 +37,7 @@ export default function Dashboard({
   setDashView,
   onSignOut,
   onProfileUpdated,
+  onRefreshProfile,
   onOpenPrivacy,
   onOpenTerms,
   onOpenSafety,
@@ -117,7 +118,10 @@ export default function Dashboard({
     };
   }, [user?.id]);
 
-  const triggerRefresh = () => setRefreshTrigger((n) => n + 1);
+  const triggerRefresh = () => {
+    setRefreshTrigger((n) => n + 1);
+    onRefreshProfile?.();
+  };
   const initials = (user?.username || user?.org_name || user?.email || 'U')
     .slice(0, 2)
     .toUpperCase();
@@ -194,6 +198,9 @@ export default function Dashboard({
             </p>
             <p className="text-[11px] text-[#6B7280] truncate">
               {isAdmin ? 'Admin' : user?.account_type || 'Member'}
+            </p>
+            <p className="text-[10.5px] font-medium text-[#374151] mt-0.5 tabular-nums">
+              {user?.transfers_completed || 0} verified {(user?.transfers_completed || 0) === 1 ? 'handoff' : 'handoffs'}
             </p>
           </div>
         </div>
